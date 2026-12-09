@@ -416,7 +416,7 @@
         ${S.caps.os === "windows" ? `<label class="row" style="margin-top:14px;font-size:20px"><input type="checkbox" id="auto" ${S.caps.autostart ? "checked" : ""} style="width:28px;height:28px"> ${esc(tx(L2("Start Pragati with Windows (desktop helper appears at login)", "Windows के साथ प्रगति शुरू हो (लॉगिन पर डेस्कटॉप सहायक दिखे)")))}</label>` : ""}
         <div class="row" style="margin-top:14px"><button class="btn" id="csv">⬇ ${esc(tx(L2("Export progress (CSV)", "प्रगति निकालो (CSV)")))}</button><button class="btn ghost" id="newPin">🔑 ${esc(tx(L2("Change PIN", "PIN बदलो")))}</button></div>
         <div id="csvOut"></div><p class="lead" style="margin-top:10px">Laptop: ${esc(ov.laptop_id)} · v${esc(S.caps.version)} · AI: ${S.caps.ai.installed ? (S.caps.ai.ready ? "ready" : "loading") : "not installed (FAQ only)"} · STT: ${S.caps.stt.available ? "on" : "off"}</p></div>`;
-    P.$("#out").onclick = () => P.go("profiles");
+    P.$("#out").onclick = () => { P.api.teacher_logout && P.api.teacher_logout(); P.go("profiles"); };
     P.$("#newPin").onclick = () => P.go("teacher", { view: "setpin" });
     P.$("#saveSchool").onclick = async () => { await P.api.teacher_settings({ school: P.$("#school").value }); S.caps.school = P.$("#school").value; P.sound("ok"); };
     if (P.$("#wake")) P.$("#wake").onchange = async (e) => { S.caps.wake_word = e.target.checked; await P.api.teacher_settings({ wake_word: e.target.checked }); };

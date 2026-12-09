@@ -9,7 +9,9 @@ Start Pragya. Fully offline.
 """
 from __future__ import annotations
 
+import hmac
 import json
+import secrets
 import sys
 import threading
 from functools import partial
@@ -21,19 +23,53 @@ from .api import Api
 from .store import open_store
 
 
-def _start_local_server(ui_dir: Path, api: Api, orb_getter) -> int:
-    """Serve ui/ and expose /api/* and /orb-api/* on 127.0.0.1 so WebView never depends on js_api timing."""
+def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "", blocked: set[str] | None = None):
+    """HTTP handler serving ui/ and token-protected /api/* and /orb-api/* on 127.0.0.1 only."""
+    blocked_names = blocked or set()
 
     class Handler(SimpleHTTPRequestHandler):
+        def _local_host(self) -> bool:
+            host = (self.headers.get("Host") or "").split(":")[0].lower()
+            return host in ("127.0.0.1", "localhost", "")
+
+        def do_GET(self):
+            if not self._local_host():
+                return self.send_error(403)
+            clean_path = self.path.split("?")[0].split("#")[0]
+            if clean_path == "/":
+                clean_path = "/index.html"
+            if clean_path.endswith(".html") and token:
+                target_file = (Path(ui_dir) / clean_path.lstrip("/")).resolve()
+                if str(target_file).startswith(str(Path(ui_dir).resolve())) and target_file.is_file():
+                    html = target_file.read_text(encoding="utf-8")
+                    meta = f'<meta name="pragya-token" content="{token}">'
+                    if "<head>" in html:
+                        html = html.replace("<head>", f"<head>\n{meta}", 1)
+                    else:
+                        html = meta + html
+                    body = html.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+            return super().do_GET()
+
         def do_POST(self):
-            if self.path.startswith("/orb-api/"):
+            if not self._local_host():
+                return self.send_error(403)
+            if token and not hmac.compare_digest(self.headers.get("X-Pragati-Token") or "", token):
+                return self.send_error(403, "missing or invalid token")
+            if self.path.startswith("/orb-api/") and orb_getter is not None:
                 target, name = orb_getter(), self.path.removeprefix("/orb-api/").split("?")[0]
             elif self.path.startswith("/api/"):
                 target, name = api, self.path.removeprefix("/api/").split("?")[0]
             else:
                 return self.send_error(404)
             fn = getattr(target, name, None) if target is not None else None
-            if name.startswith("_") or not callable(fn):
+            if name.startswith("_") or name in blocked_names or not callable(fn):
                 return self.send_error(404)
             try:
                 args = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"[]")
@@ -50,7 +86,14 @@ def _start_local_server(ui_dir: Path, api: Api, orb_getter) -> int:
         def log_message(self, fmt, *args):
             pass
 
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(ui_dir)))
+    return partial(Handler, directory=str(ui_dir))
+
+
+def _start_local_server(ui_dir: Path, api: Api, orb_getter) -> int:
+    """Serve ui/ and expose token-protected /api/* and /orb-api/* on 127.0.0.1."""
+    token = secrets.token_urlsafe(24)
+    handler = make_local_handler(ui_dir, api, orb_getter=orb_getter, token=token)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, name="ui-http", daemon=True).start()
     return port

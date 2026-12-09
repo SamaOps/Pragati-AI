@@ -33,9 +33,14 @@ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS sync_queue(
   id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, payload TEXT NOT NULL,
   created_at TEXT NOT NULL, synced_at TEXT);
+CREATE TABLE IF NOT EXISTS turns(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT, screen TEXT, heard TEXT,
+  conf REAL DEFAULT 0.0, command TEXT, source TEXT, latency_ms INTEGER DEFAULT 0,
+  confused INTEGER DEFAULT 0, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_attempts_student ON attempts(student_id);
 CREATE INDEX IF NOT EXISTS ix_events_student ON events(student_id);
 CREATE INDEX IF NOT EXISTS ix_sync_pending ON sync_queue(synced_at);
+CREATE INDEX IF NOT EXISTS ix_turns_student ON turns(student_id);
 """
 
 DEFAULT_TEACHER_PIN = "123456"
@@ -135,6 +140,36 @@ class Store:
     def log(self, sid: str | None, kind: str, detail: dict | str | None = None) -> None:
         d = detail if isinstance(detail, str) else json.dumps(detail or {}, ensure_ascii=False)
         self._exec("INSERT INTO events(student_id,kind,detail,created_at) VALUES(?,?,?,?)", (sid, kind, d[:500], now()))
+
+    def log_turn(
+        self,
+        sid: str | None,
+        screen: str,
+        heard: str,
+        conf: float = 0.0,
+        command: str = "",
+        source: str = "none",
+        latency_ms: int = 0,
+        confused: bool = False,
+    ) -> int:
+        rid = self._exec(
+            "INSERT INTO turns(student_id,screen,heard,conf,command,source,latency_ms,confused,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (sid, screen[:30], (heard or "")[:200], round(float(conf), 2), command[:40], source[:20],
+             int(latency_ms), 1 if confused else 0, now()),
+        ).lastrowid
+        self.enqueue_sync("turn", {
+            "student_id": sid, "screen": screen[:30], "conf": round(float(conf), 2),
+            "command": command[:40], "source": source[:20], "latency_ms": int(latency_ms),
+            "confused": bool(confused),
+        })
+        return rid
+
+    def turn_summary(self) -> dict:
+        total = self._all("SELECT COUNT(*) AS n FROM turns")[0]["n"]
+        by_src = {r["source"]: r["n"] for r in self._all("SELECT source, COUNT(*) AS n FROM turns GROUP BY source")}
+        confused = self._all("SELECT COUNT(*) AS n FROM turns WHERE confused=1")[0]["n"]
+        return {"total": total, "by_source": by_src, "confused": confused}
 
     def rate(self, sid: str, lesson_id: str, face: int) -> None:
         self._exec("INSERT INTO ratings(student_id,lesson_id,face,created_at) VALUES(?,?,?,?)",

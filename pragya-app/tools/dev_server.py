@@ -8,11 +8,10 @@ are allowed. Data goes to a separate dev folder (PRAGYA_DATA), never the laptops
 """
 from __future__ import annotations
 
-import json
 import os
+import secrets
 import sys
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,34 +20,12 @@ os.environ.setdefault("PRAGYA_DATA", str(ROOT / ".devdata"))
 
 from pragya import paths  # noqa: E402
 from pragya.api import Api  # noqa: E402
+from pragya.main import make_local_handler  # noqa: E402
 from pragya.store import open_store  # noqa: E402
 
 API = Api(open_store(str(paths.data_dir())), log=lambda m: print("  ", m))
 NOT_FOR_WEB = {"open_app", "open_student_folder", "check", "coach"}  # no real-laptop actions from a browser
-
-
-class Handler(SimpleHTTPRequestHandler):
-    def do_POST(self):
-        name = self.path.removeprefix("/api/").split("?")[0]
-        fn = getattr(API, name, None)
-        if not self.path.startswith("/api/") or name.startswith("_") or name in NOT_FOR_WEB or not callable(fn):
-            return self.send_error(404)
-        try:
-            args = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"[]")
-            body = json.dumps(fn(*args), ensure_ascii=False, default=str).encode()
-            self.send_response(200)
-        except Exception as e:  # noqa: BLE001 - show the error to the developer
-            body = json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}).encode()
-            self.send_response(500)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, fmt, *args):
-        line = fmt % args
-        if "/api/" in line or " 404" in line or "code 4" in line or "code 5" in line:
-            sys.stderr.write("  " + line + "\n")
+TOKEN = secrets.token_urlsafe(24)
 
 
 class ReusableThreadingHTTPServer(ThreadingHTTPServer):
@@ -58,9 +35,10 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
     srv = None
+    handler = make_local_handler(paths.UI_DIR, API, token=TOKEN, blocked=NOT_FOR_WEB)
     for p in range(port, port + 10):
         try:
-            srv = ReusableThreadingHTTPServer(("127.0.0.1", p), partial(Handler, directory=str(paths.UI_DIR)))
+            srv = ReusableThreadingHTTPServer(("127.0.0.1", p), handler)
             port = p
             break
         except OSError:

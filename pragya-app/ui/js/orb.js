@@ -282,6 +282,11 @@
     },
   });
 
+  const apiHeaders = () => {
+    const t = document.querySelector('meta[name="pragya-token"]')?.content || "";
+    return t ? { "X-Pragati-Token": t } : {};
+  };
+
   async function bridge() {
     if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.boot === "function") return window.pywebview.api;
     const ok = await new Promise((res) => {
@@ -295,11 +300,11 @@
     });
     if (ok) return window.pywebview.api;
     try {
-      const orbProbe = await fetch("/orb-api/boot", { method: "POST", body: "[]" });
+      const orbProbe = await fetch("/orb-api/boot", { method: "POST", headers: apiHeaders(), body: "[]" });
       if (orbProbe.ok) return orbHttpApi();
     } catch (e) {}
     try {
-      const probe = await fetch("/api/boot", { method: "POST", body: "[]" });
+      const probe = await fetch("/api/boot", { method: "POST", headers: apiHeaders(), body: "[]" });
       if (probe.ok) return webApi();
     } catch (e) {}
     return demoApi();
@@ -307,7 +312,7 @@
 
   function orbHttpApi() {
     const call = async (m, ...args) => {
-      const r = await fetch("/orb-api/" + m, { method: "POST", body: JSON.stringify(args) });
+      const r = await fetch("/orb-api/" + m, { method: "POST", headers: apiHeaders(), body: JSON.stringify(args) });
       return r.ok ? r.json() : { ok: false };
     };
     const drain = async () => {
@@ -342,7 +347,7 @@
 
   function webApi() {
     const call = async (m, ...args) => {
-      const r = await fetch("/api/" + m, { method: "POST", body: JSON.stringify(args) });
+      const r = await fetch("/api/" + m, { method: "POST", headers: apiHeaders(), body: JSON.stringify(args) });
       return r.ok ? r.json() : { ok: false };
     };
     const api = {

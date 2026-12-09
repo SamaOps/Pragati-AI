@@ -45,8 +45,12 @@ async function connectBridge() {
 }
 /** Preview with tools/dev_server.py: the real back end over HTTP (same voice and answers as the app). */
 async function serverApi() {
-  const call = (name) => (...args) => fetch("/api/" + name, { method: "POST", body: JSON.stringify(args) }).then((r) => r.json());
-  try { const r = await fetch("/api/status", { method: "POST", body: "[]" }); if (!r.ok) return null; } catch (e) { return null; }
+  const hdrs = () => {
+    const t = document.querySelector('meta[name="pragya-token"]')?.content || "";
+    return t ? { "X-Pragati-Token": t } : {};
+  };
+  const call = (name) => (...args) => fetch("/api/" + name, { method: "POST", headers: hdrs(), body: JSON.stringify(args) }).then((r) => r.json());
+  try { const r = await fetch("/api/status", { method: "POST", headers: hdrs(), body: "[]" }); if (!r.ok) return null; } catch (e) { return null; }
   return new Proxy({ server: true }, { get: (t, k) => (k in t ? t[k] : typeof k === "string" && k !== "then" ? call(k) : undefined) }); // no "then": it is awaited
 }
 

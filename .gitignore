@@ -12,3 +12,6 @@ build/
 *.spec
 pragya-app/ui/voice-lab/
 pragya-app/pragya.config.json
+
+pragya-app/tests/
+bench/

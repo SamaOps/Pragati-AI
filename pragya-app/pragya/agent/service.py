@@ -67,7 +67,9 @@ class OrbApi:
             return out
 
     def _ask(self, question, lang, context, on_think=None):
-        return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think)
+        s = self._main._current_student()
+        scope = f"{s['id'] if s else 'guest'}:desktop"
+        return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think, scope=scope)
 
     def _lessons(self):
         threading.Thread(target=self._open_lessons, daemon=True).start()

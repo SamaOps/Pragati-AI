@@ -29,6 +29,7 @@ class Api:
         self._coach_prev = None
         self._current = None  # the student using the laptop now (shared with the desktop agent)
         self._agent = None
+        self._teacher_authed = False
         self._exit_to_orb = None
         self._stop_other = None  # set by the floating helper: stops its voice
         self._on_wake = lambda: self._js("window.Pragya && Pragya.onWake()")
@@ -133,11 +134,14 @@ class Api:
 
     def start_session(self, sid: str) -> int:
         self._current = self._store.student(sid)
+        self._helper.clear_history()
         if self._agent and self._current:
             self._agent.lang = self._current.get("lang") or self._agent.lang
         return self._store.start_session(sid)
 
     def end_session(self, session_id: int) -> None:
+        if self._current:
+            self._helper.clear_history(f"{self._current['id']}:")
         self._current = None
         if session_id:
             self._store.end_session(session_id)
@@ -234,8 +238,13 @@ class Api:
 
     def ask(self, sid: str | None, question: str, lang: str, level_id: str | None = None,
             lesson_title: str = "") -> dict:
-        res = self._helper.ask(question, lang, level_id, lesson_title)
+        import time as _t
+        t0 = _t.monotonic()
+        scope = f"{sid or 'guest'}:lessons"
+        res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope)
+        ms = int((_t.monotonic() - t0) * 1000)
         self._store.log(sid, "help", {"source": res["source"], "flag": res.get("flag", "")})
+        self._store.log_turn(sid, "lessons", question, 1.0, "ask", res["source"], ms)
         return res
 
     def start_guide(self, gid: str) -> dict:
@@ -265,14 +274,21 @@ class Api:
 
     def agent_command(self, text: str, lang: str = "hi") -> dict:
         """Route a voice/text command through the Siri/Jarvis AI agent (also works in dev_server)."""
+        import time as _t
+        t0 = _t.monotonic()
+        sid = self._current["id"] if self._current else None
+        scope = f"{sid or 'guest'}:desktop"
         if self._agent:
             self._agent.lang = lang
             kind = self._agent.handle(text)
+            self._store.log_turn(sid, "desktop", text, 1.0, kind, "agent", int((_t.monotonic() - t0) * 1000))
             return {"ok": True, "kind": kind}
-        routed = self._helper.route_command(text, lang, "Lessons")
+        routed = self._helper.route_command(text, lang, "Lessons", scope=scope)
         if routed:
+            self._store.log_turn(sid, "desktop", text, 1.0, routed.get("action", ""), "ai", int((_t.monotonic() - t0) * 1000))
             return {"ok": True, **routed}
-        ans = self._helper.ask(text, lang, None, "using a laptop")
+        ans = self._helper.ask(text, lang, None, "using a laptop", scope=scope)
+        self._store.log_turn(sid, "desktop", text, 1.0, "answer_question", ans.get("source", "none"), int((_t.monotonic() - t0) * 1000))
         return {"ok": True, "action": "answer_question", "reply": ans.get("text"), "source": ans.get("source")}
 
     def exit_to_orb(self) -> dict:
@@ -324,10 +340,22 @@ class Api:
             self._log(f"coach: {e}")
 
     # ------------------------------------------------------------ teacher
+    def _require_teacher(self) -> bool:
+        return bool(self._teacher_authed)
+
     def teacher_login(self, pin: str) -> dict:
-        return self._store.check_teacher_pin(str(pin))
+        res = self._store.check_teacher_pin(str(pin))
+        if res.get("ok"):
+            self._teacher_authed = True
+        return res
+
+    def teacher_logout(self) -> dict:
+        self._teacher_authed = False
+        return {"ok": True}
 
     def teacher_set_pin(self, pin: str) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         try:
             self._store.set_teacher_pin(str(pin))
             return {"ok": True}
@@ -335,19 +363,29 @@ class Api:
             return {"ok": False, "error": str(e)}
 
     def teacher_overview(self) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required", "students": []}
         return self._store.overview(len(self._lesson_ids))
 
     def teacher_ai_answers(self) -> list:
         """Answers the AI gave to new questions, for the teacher to keep (✓) or remove (✗)."""
+        if not self._require_teacher():
+            return []
         return self._helper.memory.to_check() if self._helper.memory else []
 
     def teacher_review_ai(self, item_id: str, ok: bool) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         return {"ok": bool(self._helper.memory and self._helper.memory.review(str(item_id), bool(ok)))}
 
     def teacher_history(self, sid: str) -> list:
+        if not self._require_teacher():
+            return []
         return self._store.attempts(sid)
 
     def teacher_settings(self, data: dict) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         if "school" in data:
             self._store.set_setting("school_name", str(data["school"])[:80])
         if "autostart" in data:
@@ -359,6 +397,8 @@ class Api:
         return {"ok": True}
 
     def export_csv(self) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         csv_text = self._store.export_csv(self._lesson_ids)
         name = f"pragya_{self._store.get_setting('laptop_id')}.csv"
         target = None
@@ -379,10 +419,16 @@ class Api:
 
     # ------------------------------------------------------------ sync & auto-update
     def sync_status(self) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         return self._sync.status()
 
     def trigger_sync(self) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         return self._sync.sync_once()
 
     def check_update(self) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
         return self._updater.check_and_apply()

@@ -266,7 +266,7 @@ class Helper:
         self.port = 0
         self._llama_cpp = None
         self.ready = False
-        self._history: list[dict[str, str]] = []
+        self._histories: dict[str, list[dict[str, str]]] = {}
         # The model may only speak to children after it passed the teacher's benchmark
         # (pragya.config.json: "ai_teaching": true). Small models can write broken Hindi.
         self.may_teach = False
@@ -384,12 +384,14 @@ class Helper:
         system: str | None = None,
         json_mode: bool = False,
         include_history: bool = False,
+        scope: str = "default",
     ) -> str:
         refusal = self.safety.messages["unknown"]["hi" if language == "Hindi" else "en"]
         sys_msg = system or SYSTEM.format(lesson=lesson, language=language, refusal=refusal)
         messages = [{"role": "system", "content": sys_msg}]
-        if include_history and self._history:
-            messages.extend(self._history[-6:])
+        hist = self._histories.get(scope) or []
+        if include_history and hist:
+            messages.extend(hist[-6:])
         messages.append({"role": "user", "content": question})
         tok_limit = max_tokens or self.hw["max_tokens"]
 
@@ -422,11 +424,19 @@ class Helper:
         text = out["choices"][0]["message"]["content"]
         return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
-    def _remember(self, user_text: str, reply_text: str) -> None:
-        self._history.append({"role": "user", "content": user_text[:200]})
-        self._history.append({"role": "assistant", "content": reply_text[:240]})
-        if len(self._history) > 6:
-            self._history = self._history[-6:]
+    def _remember(self, user_text: str, reply_text: str, scope: str = "default") -> None:
+        hist = self._histories.setdefault(scope, [])
+        hist.append({"role": "user", "content": user_text[:200]})
+        hist.append({"role": "assistant", "content": reply_text[:240]})
+        if len(hist) > 6:
+            self._histories[scope] = hist[-6:]
+
+    def clear_history(self, scope_prefix: str | None = None) -> None:
+        if scope_prefix is None:
+            self._histories.clear()
+        else:
+            for k in [k for k in self._histories if k.startswith(scope_prefix)]:
+                del self._histories[k]
 
     @property
     def hindi_ok(self) -> bool:
@@ -451,7 +461,7 @@ class Helper:
             return None
         return text
 
-    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None) -> dict:
+    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default") -> dict:
         """Returns {'text': {'en','hi'} or str, 'source': 'safety'|'faq'|'ai'|'none', ...}."""
         blocked = self.safety.check_input(question)
         if blocked:
@@ -485,9 +495,10 @@ class Helper:
                     max_tokens=140,
                     system=system,
                     include_history=True,
+                    scope=scope,
                 )
                 if self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang):
-                    self._remember(question, text)
+                    self._remember(question, text, scope=scope)
                     out = {"text": text, "source": "ai"}
                     if r["item"]:
                         out["id"] = r["item"]["id"]
@@ -558,7 +569,7 @@ class Helper:
             return {"ok": False}
 
     # ------------------------------------------------------------ Siri / Jarvis AI intent router
-    def route_command(self, text: str, lang: str = "hi", context: str = "") -> dict | None:
+    def route_command(self, text: str, lang: str = "hi", context: str = "", scope: str = "desktop") -> dict | None:
         """Use the local LLM to route a natural voice command to a safe whitelisted action + reply.
         Returns {'action', 'target', 'reply', 'source': 'ai'} or None if LLM is unavailable/unsafe.
         """
@@ -578,6 +589,7 @@ class Helper:
                 system=ROUTER_SYSTEM.format(language=language),
                 json_mode=True,
                 include_history=True,
+                scope=scope,
             )
             data = _extract_json(raw)
             if not data:
@@ -593,7 +605,7 @@ class Helper:
                 return None
             if not self.may_teach:
                 reply = ""  # not yet trusted to talk: the helper says its own checked line
-            self._remember(text, reply or action)
+            self._remember(text, reply or action, scope=scope)
             return {"action": action, "target": target, "reply": reply, "source": "ai"}
         except Exception as e:  # noqa: BLE001
             self.log(f"llm route_command: {e}")
