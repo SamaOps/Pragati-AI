@@ -15,3 +15,6 @@ pragya-app/pragya.config.json
 
 pragya-app/tests/
 bench/
+.env
+.env.*
+!.env.example

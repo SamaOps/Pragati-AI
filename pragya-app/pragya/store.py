@@ -99,9 +99,13 @@ class Store:
         if not name:
             raise ValueError("name required")
         sid = uuid.uuid4().hex[:12]
+        safe_lang = lang if lang in ("en", "hi") else "hi"
+        safe_exp = experience or "never"
         self._exec("INSERT INTO students(id,name,cls,lang,avatar,experience,created_at) VALUES(?,?,?,?,?,?,?)",
-                   (sid, name, int(cls or 0), lang if lang in ("en", "hi") else "hi", avatar or "🦁",
-                    experience or "never", now()))
+                   (sid, name, int(cls or 0), safe_lang, avatar or "🦁", safe_exp, now()))
+        self.enqueue_sync("student_profile", {
+            "student_id": sid, "cls": int(cls or 0), "lang": safe_lang, "experience": safe_exp,
+        })
         return self.student(sid)
 
     def update_student(self, sid: str, **fields) -> dict | None:
@@ -132,10 +136,26 @@ class Store:
 
     # ------------------------------------------------------------ sessions, events, ratings
     def start_session(self, sid: str) -> int:
-        return self._exec("INSERT INTO sessions(student_id,started_at) VALUES(?,?)", (sid, now())).lastrowid
+        rid = self._exec("INSERT INTO sessions(student_id,started_at) VALUES(?,?)", (sid, now())).lastrowid
+        self.enqueue_sync("session", {"session_id": rid, "student_id": sid, "action": "start"})
+        return rid
 
     def end_session(self, session_id: int) -> None:
-        self._exec("UPDATE sessions SET ended_at=? WHERE id=?", (now(), session_id))
+        ended = now()
+        self._exec("UPDATE sessions SET ended_at=? WHERE id=?", (ended, session_id))
+        rows = self._all("SELECT student_id, started_at FROM sessions WHERE id=?", (session_id,))
+        if rows:
+            dur_s = 0
+            try:
+                t0 = datetime.fromisoformat(rows[0]["started_at"])
+                t1 = datetime.fromisoformat(ended)
+                dur_s = max(0, int((t1 - t0).total_seconds()))
+            except Exception:
+                dur_s = 0
+            self.enqueue_sync("session", {
+                "session_id": session_id, "student_id": rows[0]["student_id"],
+                "action": "end", "duration_s": dur_s,
+            })
 
     def log(self, sid: str | None, kind: str, detail: dict | str | None = None) -> None:
         d = detail if isinstance(detail, str) else json.dumps(detail or {}, ensure_ascii=False)
