@@ -71,6 +71,7 @@ class Api:
     def _shutdown(self) -> None:
         self._sync.stop()
         self._updater.stop()
+        self._updater.launch_staged(delay_s=2.0)
         self._helper.stop()
 
     def _current_student(self):
@@ -428,7 +429,7 @@ class Api:
             return {"ok": False, "error": "teacher login required"}
         return self._sync.sync_once()
 
-    def check_update(self) -> dict:
+    def check_update(self, install_now: bool = False) -> dict:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required"}
-        return self._updater.check_and_apply()
+        return self._updater.check_and_apply(launch_installer=bool(install_now))

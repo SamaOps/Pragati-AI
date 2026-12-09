@@ -64,6 +64,27 @@ class AutoUpdater:
     def stop(self) -> None:
         self._stop.set()
 
+    def launch_staged(self, delay_s: float = 2.0) -> bool:
+        """Launch a verified staged Windows installer silently (called on app exit or teacher trigger)."""
+        exe_str = str(self.state.get("installer_path") or "")
+        if os.name != "nt" or self.state.get("status") != "installer_ready" or not os.path.isfile(exe_str):
+            return False
+        flags = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS"
+        wait = max(0, int(delay_s))
+        if wait > 0:
+            cmd = ["cmd", "/c", f'timeout /t {wait} /nobreak >nul && "{exe_str}" {flags}']
+        else:
+            cmd = [exe_str, *flags.split()]
+        subprocess.Popen(
+            cmd,
+            creationflags=0x08000000 | 0x00000008,  # CREATE_NO_WINDOW | DETACHED_PROCESS
+            close_fds=True,
+        )
+        self.state["applied"] = True
+        self.state["status"] = "installer_launched"
+        self.log(f"updater: launched installer {os.path.basename(exe_str)}")
+        return True
+
     def _request(self, url: str) -> urllib.request.Request:
         headers = {"User-Agent": f"PragatiAI/{__version__}"}
         if self.token:
@@ -94,6 +115,19 @@ class AutoUpdater:
                 self.state["status"] = "available_manual"
                 return dict(self.state)
 
+            is_exe = bundle_url.lower().split("?")[0].endswith(".exe") or manifest.get("type") == "installer"
+            updates_dir = self.install_dir / "updates"
+            exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
+            if is_exe and exe_path.is_file():
+                cached_sha = hashlib.sha256(exe_path.read_bytes()).hexdigest().lower()
+                if cached_sha == expected_sha:
+                    self.state["installer_path"] = str(exe_path)
+                    self.state["status"] = "installer_ready"
+                    self.state["error"] = ""
+                    if launch_installer:
+                        self.launch_staged(delay_s=0.0)
+                    return dict(self.state)
+
             self.state["status"] = "downloading"
             with urllib.request.urlopen(self._request(bundle_url), timeout=60.0) as br:
                 data = br.read()
@@ -101,23 +135,16 @@ class AutoUpdater:
             if actual_sha != expected_sha:
                 raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")
 
-            is_exe = bundle_url.lower().split("?")[0].endswith(".exe") or manifest.get("type") == "installer"
             if is_exe:
-                updates_dir = self.install_dir / "updates"
                 updates_dir.mkdir(parents=True, exist_ok=True)
-                exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
-                exe_path.write_bytes(data)
+                tmp_exe = exe_path.with_suffix(".tmp")
+                tmp_exe.write_bytes(data)
+                os.replace(tmp_exe, exe_path)
                 self.state["installer_path"] = str(exe_path)
                 self.state["status"] = "installer_ready"
                 self.state["error"] = ""
-                if launch_installer and os.name == "nt":
-                    subprocess.Popen(
-                        [str(exe_path), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
-                        creationflags=0x08000000,
-                        close_fds=True,
-                    )
-                    self.state["applied"] = True
-                    self.state["status"] = "installer_launched"
+                if launch_installer:
+                    self.launch_staged(delay_s=0.0)
                 self.log(f"updater: staged installer {exe_path.name}")
                 return dict(self.state)
 
