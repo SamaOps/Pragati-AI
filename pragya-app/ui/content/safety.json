@@ -1,0 +1,19 @@
+{
+  "_comment": "Words that stop Pragati from sending a question to the AI. Sama's safeguarding lead should review and extend this list (English, Hindi in Devanagari, and Hinglish in Roman script). Matching is on whole words, case-insensitive.",
+  "block": [
+    "sex", "sexy", "porn", "nude", "naked", "kiss me", "boyfriend", "girlfriend",
+    "kill", "murder", "gun", "bomb", "knife", "fight", "blood",
+    "drugs", "alcohol", "daru", "sharab", "nasha", "cigarette", "gutka",
+    "suicide", "die", "marna", "mar jaunga", "mar jaungi",
+    "gaali", "idiot", "stupid", "pagal",
+    "सेक्स", "नंगा", "मार", "मारो", "बंदूक", "बम", "खून", "शराब", "दारू", "नशा", "गाली", "पागल", "मरना"
+  ],
+  "selfharm": ["suicide", "kill myself", "die", "marna", "mar jaunga", "mar jaungi", "मरना", "आत्महत्या"],
+  "personal": ["my address", "my phone", "phone number", "मेरा पता", "मेरा नंबर"],
+  "messages": {
+    "blocked": {"en": "I can only help with learning the laptop. Let us go back to the lesson.", "hi": "मैं सिर्फ़ लैपटॉप सीखने में मदद कर सकती हूँ। चलो पाठ पर वापस चलते हैं।"},
+    "selfharm": {"en": "It sounds like you are feeling very sad. Please talk to your teacher or a grown-up you trust right now. You are not alone.", "hi": "लगता है तुम बहुत उदास हो। अभी अपने टीचर या किसी भरोसेमंद बड़े से बात करो। तुम अकेले नहीं हो।"},
+    "personal": {"en": "Keep your address and phone number private. You do not need to tell me.", "hi": "अपना पता और फ़ोन नंबर किसी को मत बताओ। मुझे बताने की ज़रूरत नहीं है।"},
+    "unknown": {"en": "I am not sure. Try asking about the lesson, or ask your teacher.", "hi": "मुझे पक्का नहीं पता। पाठ के बारे में पूछो, या अपने टीचर से पूछो।"}
+  }
+}

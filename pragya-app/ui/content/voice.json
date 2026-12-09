@@ -1,0 +1,45 @@
+{
+ "_help": "Pragati's voice. One persona for every engine. Change the descriptions and re-run tools/prerender_audio.py; compare engines with tools/voice_lab.py.",
+ "persona": "Pragati didi: a warm, cheerful young Indian woman who teaches like a kind elder sister. Patient, encouraging, never in a hurry.",
+ "prerender": {
+  "engine": "kokoro",
+  "model": "ai4bharat/indic-parler-tts",
+  "describe": {
+   "hi": "Divya speaks in a warm, friendly and cheerful voice, like a kind elder sister teaching a young child. She speaks slightly slowly and very clearly, with a moderate pitch and gentle expression. The recording is very clear and close, with no background noise.",
+   "en": "A young Indian woman speaks English with a clear Indian accent, in a warm, friendly and cheerful voice, like a kind elder sister teaching a young child. She speaks slightly slowly and very clearly, with gentle expression. The recording is very clear and close, with no background noise."
+  },
+  "_note": "Recordings use the live Kokoro voice, so Pragati has one voice. The Parler description is kept only for tools/voice_lab.py comparisons."
+ },
+ "live": {
+  "engine": "kokoro",
+  "voice": {
+   "hi": "hf_alpha",
+   "en": "hf_alpha"
+  },
+  "lang": {
+   "hi": "hi",
+   "en": "en-gb"
+  },
+  "speed": 0.88
+ },
+ "browser": {
+  "rate": 0.88,
+  "pitch": 1.08,
+  "prefer": {
+   "hi": [
+    "Swara",
+    "Kalpana",
+    "Lekha",
+    "hi-IN"
+   ],
+   "en": [
+    "Neerja",
+    "Heera",
+    "Isha",
+    "Veena",
+    "Rishi",
+    "en-IN"
+   ]
+  }
+ }
+}

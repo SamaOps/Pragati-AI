@@ -1,0 +1,22 @@
+{
+ "_comment": "How Pragati says English words inside a Hindi sentence. The screen still shows the English word; only the voice uses the Devanagari spelling, so it sounds like an Indian teacher and the sentence flows as one. Add any word that sounds wrong, then re-run tools/prerender_audio.py. Keys are matched without caring about capitals; longer phrases first.",
+ "letters": {"a": "ए", "b": "बी", "c": "सी", "d": "डी", "e": "ई", "f": "एफ़", "g": "जी", "h": "एच", "i": "आई", "j": "जे", "k": "के", "l": "एल", "m": "एम", "n": "एन", "o": "ओ", "p": "पी", "q": "क्यू", "r": "आर", "s": "एस", "t": "टी", "u": "यू", "v": "वी", "w": "डब्ल्यू", "x": "एक्स", "y": "वाई", "z": "ज़ेड"},
+ "words": {
+  "my work": "माय वर्क", "file explorer": "फ़ाइल एक्सप्लोरर", "recycle bin": "रीसायकल बिन", "microsoft store": "माइक्रोसॉफ़्ट स्टोर",
+  "caps lock": "कैप्स लॉक", "shut down": "शट डाउन", "new folder": "न्यू फ़ोल्डर", "hello my name is": "हेलो, माय नेम इज़",
+  "thank you": "थैंक यू", "yours sincerely": "योर्स सिंसियरली", "dear sir": "डियर सर", "dear madam": "डियर मैडम",
+  "wi-fi": "वाई-फ़ाई", "wifi": "वाई-फ़ाई", "wordpad": "वर्डपैड", "powerpoint": "पावरपॉइंट", "notepad": "नोटपैड", "backspace": "बैकस्पेस",
+  "enter": "एंटर", "control": "कंट्रोल", "ctrl": "कंट्रोल", "shift": "शिफ़्ट", "space": "स्पेस", "tab": "टैब", "alt": "ऑल्ट", "esc": "एस्केप", "cmd": "कमांड",
+  "start": "स्टार्ट", "windows": "विंडोज़", "window": "विंडो", "save": "सेव", "delete": "डिलीट", "restore": "रीस्टोर", "restart": "रीस्टार्ट", "print": "प्रिंट",
+  "file": "फ़ाइल", "folder": "फ़ोल्डर", "documents": "डॉक्यूमेंट्स", "downloads": "डाउनलोड्स", "download": "डाउनलोड", "install": "इंस्टॉल", "settings": "सेटिंग्स",
+  "open": "ओपन", "close": "क्लोज़", "new": "न्यू", "power": "पावर", "check": "चेक", "submit": "सबमिट", "lock": "लॉक", "task": "टास्क",
+  "paint": "पेंट", "word": "वर्ड", "excel": "एक्सेल", "chrome": "क्रोम", "edge": "एज", "calc": "कैल्क", "camera": "कैमरा", "store": "स्टोर",
+  "explorer": "एक्सप्लोरर", "microsoft": "माइक्रोसॉफ़्ट", "gmail": "जीमेल", "email": "ईमेल", "usb": "यू एस बी", "otp": "ओ टी पी", "pin": "पिन",
+  "ai": "ए आई", "csv": "सी एस वी", "txt": "टी एक्स टी", "com": "कॉम", "app": "ऐप", "mac": "मैक",
+  "my": "माय", "work": "वर्क", "name": "नेम", "is": "इज़", "hello": "हेलो", "dear": "डियर", "sir": "सर", "madam": "मैडम", "ms": "मिस",
+  "subject": "सब्जेक्ट", "regards": "रिगार्ड्स", "respected": "रिस्पेक्टेड", "yours": "योर्स", "thanks": "थैंक्स", "please": "प्लीज़", "good": "गुड",
+  "green": "ग्रीन", "tree": "ट्री", "mango": "मैंगो", "story": "स्टोरी", "animals": "एनिमल्स", "rainbow": "रेनबो", "books": "बुक्स", "study": "स्टडी",
+  "interview": "इंटरव्यू", "manager": "मैनेजर", "traders": "ट्रेडर्स", "letter": "लेटर", "class": "क्लास", "english": "इंग्लिश", "india": "इंडिया",
+  "learn": "लर्न", "pragati": "प्रगति", "don't": "डोंट", "you": "यू", "the": "द", "and": "एंड", "to": "टू", "of": "ऑफ़", "in": "इन", "at": "ऐट", "no": "नो", "yes": "यस", "ok": "ओके"
+ }
+}

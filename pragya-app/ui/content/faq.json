@@ -1,0 +1,4079 @@
+{
+ "_comment": "Pragati's answers. 'syn' maps words (English, Hindi, Hinglish) to one idea; each item lists the ideas it is about ('k'), ideas that must be in the question ('need'), the answer, and what Pragati can show ('lesson' id or desktop 'guide' id). Matching: ui/js/qa.js and pragya/qa.py (same rules). Each item: a = the answer, simple = said more simply (\"समझ नहीं आया\"), example = an everyday comparison (\"example दो\").",
+ "unknown": {
+  "en": "Sorry, I do not know that yet. I will learn it soon. You can ask your teacher. Or say: what should I ask? You can also ask me about the laptop.",
+  "hi": "माफ़ करना, यह मुझे अभी नहीं आता। मैं जल्दी सीख लूँगी। अपने टीचर से पूछ सकते हो। या बोलो: मुझे क्या पूछना चाहिए? लैपटॉप के बारे में भी पूछ सकते हो।"
+ },
+ "syn": {
+  "hello": [
+   "hello",
+   "hi",
+   "hey",
+   "namaste",
+   "namaskar",
+   "नमस्ते",
+   "नमस्कार",
+   "हेलो",
+   "हाय"
+  ],
+  "thanks": [
+   "thanks",
+   "thank you",
+   "thank",
+   "dhanyavad",
+   "dhanyawad",
+   "धन्यवाद",
+   "shukriya",
+   "शुक्रिया",
+   "थैंक यू"
+  ],
+  "bye": [
+   "bye",
+   "goodbye",
+   "alvida",
+   "अलविदा",
+   "phir milenge",
+   "फिर मिलेंगे",
+   "बाय"
+  ],
+  "how_are_you": [
+   "how are you",
+   "kaise ho",
+   "kaisi ho",
+   "कैसे हो",
+   "कैसी हो",
+   "kya haal",
+   "क्या हाल"
+  ],
+  "you": [
+   "you",
+   "your",
+   "tum",
+   "tumhara",
+   "tumhari",
+   "aap",
+   "aapka",
+   "aapki",
+   "तुम",
+   "तुम्हारा",
+   "तुम्हारी",
+   "आप",
+   "आपका",
+   "आपकी"
+  ],
+  "name": [
+   "name",
+   "naam",
+   "नाम"
+  ],
+  "robot": [
+   "robot",
+   "रोबोट",
+   "human",
+   "insaan",
+   "इंसान",
+   "machine",
+   "मशीन",
+   "real person",
+   "asli"
+  ],
+  "joke": [
+   "joke",
+   "jokes",
+   "chutkula",
+   "चुटकुला",
+   "funny",
+   "mazak",
+   "मज़ाक"
+  ],
+  "do_can": [
+   "can you do",
+   "what can you do",
+   "kya kar sakti",
+   "क्या कर सकती",
+   "kya kya karti",
+   "help kar",
+   "puch sakte",
+   "पूछ सकते",
+   "kya puchu",
+   "क्या पूछूँ",
+   "what can i ask",
+   "kya pooch"
+  ],
+  "next": [
+   "what next",
+   "aage kya",
+   "आगे क्या",
+   "next",
+   "agla",
+   "अगला",
+   "kya seekhu",
+   "क्या सीखूँ",
+   "क्या सीखूं"
+  ],
+  "how": [
+   "how",
+   "kaise",
+   "kese",
+   "kaisa",
+   "कैसे",
+   "tarika",
+   "तरीका",
+   "steps"
+  ],
+  "make": [
+   "make",
+   "create",
+   "new",
+   "banao",
+   "banana",
+   "banate",
+   "banaye",
+   "बनाओ",
+   "बनाना",
+   "बनाते",
+   "बनाएँ",
+   "बनाएं",
+   "naya",
+   "नया",
+   "नई",
+   "banau",
+   "बनाऊँ",
+   "बनाऊं",
+   "banti",
+   "बनती"
+  ],
+  "open": [
+   "open",
+   "khol",
+   "kholo",
+   "kholna",
+   "kholte",
+   "kholen",
+   "खोल",
+   "खोलो",
+   "खोलना",
+   "खोलते",
+   "खोलें",
+   "chalao",
+   "चलाओ",
+   "kholu",
+   "kholein",
+   "खोलूँ",
+   "खोलूं",
+   "खोले",
+   "khole",
+   "chalate",
+   "chalaye",
+   "चलाते",
+   "चलाएँ"
+  ],
+  "close": [
+   "close",
+   "band karo",
+   "बंद करो",
+   "band karna",
+   "बंद करना",
+   "exit",
+   "cross",
+   "band",
+   "बंद",
+   "bandh"
+  ],
+  "laptop": [
+   "laptop",
+   "लैपटॉप",
+   "लैपटाप",
+   "computer",
+   "कंप्यूटर",
+   "कम्प्यूटर",
+   "pc"
+  ],
+  "switch_on": [
+   "switch on",
+   "turn on",
+   "on karna",
+   "on karu",
+   "on kaise",
+   "chalu",
+   "चालू",
+   "power on",
+   "ऑन"
+  ],
+  "shutdown": [
+   "shutdown",
+   "shut down",
+   "switch off",
+   "turn off",
+   "off karna",
+   "off karu",
+   "ऑफ",
+   "बंद कैसे",
+   "band kaise",
+   "off",
+   "ऑफ़",
+   "band karte",
+   "बंद करते",
+   "band kare",
+   "बंद करें",
+   "shut"
+  ],
+  "restart": [
+   "restart",
+   "reboot",
+   "रीस्टार्ट",
+   "dobara shuru",
+   "दोबारा शुरू"
+  ],
+  "sleep": [
+   "sleep",
+   "स्लीप",
+   "lid",
+   "dhakkan",
+   "ढक्कन"
+  ],
+  "battery": [
+   "battery",
+   "बैटरी",
+   "charge",
+   "charging",
+   "charger",
+   "चार्ज",
+   "चार्जिंग",
+   "चार्जर"
+  ],
+  "hang": [
+   "hang",
+   "hanging",
+   "हैंग",
+   "atak",
+   "atka",
+   "अटक",
+   "अटका",
+   "not responding",
+   "freeze",
+   "ruk gaya",
+   "रुक गया",
+   "chal nahi",
+   "चल नहीं"
+  ],
+  "slow": [
+   "slow",
+   "धीमा",
+   "dheema",
+   "dheere chal",
+   "धीरे चल"
+  ],
+  "water": [
+   "water",
+   "पानी",
+   "paani",
+   "pani",
+   "spill",
+   "gir gaya",
+   "गिर गया"
+  ],
+  "clean": [
+   "clean",
+   "saaf",
+   "साफ़",
+   "साफ",
+   "dust",
+   "धूल"
+  ],
+  "parts": [
+   "parts",
+   "part",
+   "हिस्से",
+   "hisse",
+   "bhaag",
+   "भाग"
+  ],
+  "screen": [
+   "screen",
+   "स्क्रीन",
+   "display",
+   "monitor"
+  ],
+  "camera": [
+   "camera",
+   "कैमरा",
+   "webcam"
+  ],
+  "headphone": [
+   "headphone",
+   "headphones",
+   "earphone",
+   "earphones",
+   "हेडफ़ोन",
+   "हेडफोन",
+   "ईयरफोन",
+   "earbuds"
+  ],
+  "mouse": [
+   "mouse",
+   "माउस",
+   "maus"
+  ],
+  "touchpad": [
+   "touchpad",
+   "टचपैड",
+   "trackpad"
+  ],
+  "pointer": [
+   "pointer",
+   "cursor",
+   "arrow",
+   "teer",
+   "तीर",
+   "कर्सर",
+   "पॉइंटर"
+  ],
+  "double_click": [
+   "double click",
+   "double-click",
+   "doubleclick",
+   "डबल क्लिक",
+   "do baar click",
+   "दो बार क्लिक"
+  ],
+  "right_click": [
+   "right click",
+   "right-click",
+   "राइट क्लिक",
+   "dayan click",
+   "daya click",
+   "दायाँ क्लिक",
+   "दाएँ क्लिक",
+   "दाएं क्लिक"
+  ],
+  "click": [
+   "click",
+   "clicks",
+   "क्लिक",
+   "klik"
+  ],
+  "drag": [
+   "drag",
+   "ड्रैग",
+   "kheench",
+   "kheencho",
+   "खींच",
+   "खींचो",
+   "खींचना",
+   "pakad kar",
+   "पकड़ कर"
+  ],
+  "scroll": [
+   "scroll",
+   "scrolling",
+   "स्क्रॉल",
+   "upar neeche",
+   "ऊपर नीचे"
+  ],
+  "keyboard": [
+   "keyboard",
+   "कीबोर्ड",
+   "keybord"
+  ],
+  "key": [
+   "key",
+   "keys",
+   "button",
+   "buttons",
+   "बटन",
+   "कुंजी"
+  ],
+  "enter": [
+   "enter",
+   "एंटर"
+  ],
+  "backspace": [
+   "backspace",
+   "back space",
+   "बैकस्पेस"
+  ],
+  "delete": [
+   "delete",
+   "डिलीट",
+   "mitao",
+   "mitana",
+   "मिटाओ",
+   "मिटाना",
+   "hatao",
+   "hatana",
+   "हटाओ",
+   "हटाना",
+   "remove",
+   "deleted",
+   "delete ho",
+   "डिलीट हो",
+   "mit gayi",
+   "मिट गई"
+  ],
+  "space": [
+   "spacebar",
+   "space bar",
+   "space",
+   "स्पेस"
+  ],
+  "shift": [
+   "shift",
+   "शिफ्ट"
+  ],
+  "capital": [
+   "capital",
+   "uppercase",
+   "bada akshar",
+   "bade akshar",
+   "बड़ा अक्षर",
+   "बड़े अक्षर",
+   "कैपिटल",
+   "capital letter",
+   "capital letters",
+   "small letter",
+   "small letters",
+   "bade letter",
+   "chhote akshar",
+   "छोटे अक्षर"
+  ],
+  "capslock": [
+   "caps lock",
+   "capslock",
+   "कैप्स लॉक"
+  ],
+  "windows_key": [
+   "windows key",
+   "windows button",
+   "windows ka button",
+   "विंडोज बटन",
+   "विंडोज़ बटन",
+   "windows logo"
+  ],
+  "esc": [
+   "esc",
+   "escape"
+  ],
+  "type": [
+   "type",
+   "typing",
+   "टाइप",
+   "टाइपिंग",
+   "likhna",
+   "likhu",
+   "likho",
+   "लिखना",
+   "लिखूँ",
+   "लिखूं",
+   "लिखो",
+   "likhe",
+   "likhte",
+   "likh",
+   "likhen",
+   "लिखें",
+   "लिखे",
+   "लिखते",
+   "लिख",
+   "write",
+   "writing"
+  ],
+  "fast": [
+   "fast",
+   "faster",
+   "tez",
+   "तेज़",
+   "तेज",
+   "jaldi",
+   "जल्दी",
+   "speed"
+  ],
+  "hindi_typing": [
+   "hindi me likh",
+   "hindi mein likh",
+   "हिंदी में लिख",
+   "hindi typing",
+   "hindi keyboard",
+   "हिंदी टाइपिंग"
+  ],
+  "symbol": [
+   "@",
+   "at the rate",
+   "एट द रेट",
+   "symbol",
+   "चिह्न",
+   "sign"
+  ],
+  "number": [
+   "number",
+   "numbers",
+   "नंबर",
+   "ank",
+   "अंक"
+  ],
+  "shortcut": [
+   "shortcut",
+   "shortcuts",
+   "शॉर्टकट"
+  ],
+  "copy": [
+   "copy",
+   "कॉपी",
+   "nakal",
+   "नकल"
+  ],
+  "paste": [
+   "paste",
+   "पेस्ट",
+   "chipkao",
+   "chipkana",
+   "चिपकाओ",
+   "चिपकाना"
+  ],
+  "cut": [
+   "cut",
+   "कट"
+  ],
+  "undo": [
+   "undo",
+   "अनडू",
+   "galti wapas",
+   "गलती वापस",
+   "wapas lao",
+   "वापस लाओ",
+   "ctrl z"
+  ],
+  "select_all": [
+   "select all",
+   "sab chuno",
+   "सब चुनो",
+   "सब सेलेक्ट"
+  ],
+  "desktop": [
+   "desktop",
+   "डेस्कटॉप",
+   "main screen",
+   "home screen"
+  ],
+  "taskbar": [
+   "taskbar",
+   "task bar",
+   "टास्कबार",
+   "neeche ki patti",
+   "नीचे की पट्टी"
+  ],
+  "start_menu": [
+   "start menu",
+   "start button",
+   "start",
+   "स्टार्ट"
+  ],
+  "icon": [
+   "icon",
+   "icons",
+   "आइकन",
+   "आइकॉन"
+  ],
+  "window": [
+   "window",
+   "विंडो"
+  ],
+  "windows_os": [
+   "windows",
+   "विंडोज",
+   "विंडोज़"
+  ],
+  "minimize": [
+   "minimize",
+   "minimise",
+   "मिनिमाइज़",
+   "मिनिमाइज",
+   "chhota karo",
+   "chota karo",
+   "छोटा करो",
+   "chhota karna",
+   "छोटा करना",
+   "chhota",
+   "chota",
+   "छोटा",
+   "small",
+   "chhoti",
+   "छोटी"
+  ],
+  "maximize": [
+   "maximize",
+   "maximise",
+   "मैक्सिमाइज़",
+   "bada karo",
+   "बड़ा करो",
+   "full screen",
+   "fullscreen",
+   "पूरी स्क्रीन",
+   "bada",
+   "बड़ा",
+   "badi",
+   "बड़ी",
+   "big"
+  ],
+  "switch_windows": [
+   "alt tab",
+   "switch window",
+   "switch windows",
+   "doosri window",
+   "दूसरी विंडो",
+   "dusri window",
+   "विंडो बदल",
+   "window badal"
+  ],
+  "screenshot": [
+   "screenshot",
+   "screen shot",
+   "स्क्रीनशॉट",
+   "screen ki photo",
+   "स्क्रीन की फोटो",
+   "स्क्रीन की फ़ोटो"
+  ],
+  "volume": [
+   "volume",
+   "वॉल्यूम",
+   "awaaz",
+   "awaz",
+   "आवाज़",
+   "आवाज",
+   "sound",
+   "साउंड"
+  ],
+  "brightness": [
+   "brightness",
+   "ब्राइटनेस",
+   "roshni",
+   "रोशनी",
+   "ujala",
+   "उजाला"
+  ],
+  "settings": [
+   "settings",
+   "setting",
+   "सेटिंग",
+   "सेटिंग्स"
+  ],
+  "search_pc": [
+   "search",
+   "सर्च",
+   "dhundo",
+   "dhundhna",
+   "dhoondho",
+   "ढूँढो",
+   "ढूंढो",
+   "ढूँढना",
+   "ढूंढना",
+   "khojo",
+   "खोजो",
+   "find",
+   "kahan hai",
+   "कहाँ है",
+   "कहां है",
+   "dhundhe",
+   "dhoondhe",
+   "dhundh",
+   "dhundu",
+   "dhundhu",
+   "ढूंढे",
+   "ढूँढे",
+   "khoje",
+   "खोजें",
+   "milegi",
+   "मिलेगी",
+   "nahi mil",
+   "नहीं मिल"
+  ],
+  "file": [
+   "file",
+   "files",
+   "फ़ाइल",
+   "फाइल",
+   "फ़ाइलें",
+   "फाइलें"
+  ],
+  "folder": [
+   "folder",
+   "folders",
+   "फ़ोल्डर",
+   "फोल्डर"
+  ],
+  "save": [
+   "save",
+   "सेव",
+   "bachao",
+   "बचाओ",
+   "save karna",
+   "सहेज"
+  ],
+  "rename": [
+   "change name",
+   "change the name",
+   "galat naam",
+   "naam badal",
+   "naam badalna",
+   "naam badle",
+   "naam badlo",
+   "naam change",
+   "naam galat",
+   "naam galti",
+   "name is wrong",
+   "rename",
+   "wrong name",
+   "गलत नाम",
+   "नाम गलत",
+   "नाम बदल",
+   "नाम बदलना",
+   "नाम बदले",
+   "नाम बदलें",
+   "नाम बदलो"
+  ],
+  "recycle_bin": [
+   "recycle bin",
+   "recycle",
+   "रीसायकल",
+   "kooda",
+   "कूड़ा",
+   "dustbin",
+   "trash",
+   "कूड़ेदान"
+  ],
+  "restore": [
+   "restore",
+   "wapas",
+   "वापस",
+   "recover",
+   "rikawar",
+   "get back",
+   "get it back",
+   "bring back",
+   "wapas laye",
+   "wapas laaye",
+   "वापस लाएँ",
+   "वापस लाएं"
+  ],
+  "pendrive": [
+   "pendrive",
+   "pen drive",
+   "पेनड्राइव",
+   "पेन ड्राइव",
+   "usb"
+  ],
+  "documents": [
+   "documents",
+   "डॉक्यूमेंट्स",
+   "document",
+   "downloads folder"
+  ],
+  "app": [
+   "app",
+   "apps",
+   "ऐप",
+   "ऐप्स",
+   "application",
+   "software",
+   "सॉफ्टवेयर",
+   "program"
+  ],
+  "install": [
+   "install",
+   "इंस्टॉल",
+   "इंस्टाल",
+   "daalna",
+   "डालना"
+  ],
+  "notepad": [
+   "notepad",
+   "नोटपैड"
+  ],
+  "paint": [
+   "paint",
+   "पेंट",
+   "drawing",
+   "ड्रॉइंग",
+   "chitra",
+   "चित्र",
+   "drawing banana"
+  ],
+  "calculator": [
+   "calculator",
+   "कैलकुलेटर",
+   "hisab",
+   "हिसाब"
+  ],
+  "word": [
+   "ms word",
+   "microsoft word",
+   "wordpad",
+   "वर्ड"
+  ],
+  "print": [
+   "print",
+   "printer",
+   "प्रिंट",
+   "प्रिंटर"
+  ],
+  "internet": [
+   "internet",
+   "इंटरनेट",
+   "net",
+   "online",
+   "ऑनलाइन"
+  ],
+  "wifi": [
+   "wifi",
+   "wi-fi",
+   "wi fi",
+   "वाईफाई",
+   "वाई-फाई"
+  ],
+  "browser": [
+   "browser",
+   "ब्राउज़र",
+   "ब्राउजर",
+   "chrome",
+   "edge",
+   "क्रोम"
+  ],
+  "website": [
+   "website",
+   "websites",
+   "वेबसाइट",
+   "site",
+   "link",
+   "लिंक"
+  ],
+  "download": [
+   "download",
+   "डाउनलोड"
+  ],
+  "google_search": [
+   "google",
+   "गूगल",
+   "search karna internet",
+   "internet par dhundh",
+   "इंटरनेट पर ढूँढ"
+  ],
+  "password": [
+   "password",
+   "पासवर्ड"
+  ],
+  "otp": [
+   "otp",
+   "ओटीपी",
+   "pin code",
+   "code"
+  ],
+  "email": [
+   "email",
+   "e-mail",
+   "ईमेल",
+   "mail",
+   "मेल",
+   "gmail"
+  ],
+  "spam": [
+   "spam",
+   "स्पैम",
+   "fake",
+   "नकली",
+   "fraud",
+   "froud",
+   "फ्रॉड",
+   "lottery",
+   "लॉटरी",
+   "prize",
+   "inaam",
+   "इनाम",
+   "free gift"
+  ],
+  "stranger": [
+   "stranger",
+   "strangers",
+   "अजनबी",
+   "anjaan",
+   "अनजान",
+   "unknown person"
+  ],
+  "bully": [
+   "bully",
+   "bullying",
+   "pareshan",
+   "परेशान",
+   "tang",
+   "तंग",
+   "gandi baat",
+   "गंदी बात",
+   "dhamki",
+   "धमकी"
+  ],
+  "safe": [
+   "safe",
+   "safety",
+   "सुरक्षित",
+   "surakshit",
+   "secure"
+  ],
+  "virus": [
+   "virus",
+   "वायरस",
+   "malware"
+  ],
+  "photo": [
+   "photo",
+   "photos",
+   "फोटो",
+   "फ़ोटो",
+   "picture",
+   "tasveer",
+   "तस्वीर"
+  ],
+  "share": [
+   "share",
+   "शेयर",
+   "bhejna",
+   "भेजना",
+   "bhejo",
+   "भेजो"
+  ],
+  "resume": [
+   "resume",
+   "cv",
+   "bio data",
+   "biodata",
+   "बायोडाटा",
+   "रिज्यूमे",
+   "रेज़्यूमे"
+  ],
+  "interview": [
+   "interview",
+   "इंटरव्यू",
+   "intervew"
+  ],
+  "form": [
+   "form",
+   "फ़ॉर्म",
+   "फॉर्म",
+   "application form"
+  ],
+  "letter": [
+   "letter",
+   "application",
+   "chitthi",
+   "चिट्ठी",
+   "patra",
+   "पत्र",
+   "leave"
+  ],
+  "job": [
+   "job",
+   "naukri",
+   "नौकरी",
+   "kaam",
+   "काम"
+  ],
+  "hindi": [
+   "hindi",
+   "हिंदी",
+   "हिन्दी"
+  ],
+  "who": [
+   "who",
+   "kaun",
+   "कौन"
+  ],
+  "change": [
+   "change",
+   "badle",
+   "badlo",
+   "badal",
+   "badalna",
+   "badlein",
+   "बदलें",
+   "बदलो",
+   "बदल",
+   "बदलना",
+   "बदले"
+  ],
+  "wrong": [
+   "wrong",
+   "galat",
+   "गलत",
+   "mistake",
+   "galti",
+   "गलती"
+  ],
+  "friend": [
+   "friend",
+   "friends",
+   "dost",
+   "दोस्त",
+   "doston",
+   "दोस्तों",
+   "someone else",
+   "kisi aur",
+   "किसी और",
+   "dusre",
+   "दूसरे"
+  ],
+  "used_up": [
+   "khatam",
+   "खत्म",
+   "ख़त्म",
+   "runs out",
+   "run out",
+   "drain",
+   "drains",
+   "finish",
+   "finishes",
+   "khatm"
+  ],
+  "hot": [
+   "hot",
+   "garam",
+   "गरम",
+   "गर्म",
+   "heat",
+   "heats"
+  ]
+ },
+ "items": [
+  {
+   "id": "hello",
+   "t": {
+    "en": "Say hello",
+    "hi": "नमस्ते"
+   },
+   "k": [
+    "hello"
+   ],
+   "a": {
+    "en": "Hello! I am Pragati. Ask me anything about your laptop. Or say: start the lesson.",
+    "hi": "नमस्ते! मैं प्रगति हूँ। लैपटॉप के बारे में कुछ भी पूछो। या बोलो: पाठ शुरू करो।"
+   },
+   "simple": {
+    "en": "Hello! I am Pragati didi. I am here to help you with the laptop.",
+    "hi": "नमस्ते! मैं प्रगति दीदी हूँ। मैं लैपटॉप में तुम्हारी मदद करूँगी।"
+   },
+   "example": {
+    "en": "Just like you say namaste to your teacher in class, you can say hello to me any time.",
+    "hi": "जैसे क्लास में टीचर को नमस्ते करते हो। वैसे ही मुझे भी कभी भी नमस्ते बोलो।"
+   }
+  },
+  {
+   "id": "thanks",
+   "t": {
+    "en": "Thank you",
+    "hi": "धन्यवाद"
+   },
+   "k": [
+    "thanks"
+   ],
+   "a": {
+    "en": "You are welcome! You are learning so well.",
+    "hi": "कोई बात नहीं! तुम बहुत अच्छा सीख रहे हो।"
+   },
+   "simple": {
+    "en": "No problem! You are doing very well.",
+    "hi": "कोई बात नहीं! तुम बहुत अच्छा कर रहे हो।"
+   },
+   "example": {
+    "en": "Like a big sister helps with homework, I am happy to help you.",
+    "hi": "जैसे बड़ी बहन होमवर्क में मदद करती है। वैसे ही मुझे तुम्हारी मदद करके खुशी होती है।"
+   }
+  },
+  {
+   "id": "bye",
+   "t": {
+    "en": "Say bye",
+    "hi": "बाय"
+   },
+   "k": [
+    "bye"
+   ],
+   "a": {
+    "en": "Bye! Come back soon and we will learn something new.",
+    "hi": "बाय! जल्दी आना, फिर कुछ नया सीखेंगे।"
+   },
+   "simple": {
+    "en": "Bye! Come again soon.",
+    "hi": "बाय! फिर जल्दी आना।"
+   },
+   "example": {
+    "en": "Like school opens again tomorrow, I will be here again for you.",
+    "hi": "जैसे कल स्कूल फिर खुलेगा। वैसे ही मैं भी कल यहीं मिलूँगी।"
+   }
+  },
+  {
+   "id": "how_are_you",
+   "t": {
+    "en": "How are you?",
+    "hi": "कैसी हो?"
+   },
+   "k": [
+    "how_are_you"
+   ],
+   "a": {
+    "en": "I am very happy, thank you! How can I help you today?",
+    "hi": "मैं बहुत खुश हूँ, धन्यवाद! आज मैं तुम्हारी क्या मदद करूँ?"
+   },
+   "simple": {
+    "en": "I am happy! What shall we do today?",
+    "hi": "मैं खुश हूँ! आज क्या करें?"
+   },
+   "example": {
+    "en": "Like a friend asks how are you, I also ask: what do you want to learn today?",
+    "hi": "जैसे दोस्त हाल पूछता है। वैसे ही मैं पूछती हूँ: आज क्या सीखोगे?"
+   }
+  },
+  {
+   "id": "who_are_you",
+   "t": {
+    "en": "Who are you?",
+    "hi": "तुम कौन हो?"
+   },
+   "k": [
+    "you",
+    "who"
+   ],
+   "need": [
+    "you",
+    "who"
+   ],
+   "a": {
+    "en": "I am Pragati, your laptop didi. I help you learn the laptop, step by step.",
+    "hi": "मैं प्रगति हूँ, तुम्हारी लैपटॉप दीदी। मैं तुम्हें लैपटॉप चलाना सिखाती हूँ। एक-एक कदम करके।"
+   },
+   "simple": {
+    "en": "I am Pragati didi. I teach you the laptop, slowly.",
+    "hi": "मैं प्रगति दीदी हूँ। मैं तुम्हें धीरे-धीरे लैपटॉप सिखाती हूँ।"
+   },
+   "example": {
+    "en": "Like a didi teaches you to ride a cycle step by step, I teach you the laptop step by step.",
+    "hi": "जैसे दीदी धीरे-धीरे साइकिल चलाना सिखाती है। वैसे ही मैं लैपटॉप सिखाती हूँ।"
+   }
+  },
+  {
+   "id": "your_name",
+   "t": {
+    "en": "What is your name?",
+    "hi": "तुम्हारा नाम क्या है?"
+   },
+   "k": [
+    "you",
+    "name"
+   ],
+   "need": [
+    "you",
+    "name"
+   ],
+   "a": {
+    "en": "My name is Pragati. You can call me Pragati didi!",
+    "hi": "मेरा नाम प्रगति है। तुम मुझे प्रगति दीदी बुला सकते हो!"
+   },
+   "simple": {
+    "en": "My name is Pragati. Call me Pragati didi.",
+    "hi": "मेरा नाम प्रगति है। मुझे प्रगति दीदी बोलो।"
+   },
+   "example": {
+    "en": "Like you have a name in the class register, my name is Pragati.",
+    "hi": "जैसे हाज़िरी रजिस्टर में तुम्हारा नाम है। वैसे ही मेरा नाम प्रगति है।"
+   }
+  },
+  {
+   "id": "robot",
+   "t": {
+    "en": "Are you a robot?",
+    "hi": "क्या तुम रोबोट हो?"
+   },
+   "k": [
+    "robot",
+    "you"
+   ],
+   "need": [
+    "robot"
+   ],
+   "a": {
+    "en": "I am a computer helper, not a person. You can always ask your real teacher too.",
+    "hi": "मैं कंप्यूटर की मददगार हूँ, इंसान नहीं। असली टीचर से भी हमेशा पूछ सकते हो।"
+   },
+   "simple": {
+    "en": "I am not a real person. I live inside the computer.",
+    "hi": "मैं असली इंसान नहीं हूँ। मैं कंप्यूटर के अंदर रहती हूँ।"
+   },
+   "example": {
+    "en": "Like the voice on the radio is not in your room, I am a voice from the laptop.",
+    "hi": "जैसे रेडियो की आवाज़ कमरे में कोई इंसान नहीं है। वैसे ही मैं लैपटॉप की आवाज़ हूँ।"
+   }
+  },
+  {
+   "id": "can_do",
+   "t": {
+    "en": "What can you do?",
+    "hi": "तुम क्या कर सकती हो?"
+   },
+   "k": [
+    "do_can"
+   ],
+   "a": {
+    "en": "I can teach you lessons and play games with you. I answer your laptop questions. I can also open apps, which are tools like Notepad or Paint.",
+    "hi": "मैं पाठ सिखाती हूँ और खेल खिलाती हूँ। लैपटॉप के सवालों के जवाब देती हूँ। मैं नोटपैड या पेंट जैसे काम के ऐप भी खोलती हूँ।"
+   },
+   "simple": {
+    "en": "I can teach you, play with you, and answer your laptop questions.",
+    "hi": "मैं तुम्हें पढ़ाती हूँ। तुम्हारे साथ खेलती हूँ। लैपटॉप के सवालों के जवाब देती हूँ।"
+   },
+   "example": {
+    "en": "Say: open Paint. I will open the drawing page for you.",
+    "hi": "बोलो: पेंट खोलो। मैं तुम्हारे लिए चित्र वाला पेज खोल दूँगी।"
+   }
+  },
+  {
+   "id": "joke",
+   "t": {
+    "en": "Tell a joke",
+    "hi": "चुटकुला सुनाओ"
+   },
+   "k": [
+    "joke"
+   ],
+   "a": {
+    "en": "Why did the computer go to the doctor? Because it had a virus! Ha ha.",
+    "hi": "कंप्यूटर डॉक्टर के पास क्यों गया? क्योंकि उसे वायरस हो गया था! हा हा।"
+   },
+   "simple": {
+    "en": "The computer got a virus, so it went to the doctor! It is a joke.",
+    "hi": "कंप्यूटर को वायरस हुआ, तो वह डॉक्टर के पास गया! यह मज़ाक है।"
+   },
+   "example": {
+    "en": "When you catch a cold, you see a doctor. The computer joke is just like that!",
+    "hi": "तुम्हें ज़ुकाम हो तो डॉक्टर के पास जाते हो। कंप्यूटर भी वैसे ही गया, हा हा!"
+   }
+  },
+  {
+   "id": "next",
+   "t": {
+    "en": "What should I learn next?",
+    "hi": "आगे क्या सीखूँ?"
+   },
+   "k": [
+    "next"
+   ],
+   "a": {
+    "en": "Tap the big blue button on the home screen. It always shows the next lesson for you.",
+    "hi": "होम स्क्रीन पर बड़ा नीला बटन दबाओ। वह हमेशा तुम्हारा अगला पाठ दिखाता है।"
+   },
+   "simple": {
+    "en": "Press the big blue button. It shows your next lesson.",
+    "hi": "बड़ा नीला बटन दबाओ। वह अगला पाठ दिखाएगा।"
+   },
+   "example": {
+    "en": "Like a bookmark shows where you stopped reading, the blue button shows your next lesson.",
+    "hi": "जैसे किताब में निशानी बताती है कहाँ रुके थे। वैसे ही नीला बटन अगला पाठ बताता है।"
+   }
+  },
+  {
+   "id": "parts",
+   "t": {
+    "en": "Parts of a laptop",
+    "hi": "लैपटॉप के हिस्से"
+   },
+   "k": [
+    "laptop",
+    "parts"
+   ],
+   "need": [
+    "parts"
+   ],
+   "a": {
+    "en": "A laptop has a screen, a keyboard and a touchpad. It also has a power button. On the side are holes for the charger and pen drive.",
+    "hi": "लैपटॉप में स्क्रीन, कीबोर्ड और टचपैड होते हैं। एक पावर बटन भी होता है। साइड में चार्जर और पेन ड्राइव लगाने के छेद होते हैं।"
+   },
+   "show": {
+    "lesson": "l0_parts"
+   },
+   "simple": {
+    "en": "The laptop has a screen to see, keys to type, and a touchpad to move the arrow.",
+    "hi": "स्क्रीन देखने के लिए है। बटन लिखने के लिए हैं। टचपैड तीर चलाने के लिए है।"
+   },
+   "example": {
+    "en": "The screen is like a TV. The keyboard is like the buttons on a phone.",
+    "hi": "स्क्रीन टीवी जैसी है। कीबोर्ड फ़ोन के बटनों जैसा है।"
+   }
+  },
+  {
+   "id": "switch_on",
+   "t": {
+    "en": "Switch on the laptop",
+    "hi": "लैपटॉप चालू करना"
+   },
+   "k": [
+    "switch_on",
+    "laptop"
+   ],
+   "need": [
+    "switch_on"
+   ],
+   "a": {
+    "en": "Open the lid and press the power button once. Wait for the screen to light up.",
+    "hi": "ढक्कन खोलो और पावर बटन एक बार दबाओ। स्क्रीन जलने तक इंतज़ार करो।"
+   },
+   "show": {
+    "lesson": "l0_care"
+   },
+   "simple": {
+    "en": "Open the lid. Press the power button once.",
+    "hi": "ढक्कन खोलो। पावर बटन एक बार दबाओ।"
+   },
+   "example": {
+    "en": "It is like switching on a TV. Press once, then wait for the picture.",
+    "hi": "यह टीवी चालू करने जैसा है। एक बार दबाओ, फिर तस्वीर का इंतज़ार करो।"
+   }
+  },
+  {
+   "id": "shutdown",
+   "t": {
+    "en": "Switch off the laptop",
+    "hi": "लैपटॉप बंद करना"
+   },
+   "k": [
+    "shutdown",
+    "close",
+    "laptop"
+   ],
+   "need": [
+    "shutdown"
+   ],
+   "a": {
+    "en": "Click Start. Then click Power, and then Shut down. Never pull out the charger to switch off.",
+    "hi": "Start दबाओ। फिर Power, और फिर Shut down दबाओ। बंद करने के लिए चार्जर कभी मत खींचो।"
+   },
+   "show": {
+    "guide": "shutdown",
+    "lesson": "l0_care"
+   },
+   "simple": {
+    "en": "Click Start. Then click Power. Then click Shut down.",
+    "hi": "Start दबाओ। फिर Power दबाओ। फिर Shut down दबाओ।"
+   },
+   "example": {
+    "en": "Like you switch off the fan with its switch, not by pulling the wire, use Shut down.",
+    "hi": "पंखा स्विच से बंद करते हो, तार खींचकर नहीं। लैपटॉप भी Shut down से बंद करो।"
+   }
+  },
+  {
+   "id": "shutdown_band",
+   "t": {
+    "en": "Switch off the laptop",
+    "hi": "लैपटॉप बंद करना"
+   },
+   "k": [
+    "close",
+    "laptop"
+   ],
+   "need": [
+    "close",
+    "laptop"
+   ],
+   "a": {
+    "en": "Click Start. Then click Power, and then Shut down. Never pull out the charger to switch off.",
+    "hi": "Start दबाओ। फिर Power, और फिर Shut down दबाओ। बंद करने के लिए चार्जर कभी मत खींचो।"
+   },
+   "show": {
+    "guide": "shutdown",
+    "lesson": "l0_care"
+   },
+   "simple": {
+    "en": "Click Start. Then click Power. Then click Shut down.",
+    "hi": "Start दबाओ। फिर Power दबाओ। फिर Shut down दबाओ।"
+   },
+   "example": {
+    "en": "Like you switch off the fan with its switch, not by pulling the wire, use Shut down.",
+    "hi": "पंखा स्विच से बंद करते हो, तार खींचकर नहीं। लैपटॉप भी Shut down से बंद करो।"
+   }
+  },
+  {
+   "id": "restart",
+   "t": {
+    "en": "Restart the laptop",
+    "hi": "लैपटॉप रीस्टार्ट करना"
+   },
+   "k": [
+    "restart"
+   ],
+   "a": {
+    "en": "Click Start. Then click Power, and then Restart. The laptop switches off and on again by itself.",
+    "hi": "Start दबाओ। फिर Power, और फिर Restart दबाओ। लैपटॉप अपने आप बंद होकर फिर चालू होगा।"
+   },
+   "simple": {
+    "en": "Restart means the laptop switches off and then on again by itself.",
+    "hi": "Restart मतलब लैपटॉप बंद होकर फिर से चालू होगा। अपने आप।"
+   },
+   "example": {
+    "en": "It is like closing your eyes for a moment and opening them fresh.",
+    "hi": "जैसे थोड़ी देर आँखें बंद करके फिर खोलो। लैपटॉप भी ताज़ा हो जाता है।"
+   }
+  },
+  {
+   "id": "sleep",
+   "t": {
+    "en": "Sleep and wake up",
+    "hi": "सोना और जागना"
+   },
+   "k": [
+    "sleep"
+   ],
+   "a": {
+    "en": "Closing the lid puts the laptop to sleep. Open it and press any key to wake it up.",
+    "hi": "ढक्कन बंद करने से लैपटॉप सो जाता है। खोलो और कोई भी बटन दबाओ, वह जाग जाएगा।"
+   },
+   "simple": {
+    "en": "Close the lid, the laptop sleeps. Open it and press a key, it wakes up.",
+    "hi": "ढक्कन बंद करो, लैपटॉप सो जाएगा। खोलो और कोई बटन दबाओ। वह जाग जाएगा।"
+   },
+   "example": {
+    "en": "Like you close your notebook and open it again, your work is still on the same page.",
+    "hi": "जैसे कॉपी बंद करके फिर खोलो। काम उसी पन्ने पर मिलता है।"
+   }
+  },
+  {
+   "id": "battery",
+   "t": {
+    "en": "Battery and charging",
+    "hi": "बैटरी और चार्जिंग"
+   },
+   "k": [
+    "battery"
+   ],
+   "a": {
+    "en": "The battery sign is at the bottom right. When it is low, plug in the charger gently.",
+    "hi": "बैटरी का निशान नीचे दाईं ओर होता है। कम हो तो चार्जर आराम से लगाओ।"
+   },
+   "simple": {
+    "en": "Look at the battery sign at the bottom right. If it is low, put the charger in.",
+    "hi": "नीचे दाईं ओर बैटरी का निशान देखो। कम हो तो चार्जर लगाओ।"
+   },
+   "example": {
+    "en": "It is like charging a mobile phone. When the battery is low, you plug it in.",
+    "hi": "यह मोबाइल चार्ज करने जैसा है। बैटरी कम हो तो चार्जर लगाते हो।"
+   }
+  },
+  {
+   "id": "hang",
+   "t": {
+    "en": "Laptop is stuck",
+    "hi": "लैपटॉप अटक गया"
+   },
+   "k": [
+    "hang",
+    "laptop"
+   ],
+   "need": [
+    "hang"
+   ],
+   "a": {
+    "en": "Wait a little. If it is still stuck, press Control, Alt and Delete together. Then click Task Manager, or tell your teacher.",
+    "hi": "थोड़ा रुको। फिर भी अटका रहे तो Control, Alt और Delete एक साथ दबाओ। फिर Task Manager दबाओ, या टीचर को बताओ।"
+   },
+   "simple": {
+    "en": "Wait a little first. If it is still stuck, call your teacher.",
+    "hi": "पहले थोड़ा रुको। फिर भी अटका रहे तो टीचर को बुलाओ।"
+   },
+   "example": {
+    "en": "It is like a bus stuck in traffic. Often it moves again if you wait.",
+    "hi": "जैसे बस जाम में अटक जाती है। थोड़ा रुको तो अक्सर फिर चल पड़ती है।"
+   }
+  },
+  {
+   "id": "slow",
+   "t": {
+    "en": "Laptop is slow",
+    "hi": "लैपटॉप धीमा है"
+   },
+   "k": [
+    "slow",
+    "laptop"
+   ],
+   "need": [
+    "slow"
+   ],
+   "a": {
+    "en": "Close the apps you are not using. Apps are the programs open on the screen. If it is still slow, save your work and restart.",
+    "hi": "जो ऐप काम में नहीं, उन्हें बंद करो। ऐप मतलब स्क्रीन पर खुले प्रोग्राम। फिर भी धीमा हो तो काम सेव करके Restart करो।"
+   },
+   "simple": {
+    "en": "Close the things you are not using. If it is still slow, restart it.",
+    "hi": "जो काम में नहीं, उसे बंद करो। फिर भी धीमा हो तो Restart करो।"
+   },
+   "example": {
+    "en": "A school bag with too many books is heavy. Take out what you do not need.",
+    "hi": "ज़्यादा किताबों से बस्ता भारी हो जाता है। जो नहीं चाहिए, निकाल दो।"
+   }
+  },
+  {
+   "id": "water",
+   "t": {
+    "en": "Water on the laptop",
+    "hi": "लैपटॉप पर पानी"
+   },
+   "k": [
+    "water",
+    "laptop"
+   ],
+   "need": [
+    "water"
+   ],
+   "a": {
+    "en": "Switch it off at once. Pull out the charger. Tell your teacher, and always keep water and food away.",
+    "hi": "तुरंत बंद करो। चार्जर निकालो। टीचर को बताओ, और पानी-खाना हमेशा दूर रखो।"
+   },
+   "simple": {
+    "en": "Switch it off fast. Take out the charger. Call your teacher.",
+    "hi": "जल्दी बंद करो। चार्जर निकालो। टीचर को बुलाओ।"
+   },
+   "example": {
+    "en": "Water spoils a laptop like rain spoils a notebook. Keep your water bottle far away.",
+    "hi": "बारिश से कॉपी खराब होती है। वैसे ही पानी से लैपटॉप खराब होता है। बोतल दूर रखो।"
+   }
+  },
+  {
+   "id": "clean",
+   "t": {
+    "en": "Clean the laptop",
+    "hi": "लैपटॉप साफ़ करना"
+   },
+   "k": [
+    "clean",
+    "laptop",
+    "screen"
+   ],
+   "need": [
+    "clean"
+   ],
+   "a": {
+    "en": "Switch it off first. Wipe the screen gently with a soft dry cloth. Never use water.",
+    "hi": "पहले बंद करो। स्क्रीन को मुलायम सूखे कपड़े से धीरे से पोंछो। पानी कभी मत लगाओ।"
+   },
+   "simple": {
+    "en": "Switch it off. Wipe it softly with a dry cloth.",
+    "hi": "पहले बंद करो। सूखे कपड़े से धीरे से पोंछो।"
+   },
+   "example": {
+    "en": "Clean it like you clean your spectacles, gently and with a dry cloth.",
+    "hi": "जैसे चश्मा साफ़ करते हो, वैसे ही। धीरे से, सूखे कपड़े से।"
+   }
+  },
+  {
+   "id": "camera",
+   "t": {
+    "en": "The camera",
+    "hi": "कैमरा"
+   },
+   "k": [
+    "camera"
+   ],
+   "a": {
+    "en": "The small dot above the screen is the camera. Use it only for class work, and never send photos to strangers.",
+    "hi": "स्क्रीन के ऊपर छोटा गोला कैमरा है। इसे सिर्फ़ पढ़ाई के लिए इस्तेमाल करो, और अनजान लोगों को फोटो कभी मत भेजो।"
+   },
+   "simple": {
+    "en": "The tiny dot on top is the camera. Use it only for school work.",
+    "hi": "ऊपर का छोटा गोला कैमरा है। इसे सिर्फ़ पढ़ाई के लिए काम में लो।"
+   },
+   "example": {
+    "en": "It is like the camera on a phone. Never send your photo to people you do not know.",
+    "hi": "यह फ़ोन के कैमरे जैसा है। अनजान लोगों को अपनी फोटो कभी मत भेजो।"
+   }
+  },
+  {
+   "id": "headphone",
+   "t": {
+    "en": "Headphones",
+    "hi": "हेडफ़ोन"
+   },
+   "k": [
+    "headphone"
+   ],
+   "a": {
+    "en": "Plug the headphones into the small round hole on the side. Keep the volume low to protect your ears.",
+    "hi": "हेडफ़ोन को साइड के छोटे गोल छेद में लगाओ। कानों के लिए आवाज़ कम रखो।"
+   },
+   "simple": {
+    "en": "Put the headphone wire in the small round hole. Keep the sound low.",
+    "hi": "हेडफ़ोन की तार छोटे गोल छेद में लगाओ। आवाज़ धीमी रखो।"
+   },
+   "example": {
+    "en": "It is like putting earphones in a phone. Loud sound can hurt your ears.",
+    "hi": "जैसे फ़ोन में ईयरफ़ोन लगाते हो, वैसे ही। तेज़ आवाज़ कानों को नुकसान देती है।"
+   }
+  },
+  {
+   "id": "screen_what",
+   "t": {
+    "en": "The screen",
+    "hi": "स्क्रीन"
+   },
+   "k": [
+    "screen"
+   ],
+   "a": {
+    "en": "The screen shows everything. The arrow on it moves when you move your finger on the touchpad.",
+    "hi": "स्क्रीन पर सब कुछ दिखता है। टचपैड पर उंगली चलाओ तो उस पर तीर चलता है।"
+   },
+   "simple": {
+    "en": "The screen is where you see everything. The arrow moves with your finger.",
+    "hi": "स्क्रीन पर सब कुछ दिखता है। तीर तुम्हारी उंगली के साथ चलता है।"
+   },
+   "example": {
+    "en": "The screen is like a TV. But here, you control what it shows.",
+    "hi": "स्क्रीन टीवी जैसी है। पर यहाँ क्या दिखेगा, यह तुम चुनते हो।"
+   }
+  },
+  {
+   "id": "mouse",
+   "t": {
+    "en": "What is a mouse?",
+    "hi": "माउस क्या है?"
+   },
+   "k": [
+    "mouse"
+   ],
+   "a": {
+    "en": "A mouse moves the arrow on the screen. The left button is for click. The right button opens a small list of choices, called a menu.",
+    "hi": "माउस स्क्रीन पर तीर चलाता है। बायाँ बटन क्लिक के लिए है। दायाँ बटन चीज़ों की छोटी लिस्ट खोलता है, उसे मेन्यू कहते हैं।"
+   },
+   "show": {
+    "lesson": "l1_click"
+   },
+   "simple": {
+    "en": "The mouse moves the arrow. Press the left button to click.",
+    "hi": "माउस से तीर चलता है। क्लिक के लिए बायाँ बटन दबाओ।"
+   },
+   "example": {
+    "en": "Moving the mouse is like moving your finger on a page to show a word.",
+    "hi": "जैसे पन्ने पर उंगली रखकर शब्द दिखाते हो। माउस से तीर वैसे ही चलता है।"
+   }
+  },
+  {
+   "id": "touchpad",
+   "t": {
+    "en": "What is a touchpad?",
+    "hi": "टचपैड क्या है?"
+   },
+   "k": [
+    "touchpad"
+   ],
+   "a": {
+    "en": "The touchpad is the flat square below the keys. Slide one finger to move the arrow, tap once to click.",
+    "hi": "टचपैड बटनों के नीचे का चिकना चौकोर है। एक उंगली सरकाओ तो तीर चलता है, एक बार टैप करो तो क्लिक होता है।"
+   },
+   "show": {
+    "lesson": "l1_click"
+   },
+   "simple": {
+    "en": "The touchpad is the flat square under the keys. Move one finger on it.",
+    "hi": "टचपैड बटनों के नीचे का चिकना चौकोर है। उस पर एक उंगली चलाओ।"
+   },
+   "example": {
+    "en": "It works like the touch screen on a phone. Slide to move, tap to click.",
+    "hi": "यह फ़ोन की टच स्क्रीन जैसा है। सरकाओ तो तीर चले, टैप करो तो क्लिक।"
+   }
+  },
+  {
+   "id": "pointer",
+   "t": {
+    "en": "The pointer (arrow)",
+    "hi": "पॉइंटर (तीर)"
+   },
+   "k": [
+    "pointer"
+   ],
+   "a": {
+    "en": "The arrow on the screen is called the pointer. Move your finger on the touchpad to move it.",
+    "hi": "स्क्रीन पर तीर को पॉइंटर कहते हैं। टचपैड पर उंगली चलाओ तो यह चलता है।"
+   },
+   "show": {
+    "lesson": "l1_click"
+   },
+   "simple": {
+    "en": "The small arrow on the screen is the pointer. Your finger moves it.",
+    "hi": "स्क्रीन का छोटा तीर पॉइंटर है। तुम्हारी उंगली उसे चलाती है।"
+   },
+   "example": {
+    "en": "It is like the teacher's stick pointing at the blackboard.",
+    "hi": "यह टीचर की छड़ी जैसा है, जो ब्लैकबोर्ड पर इशारा करती है।"
+   }
+  },
+  {
+   "id": "click",
+   "t": {
+    "en": "How to click",
+    "hi": "क्लिक कैसे करें"
+   },
+   "k": [
+    "click"
+   ],
+   "a": {
+    "en": "A click is one quick press of the left button, or one tap on the touchpad.",
+    "hi": "क्लिक मतलब बायाँ बटन एक बार जल्दी दबाना, या टचपैड पर एक बार टैप करना।"
+   },
+   "show": {
+    "lesson": "l1_click"
+   },
+   "simple": {
+    "en": "Click means press once, quickly.",
+    "hi": "क्लिक मतलब एक बार जल्दी दबाना।"
+   },
+   "example": {
+    "en": "It is like pressing a light switch once.",
+    "hi": "यह बत्ती का स्विच एक बार दबाने जैसा है।"
+   }
+  },
+  {
+   "id": "double_click",
+   "t": {
+    "en": "Double-click",
+    "hi": "डबल क्लिक"
+   },
+   "k": [
+    "double_click"
+   ],
+   "a": {
+    "en": "A double-click is two quick clicks, tak-tak! It opens files and folders.",
+    "hi": "डबल क्लिक मतलब दो बार जल्दी क्लिक, टक-टक! इससे फ़ाइल और फ़ोल्डर खुलते हैं।"
+   },
+   "show": {
+    "lesson": "l1_double"
+   },
+   "simple": {
+    "en": "Press two times, very fast. Tak-tak! It opens things.",
+    "hi": "दो बार जल्दी दबाओ, टक-टक! इससे चीज़ें खुलती हैं।"
+   },
+   "example": {
+    "en": "It is like knocking two times on a door to open it.",
+    "hi": "जैसे दरवाज़े पर दो बार खटखटाते हो। तब दरवाज़ा खुलता है।"
+   }
+  },
+  {
+   "id": "right_click",
+   "t": {
+    "en": "Right-click",
+    "hi": "राइट क्लिक"
+   },
+   "k": [
+    "right_click"
+   ],
+   "a": {
+    "en": "Press the right button. Or tap with two fingers on the touchpad. A small menu opens with more choices.",
+    "hi": "दायाँ बटन दबाओ। या टचपैड पर दो उंगलियों से टैप करो। एक छोटी लिस्ट खुलेगी, उसमें और चीज़ें होंगी।"
+   },
+   "show": {
+    "lesson": "l1_right"
+   },
+   "simple": {
+    "en": "Press the right button. A small list opens.",
+    "hi": "दायाँ बटन दबाओ। एक छोटी लिस्ट खुलेगी।"
+   },
+   "example": {
+    "en": "It is like asking the shopkeeper: what else do you have? He shows you more things.",
+    "hi": "जैसे दुकानदार से पूछो: और क्या है? वह और चीज़ें दिखाता है।"
+   }
+  },
+  {
+   "id": "drag",
+   "t": {
+    "en": "Drag",
+    "hi": "ड्रैग"
+   },
+   "k": [
+    "drag"
+   ],
+   "a": {
+    "en": "Press and hold on something, move it, then let go. That is called drag.",
+    "hi": "किसी चीज़ पर दबाकर पकड़ो, उसे खिसकाओ, फिर छोड़ दो। इसे ड्रैग कहते हैं।"
+   },
+   "show": {
+    "lesson": "l1_drag"
+   },
+   "simple": {
+    "en": "Hold it, move it, let go.",
+    "hi": "पकड़ो, खिसकाओ, छोड़ दो।"
+   },
+   "example": {
+    "en": "It is like sliding your pencil box across the desk with your hand.",
+    "hi": "जैसे डेस्क पर पेंसिल का डिब्बा हाथ से खिसकाते हो।"
+   }
+  },
+  {
+   "id": "scroll",
+   "t": {
+    "en": "Scroll",
+    "hi": "स्क्रॉल"
+   },
+   "k": [
+    "scroll"
+   ],
+   "a": {
+    "en": "Slide two fingers up or down on the touchpad, or roll the mouse wheel, to move the page.",
+    "hi": "पेज ऊपर-नीचे करने के लिए टचपैड पर दो उंगलियाँ ऊपर या नीचे सरकाओ, या माउस का पहिया घुमाओ।"
+   },
+   "show": {
+    "lesson": "l1_scroll"
+   },
+   "simple": {
+    "en": "Move two fingers up or down. The page moves.",
+    "hi": "दो उंगलियाँ ऊपर-नीचे सरकाओ। पेज चलेगा।"
+   },
+   "example": {
+    "en": "It is like moving your phone screen up to see more photos.",
+    "hi": "जैसे फ़ोन पर ऊपर सरकाकर और फोटो देखते हो।"
+   }
+  },
+  {
+   "id": "keyboard",
+   "t": {
+    "en": "The keyboard",
+    "hi": "कीबोर्ड"
+   },
+   "k": [
+    "keyboard"
+   ],
+   "a": {
+    "en": "The keyboard has letters, numbers and special keys. You use it to type and to give quick commands.",
+    "hi": "कीबोर्ड में अक्षर, अंक और खास बटन होते हैं। इससे टाइप करते हैं और जल्दी काम करते हैं।"
+   },
+   "show": {
+    "lesson": "l2_find"
+   },
+   "simple": {
+    "en": "The keyboard has letter and number keys. You press them to write.",
+    "hi": "कीबोर्ड में अक्षर और अंक के बटन हैं। इन्हें दबाकर लिखते हैं।"
+   },
+   "example": {
+    "en": "It is like a pen for the laptop. Each key writes one letter.",
+    "hi": "यह लैपटॉप का पेन है। हर बटन एक अक्षर लिखता है।"
+   }
+  },
+  {
+   "id": "enter",
+   "t": {
+    "en": "The Enter key",
+    "hi": "Enter बटन"
+   },
+   "k": [
+    "enter",
+    "key",
+    "keyboard"
+   ],
+   "a": {
+    "en": "Enter is the big key on the right. It starts a new line, or says yes, go!",
+    "hi": "Enter दाईं ओर का बड़ा बटन है। इससे नई लाइन शुरू होती है, या कोई काम हो जाता है।"
+   },
+   "show": {
+    "lesson": "l2_special"
+   },
+   "simple": {
+    "en": "Enter is the big key on the right. It means: go!",
+    "hi": "Enter दाईं ओर का बड़ा बटन है। इसका मतलब: चलो, करो!"
+   },
+   "example": {
+    "en": "It is like saying 'ho gaya' to the teacher after writing.",
+    "hi": "जैसे लिखकर टीचर को बोलते हो: हो गया! Enter वैसा ही है।"
+   }
+  },
+  {
+   "id": "backspace",
+   "t": {
+    "en": "The Backspace key",
+    "hi": "Backspace बटन"
+   },
+   "k": [
+    "backspace",
+    "key",
+    "keyboard"
+   ],
+   "a": {
+    "en": "Backspace is above Enter. It deletes the letter just before the blinking line.",
+    "hi": "Backspace, Enter के ऊपर होता है। यह टिमटिमाती लाइन से पहले वाला अक्षर मिटाता है।"
+   },
+   "show": {
+    "lesson": "l2_special"
+   },
+   "simple": {
+    "en": "Backspace rubs out the last letter.",
+    "hi": "Backspace पीछे का अक्षर मिटाता है।"
+   },
+   "example": {
+    "en": "It is like an eraser. Each press rubs out one letter.",
+    "hi": "यह रबड़ जैसा है। हर बार एक अक्षर मिटता है।"
+   }
+  },
+  {
+   "id": "delete_letter",
+   "t": {
+    "en": "Delete a letter",
+    "hi": "अक्षर मिटाना"
+   },
+   "k": [
+    "delete",
+    "type"
+   ],
+   "need": [
+    "delete",
+    "type"
+   ],
+   "a": {
+    "en": "Press Backspace to delete the letter before the blinking line, or Delete for the letter after it.",
+    "hi": "टिमटिमाती लाइन से पहले वाला अक्षर मिटाने के लिए Backspace दबाओ, बाद वाले के लिए Delete।"
+   },
+   "simple": {
+    "en": "Backspace rubs out the letter behind. Delete rubs out the letter in front.",
+    "hi": "Backspace पीछे वाला अक्षर मिटाता है। Delete आगे वाला मिटाता है।"
+   },
+   "example": {
+    "en": "Think of the blinking line as your pencil tip. Backspace erases behind it, Delete erases ahead.",
+    "hi": "टिमटिमाती लाइन को पेंसिल की नोक समझो। Backspace पीछे मिटाता है, Delete आगे।"
+   }
+  },
+  {
+   "id": "space",
+   "t": {
+    "en": "The space bar",
+    "hi": "स्पेस बार"
+   },
+   "k": [
+    "space",
+    "key",
+    "keyboard"
+   ],
+   "a": {
+    "en": "The space bar is the longest key at the bottom. It puts a gap between words.",
+    "hi": "स्पेस बार नीचे का सबसे लंबा बटन है। इससे शब्दों के बीच जगह आती है।"
+   },
+   "show": {
+    "lesson": "l2_special"
+   },
+   "simple": {
+    "en": "The long key at the bottom makes a gap between words.",
+    "hi": "नीचे का लंबा बटन शब्दों में जगह छोड़ता है।"
+   },
+   "example": {
+    "en": "In your notebook you leave a small gap between words. The space bar does that.",
+    "hi": "कॉपी में शब्दों के बीच थोड़ी जगह छोड़ते हो। स्पेस बार वही करता है।"
+   }
+  },
+  {
+   "id": "capital",
+   "t": {
+    "en": "Capital letters",
+    "hi": "बड़े अक्षर"
+   },
+   "k": [
+    "capital",
+    "shift",
+    "capslock"
+   ],
+   "a": {
+    "en": "Hold Shift and press a letter for one capital letter. Caps Lock makes all letters capital until you press it again.",
+    "hi": "एक बड़े अक्षर के लिए Shift दबाकर अक्षर दबाओ। Caps Lock दबाने से सारे अक्षर बड़े हो जाते हैं, फिर दबाओ तो बंद।"
+   },
+   "show": {
+    "lesson": "l2_special"
+   },
+   "simple": {
+    "en": "Hold Shift and press a letter. You get one capital letter.",
+    "hi": "Shift दबाकर रखो, फिर अक्षर दबाओ। एक बड़ा अक्षर आएगा।"
+   },
+   "example": {
+    "en": "To write 'Ram' with a big R, hold Shift and press R.",
+    "hi": "Ram में बड़ा R लिखना है? Shift दबाकर R दबाओ।"
+   }
+  },
+  {
+   "id": "windows_key",
+   "t": {
+    "en": "The Windows key",
+    "hi": "Windows बटन"
+   },
+   "k": [
+    "windows_key",
+    "key",
+    "keyboard"
+   ],
+   "a": {
+    "en": "The Windows key has a window picture on it, near the bottom left. Press it to open the Start menu, the list of all apps.",
+    "hi": "Windows बटन पर खिड़की का निशान होता है। यह नीचे बाईं ओर है। इसे दबाओ तो Start मेन्यू खुलेगा, सारे ऐप की लिस्ट।"
+   },
+   "show": {
+    "guide": "open_app",
+    "lesson": "l2_special"
+   },
+   "simple": {
+    "en": "The key with the window picture opens the Start menu.",
+    "hi": "खिड़की के निशान वाला बटन Start मेन्यू खोलता है।"
+   },
+   "example": {
+    "en": "It is like the main door of a house. Press it and you see all the rooms, the apps.",
+    "hi": "यह घर के मेन दरवाज़े जैसा है। दबाओ तो सारे ऐप दिखते हैं।"
+   }
+  },
+  {
+   "id": "esc",
+   "t": {
+    "en": "The Esc key",
+    "hi": "Esc बटन"
+   },
+   "k": [
+    "esc",
+    "key",
+    "keyboard"
+   ],
+   "a": {
+    "en": "Esc is at the top left. It closes menus and stops what is happening.",
+    "hi": "Esc ऊपर बाईं ओर होता है। इससे मेन्यू बंद होते हैं और चल रहा काम रुक जाता है।"
+   },
+   "simple": {
+    "en": "Esc means: stop, go back.",
+    "hi": "Esc मतलब: रुको, वापस जाओ।"
+   },
+   "example": {
+    "en": "It is like closing a door you opened by mistake.",
+    "hi": "जैसे गलती से खुला दरवाज़ा बंद कर देते हो।"
+   }
+  },
+  {
+   "id": "typing_fast",
+   "t": {
+    "en": "Type faster",
+    "hi": "तेज़ टाइप करना"
+   },
+   "k": [
+    "type",
+    "fast"
+   ],
+   "need": [
+    "fast"
+   ],
+   "a": {
+    "en": "Practise a little every day. Keep your fingers on A S D F and J K L. Look at the screen, not the keys.",
+    "hi": "रोज़ थोड़ी प्रैक्टिस करो। उंगलियाँ A S D F और J K L पर रखो। बटन नहीं, स्क्रीन देखो।"
+   },
+   "show": {
+    "lesson": "l2_typing"
+   },
+   "simple": {
+    "en": "Type a little every day. Look at the screen, not the keys.",
+    "hi": "रोज़ थोड़ा टाइप करो। बटन नहीं, स्क्रीन देखो।"
+   },
+   "example": {
+    "en": "Like cycling gets easy with daily riding, typing gets fast with daily practice.",
+    "hi": "रोज़ चलाने से साइकिल आसान होती है। वैसे ही रोज़ प्रैक्टिस से टाइपिंग तेज़ होती है।"
+   }
+  },
+  {
+   "id": "type",
+   "t": {
+    "en": "How to type",
+    "hi": "टाइप कैसे करें"
+   },
+   "k": [
+    "type"
+   ],
+   "a": {
+    "en": "Click where you want to write, then press the letter keys. Use Space between words and Enter for a new line.",
+    "hi": "जहाँ लिखना है वहाँ क्लिक करो, फिर अक्षर वाले बटन दबाओ। शब्दों के बीच Space और नई लाइन के लिए Enter।"
+   },
+   "show": {
+    "lesson": "l2_name"
+   },
+   "simple": {
+    "en": "Click where you want to write. Then press the letter keys.",
+    "hi": "जहाँ लिखना है, वहाँ क्लिक करो। फिर अक्षर के बटन दबाओ।"
+   },
+   "example": {
+    "en": "Like you put your pencil on the line first and then write, click first and then type.",
+    "hi": "जैसे पहले पेंसिल लाइन पर रखते हो, फिर लिखते हो। वैसे ही पहले क्लिक, फिर टाइप।"
+   }
+  },
+  {
+   "id": "hindi_typing",
+   "t": {
+    "en": "Type in Hindi",
+    "hi": "हिंदी में लिखना"
+   },
+   "k": [
+    "hindi_typing",
+    "hindi",
+    "type"
+   ],
+   "a": {
+    "en": "Press the Windows key and Space together to switch to the Hindi keyboard, if your teacher has added it.",
+    "hi": "Windows बटन और Space एक साथ दबाओ, हिंदी कीबोर्ड आ जाएगा, अगर टीचर ने उसे जोड़ा है।"
+   },
+   "simple": {
+    "en": "Press Windows key and Space together. The keys change to Hindi.",
+    "hi": "Windows बटन और Space साथ में दबाओ। बटन हिंदी में लिखने लगेंगे।"
+   },
+   "example": {
+    "en": "It is like turning your notebook from the English page to the Hindi page.",
+    "hi": "जैसे कॉपी का अंग्रेज़ी वाला पन्ना पलटो। फिर हिंदी वाला पन्ना आ जाता है।"
+   }
+  },
+  {
+   "id": "at_symbol",
+   "t": {
+    "en": "Type the @ sign",
+    "hi": "@ कैसे लिखें"
+   },
+   "k": [
+    "symbol"
+   ],
+   "a": {
+    "en": "For @, hold Shift and press the 2 key. You need it in every email address.",
+    "hi": "@ के लिए Shift दबाकर 2 वाला बटन दबाओ। हर ईमेल पते में इसकी ज़रूरत होती है।"
+   },
+   "simple": {
+    "en": "Hold Shift. Then press 2. You get @.",
+    "hi": "Shift दबाकर रखो। फिर 2 दबाओ। @ आ जाएगा।"
+   },
+   "example": {
+    "en": "In an email address like ram@gmail.com, the @ sits in the middle.",
+    "hi": "ram@gmail.com जैसे ईमेल पते में @ बीच में आता है।"
+   }
+  },
+  {
+   "id": "shortcuts",
+   "t": {
+    "en": "Useful shortcuts",
+    "hi": "काम के शॉर्टकट"
+   },
+   "k": [
+    "shortcut"
+   ],
+   "a": {
+    "en": "Control C copies. Control V pastes. Control Z undoes a mistake, and Control S saves.",
+    "hi": "Control C से कॉपी होता है। Control V से पेस्ट होता है। Control Z गलती वापस करता है, Control S सेव करता है।"
+   },
+   "simple": {
+    "en": "Shortcuts are two keys pressed together to do a job fast.",
+    "hi": "शॉर्टकट मतलब दो बटन साथ दबाओ। काम जल्दी हो जाता है।"
+   },
+   "example": {
+    "en": "It is like a short path through the field instead of the long road. Control S saves your work fast.",
+    "hi": "जैसे लंबी सड़क की जगह खेत से छोटा रास्ता। Control S से काम जल्दी सेव होता है।"
+   }
+  },
+  {
+   "id": "copy_paste",
+   "t": {
+    "en": "Copy and paste",
+    "hi": "कॉपी और पेस्ट"
+   },
+   "k": [
+    "copy",
+    "paste",
+    "cut"
+   ],
+   "a": {
+    "en": "First select it by dragging over it, then press Control and C. Click where you want it. Press Control and V to paste.",
+    "hi": "पहले उस पर ड्रैग करके चुनो, फिर Control और C दबाओ। जहाँ चाहिए, वहाँ क्लिक करो। Control और V दबाओ, पेस्ट हो जाएगा।"
+   },
+   "show": {
+    "guide": "copy_paste"
+   },
+   "simple": {
+    "en": "Copy picks it up. Paste puts it down in a new place.",
+    "hi": "कॉपी मतलब उठाना। पेस्ट मतलब नई जगह रखना।"
+   },
+   "example": {
+    "en": "It is like copying a sum from the blackboard into your notebook. The board still has it too.",
+    "hi": "जैसे ब्लैकबोर्ड से सवाल कॉपी में उतारते हो। बोर्ड पर भी वह रहता है।"
+   }
+  },
+  {
+   "id": "undo",
+   "t": {
+    "en": "Undo a mistake",
+    "hi": "गलती वापस करना"
+   },
+   "k": [
+    "undo"
+   ],
+   "a": {
+    "en": "Made a mistake? Press Control and Z together. It takes back your last step.",
+    "hi": "गलती हो गई? Control और Z एक साथ दबाओ। आख़िरी काम वापस हो जाएगा।"
+   },
+   "simple": {
+    "en": "Mistake? Press Control and Z. It goes back one step.",
+    "hi": "गलती हुई? Control और Z दबाओ। एक कदम पीछे हो जाएगा।"
+   },
+   "example": {
+    "en": "It is like an eraser for your last step.",
+    "hi": "यह आख़िरी काम के लिए रबड़ जैसा है।"
+   }
+  },
+  {
+   "id": "select_all",
+   "t": {
+    "en": "Select everything",
+    "hi": "सब चुनना"
+   },
+   "k": [
+    "select_all"
+   ],
+   "a": {
+    "en": "Press Control and A together to select everything on the page.",
+    "hi": "पेज का सब कुछ चुनने के लिए Control और A एक साथ दबाओ।"
+   },
+   "simple": {
+    "en": "Control and A picks everything on the page.",
+    "hi": "Control और A से पेज का सब कुछ चुना जाता है।"
+   },
+   "example": {
+    "en": "It is like picking up the whole page at once, not one word at a time.",
+    "hi": "जैसे एक-एक शब्द नहीं, पूरा पन्ना एक साथ उठा लो।"
+   }
+  },
+  {
+   "id": "desktop",
+   "t": {
+    "en": "The desktop",
+    "hi": "डेस्कटॉप"
+   },
+   "k": [
+    "desktop"
+   ],
+   "a": {
+    "en": "The desktop is the first screen you see. It has icons, small pictures you can open. At the bottom is the taskbar, a long strip.",
+    "hi": "डेस्कटॉप वह स्क्रीन है जो सबसे पहले दिखती है। उस पर आइकन होते हैं, यानी छोटी तस्वीरें। नीचे लंबी पट्टी है, उसे टास्कबार कहते हैं।"
+   },
+   "show": {
+    "guide": "desktop_tour",
+    "lesson": "l3_start"
+   },
+   "simple": {
+    "en": "The desktop is the first screen you see. It has small pictures on it.",
+    "hi": "डेस्कटॉप सबसे पहली स्क्रीन है। उस पर छोटी तस्वीरें होती हैं।"
+   },
+   "example": {
+    "en": "It is like the top of your study table, where you keep the things you use most.",
+    "hi": "यह पढ़ाई की मेज़ जैसा है। ज़रूरी चीज़ें ऊपर ही रखी होती हैं।"
+   }
+  },
+  {
+   "id": "taskbar",
+   "t": {
+    "en": "The taskbar",
+    "hi": "टास्कबार"
+   },
+   "k": [
+    "taskbar"
+   ],
+   "a": {
+    "en": "The taskbar is the long strip at the bottom. It has the Start button and your open apps. It also shows the time and battery.",
+    "hi": "टास्कबार नीचे की लंबी पट्टी है। इसमें Start बटन और खुले ऐप होते हैं। समय और बैटरी भी यहीं दिखते हैं।"
+   },
+   "show": {
+    "guide": "desktop_tour",
+    "lesson": "l3_start"
+   },
+   "simple": {
+    "en": "The taskbar is the long strip at the bottom of the screen.",
+    "hi": "टास्कबार स्क्रीन के नीचे की लंबी पट्टी है।"
+   },
+   "example": {
+    "en": "It is like the shelf near the door where you keep what you need every day.",
+    "hi": "जैसे दरवाज़े के पास का खाना, जहाँ रोज़ की चीज़ें रखते हैं।"
+   }
+  },
+  {
+   "id": "start_menu",
+   "t": {
+    "en": "The Start button",
+    "hi": "स्टार्ट बटन"
+   },
+   "k": [
+    "start_menu"
+   ],
+   "a": {
+    "en": "The Start button is at the bottom of the screen. Click it to see all your apps, the tools on the laptop.",
+    "hi": "Start बटन स्क्रीन के नीचे होता है। इसे दबाओ। लैपटॉप के सारे ऐप दिखेंगे।"
+   },
+   "show": {
+    "guide": "open_app",
+    "lesson": "l3_start"
+   },
+   "simple": {
+    "en": "Click Start at the bottom. You see all the apps.",
+    "hi": "नीचे Start दबाओ। सारे ऐप दिखेंगे।"
+   },
+   "example": {
+    "en": "It is like opening your almirah. Everything is kept inside.",
+    "hi": "यह अलमारी खोलने जैसा है। सब कुछ अंदर रखा है।"
+   }
+  },
+  {
+   "id": "icon",
+   "t": {
+    "en": "What is an icon?",
+    "hi": "आइकन क्या है?"
+   },
+   "k": [
+    "icon"
+   ],
+   "a": {
+    "en": "An icon is a small picture for an app, file or folder. Double-click it to open.",
+    "hi": "आइकन किसी ऐप, फ़ाइल या फ़ोल्डर की छोटी तस्वीर है। खोलने के लिए डबल क्लिक करो।"
+   },
+   "show": {
+    "lesson": "l3_start"
+   },
+   "simple": {
+    "en": "An icon is a small picture. Click it two times to open it.",
+    "hi": "आइकन एक छोटी तस्वीर है। खोलने के लिए दो बार क्लिक करो।"
+   },
+   "example": {
+    "en": "It is like the picture on a medicine box or a soap packet. You know what is inside.",
+    "hi": "जैसे साबुन के पैकेट पर तस्वीर होती है। देखकर पता चलता है अंदर क्या है।"
+   }
+  },
+  {
+   "id": "window",
+   "t": {
+    "en": "What is a window?",
+    "hi": "विंडो क्या है?"
+   },
+   "k": [
+    "window"
+   ],
+   "a": {
+    "en": "When you open an app, it shows in a box called a window. At the top right are three buttons: make small, make big, and close.",
+    "hi": "ऐप खोलो तो वह एक डिब्बे में दिखता है। उस डिब्बे को विंडो कहते हैं। ऊपर दाईं ओर तीन बटन हैं: छोटा करो, बड़ा करो, बंद करो।"
+   },
+   "show": {
+    "guide": "window_buttons",
+    "lesson": "l3_windows"
+   },
+   "simple": {
+    "en": "A window is the box where an open app shows.",
+    "hi": "विंडो वह डिब्बा है जिसमें खुला ऐप दिखता है।"
+   },
+   "example": {
+    "en": "It is like a page from your notebook laid on the desk. You can open, move or close it.",
+    "hi": "जैसे मेज़ पर रखा कॉपी का पन्ना। उसे खोल, खिसका या हटा सकते हो।"
+   }
+  },
+  {
+   "id": "windows_os",
+   "t": {
+    "en": "What is Windows?",
+    "hi": "Windows क्या है?"
+   },
+   "k": [
+    "windows_os"
+   ],
+   "a": {
+    "en": "Windows is the main program that runs your laptop. It shows the desktop and the Start button. All other apps work inside it.",
+    "hi": "Windows वह बड़ा प्रोग्राम है जो लैपटॉप चलाता है। यही डेस्कटॉप और Start बटन दिखाता है। बाकी सारे ऐप इसी में चलते हैं।"
+   },
+   "show": {
+    "lesson": "l3_start"
+   },
+   "simple": {
+    "en": "Windows is the main program inside the laptop. It runs everything.",
+    "hi": "Windows लैपटॉप का सबसे बड़ा प्रोग्राम है। यही सब कुछ चलाता है।"
+   },
+   "example": {
+    "en": "It is like the headmaster of a school. He runs everything, and the classes work under him.",
+    "hi": "यह स्कूल के हेडमास्टर जैसा है। सब उसके हिसाब से चलता है।"
+   }
+  },
+  {
+   "id": "minimize",
+   "t": {
+    "en": "Make a window small",
+    "hi": "विंडो छोटी करना"
+   },
+   "k": [
+    "minimize",
+    "window"
+   ],
+   "need": [
+    "minimize"
+   ],
+   "a": {
+    "en": "Top right of a window: the dash makes it small, the square makes it big, the cross closes it.",
+    "hi": "विंडो के ऊपर दाईं ओर: डैश से छोटा, चौकोर से बड़ा, और क्रॉस से बंद।"
+   },
+   "show": {
+    "guide": "window_buttons",
+    "lesson": "l3_windows"
+   },
+   "simple": {
+    "en": "Click the dash at the top right. The window hides at the bottom.",
+    "hi": "ऊपर दाईं ओर डैश दबाओ। विंडो नीचे छिप जाएगी।"
+   },
+   "example": {
+    "en": "It is like putting your book in the bag. It is not gone, just kept aside.",
+    "hi": "जैसे किताब बस्ते में रख दो। वह गई नहीं, बस अलग रखी है।"
+   }
+  },
+  {
+   "id": "maximize",
+   "t": {
+    "en": "Make a window big",
+    "hi": "विंडो बड़ी करना"
+   },
+   "k": [
+    "maximize",
+    "window"
+   ],
+   "need": [
+    "maximize"
+   ],
+   "a": {
+    "en": "Click the square button at the top right of the window to make it fill the screen.",
+    "hi": "विंडो के ऊपर दाईं ओर चौकोर बटन दबाओ, वह पूरी स्क्रीन पर आ जाएगी।"
+   },
+   "show": {
+    "guide": "window_buttons",
+    "lesson": "l3_windows"
+   },
+   "simple": {
+    "en": "Click the square at the top right. The window becomes big.",
+    "hi": "ऊपर दाईं ओर चौकोर दबाओ। विंडो बड़ी हो जाएगी।"
+   },
+   "example": {
+    "en": "It is like opening a folded chart fully on the table.",
+    "hi": "जैसे मुड़ा हुआ चार्ट पूरा खोलकर मेज़ पर फैलाओ।"
+   }
+  },
+  {
+   "id": "close_app",
+   "t": {
+    "en": "Close an app",
+    "hi": "ऐप बंद करना"
+   },
+   "k": [
+    "close",
+    "app",
+    "window"
+   ],
+   "need": [
+    "close"
+   ],
+   "a": {
+    "en": "Click the cross at the top right of the window. Save your work first!",
+    "hi": "विंडो के ऊपर दाईं ओर क्रॉस दबाओ। पहले अपना काम सेव करो!"
+   },
+   "show": {
+    "guide": "window_buttons",
+    "lesson": "l3_windows"
+   },
+   "simple": {
+    "en": "Save first. Then click the cross at the top right.",
+    "hi": "पहले सेव करो। फिर ऊपर दाईं ओर क्रॉस दबाओ।"
+   },
+   "example": {
+    "en": "It is like closing your notebook after writing. Save first, so nothing is lost.",
+    "hi": "जैसे लिखने के बाद कॉपी बंद करते हो। पहले सेव करो, ताकि कुछ न खोए।"
+   }
+  },
+  {
+   "id": "switch_windows",
+   "t": {
+    "en": "Switch windows",
+    "hi": "विंडो बदलना"
+   },
+   "k": [
+    "switch_windows"
+   ],
+   "a": {
+    "en": "Hold Alt and press Tab to jump between open windows. Or click the app on the taskbar, the strip at the bottom.",
+    "hi": "Alt दबाकर रखो और Tab दबाओ। खुली विंडो बदलती जाएँगी। या नीचे की पट्टी पर ऐप दबाओ।"
+   },
+   "show": {
+    "guide": "switch_windows"
+   },
+   "simple": {
+    "en": "Hold Alt. Keep pressing Tab. Let go on the one you want.",
+    "hi": "Alt दबाकर रखो। Tab दबाते रहो। जो चाहिए, उस पर छोड़ दो।"
+   },
+   "example": {
+    "en": "It is like changing TV channels with the remote, one by one.",
+    "hi": "जैसे रिमोट से टीवी के चैनल एक-एक करके बदलते हो।"
+   }
+  },
+  {
+   "id": "screenshot",
+   "t": {
+    "en": "Take a screenshot",
+    "hi": "स्क्रीनशॉट लेना"
+   },
+   "k": [
+    "screenshot"
+   ],
+   "a": {
+    "en": "Press the Windows key, Shift and S together, then drag over the part of the screen you want.",
+    "hi": "Windows बटन, Shift और S एक साथ दबाओ, फिर स्क्रीन का जो हिस्सा चाहिए उस पर ड्रैग करो।"
+   },
+   "show": {
+    "guide": "screenshot"
+   },
+   "simple": {
+    "en": "Press Windows, Shift and S together. Then drag over the part you want.",
+    "hi": "Windows, Shift और S साथ में दबाओ। फिर जो हिस्सा चाहिए, उस पर ड्रैग करो।"
+   },
+   "example": {
+    "en": "It is like clicking a photo of your screen, just like a phone photo.",
+    "hi": "यह स्क्रीन की फोटो खींचने जैसा है। जैसे फ़ोन से फोटो लेते हो।"
+   }
+  },
+  {
+   "id": "volume",
+   "t": {
+    "en": "Change the volume",
+    "hi": "आवाज़ बदलना"
+   },
+   "k": [
+    "volume"
+   ],
+   "a": {
+    "en": "Click the speaker sign at the bottom right and slide the bar. Or say: volume up.",
+    "hi": "नीचे दाईं ओर स्पीकर का निशान दबाओ और पट्टी सरकाओ। या बोलो: आवाज़ बढ़ाओ।"
+   },
+   "show": {
+    "guide": "volume",
+    "lesson": "l5_settings"
+   },
+   "simple": {
+    "en": "Click the speaker sign at the bottom right. Slide the bar.",
+    "hi": "नीचे दाईं ओर स्पीकर का निशान दबाओ। पट्टी सरकाओ।"
+   },
+   "example": {
+    "en": "It is like turning the volume knob on a radio.",
+    "hi": "यह रेडियो की आवाज़ वाली घुंडी घुमाने जैसा है।"
+   }
+  },
+  {
+   "id": "brightness",
+   "t": {
+    "en": "Change the brightness",
+    "hi": "रोशनी बदलना"
+   },
+   "k": [
+    "brightness"
+   ],
+   "a": {
+    "en": "Click the battery or network sign at the bottom right and slide the sun bar. Or say: brightness up.",
+    "hi": "नीचे दाईं ओर बैटरी या नेटवर्क का निशान दबाओ और सूरज वाली पट्टी सरकाओ। या बोलो: रोशनी बढ़ाओ।"
+   },
+   "show": {
+    "lesson": "l5_settings"
+   },
+   "simple": {
+    "en": "Click the battery sign at the bottom right. Slide the sun bar.",
+    "hi": "नीचे दाईं ओर बैटरी का निशान दबाओ। सूरज वाली पट्टी सरकाओ।"
+   },
+   "example": {
+    "en": "It is like making the room light brighter or dimmer.",
+    "hi": "यह कमरे की बत्ती तेज़ या धीमी करने जैसा है।"
+   }
+  },
+  {
+   "id": "settings",
+   "t": {
+    "en": "Settings",
+    "hi": "सेटिंग्स"
+   },
+   "k": [
+    "settings"
+   ],
+   "a": {
+    "en": "Open the Start menu and look for Settings. Its picture is a gear, like a small wheel with teeth. Change only what your teacher tells you.",
+    "hi": "Start मेन्यू खोलो और Settings देखो। उसका निशान दाँतों वाले पहिये जैसा है। सिर्फ़ वही बदलो जो टीचर बताएँ।"
+   },
+   "simple": {
+    "en": "Settings has a gear picture. Change things only if your teacher says.",
+    "hi": "Settings पर पहिये जैसा निशान है। टीचर कहें, तभी कुछ बदलो।"
+   },
+   "example": {
+    "en": "It is like the main switch board at home. Only touch it if an elder says.",
+    "hi": "यह घर के मेन स्विच बोर्ड जैसा है। बड़े कहें, तभी छूना।"
+   }
+  },
+  {
+   "id": "search_pc",
+   "t": {
+    "en": "Find an app",
+    "hi": "ऐप ढूँढना"
+   },
+   "k": [
+    "search_pc",
+    "app"
+   ],
+   "need": [
+    "search_pc"
+   ],
+   "a": {
+    "en": "Press the Windows key and type the name. The laptop shows it, then press Enter.",
+    "hi": "Windows बटन दबाओ और नाम लिखो। लैपटॉप उसे दिखा देगा, फिर Enter दबाओ।"
+   },
+   "show": {
+    "guide": "search_computer"
+   },
+   "simple": {
+    "en": "Press the Windows key. Type the name. Press Enter.",
+    "hi": "Windows बटन दबाओ। नाम लिखो। Enter दबाओ।"
+   },
+   "example": {
+    "en": "It is like asking the librarian for a book by its name.",
+    "hi": "जैसे लाइब्रेरी में नाम बताकर किताब माँगते हो।"
+   }
+  },
+  {
+   "id": "file_folder",
+   "t": {
+    "en": "Files and folders",
+    "hi": "फ़ाइल और फ़ोल्डर"
+   },
+   "k": [
+    "file",
+    "folder"
+   ],
+   "a": {
+    "en": "A file is one piece of work, like a letter or a photo. A folder is a box that keeps many files together.",
+    "hi": "फ़ाइल एक काम है, जैसे चिट्ठी या फ़ोटो। फ़ोल्डर एक डिब्बा है जिसमें बहुत सारी फ़ाइलें रखते हैं।"
+   },
+   "show": {
+    "lesson": "l4_sim"
+   },
+   "simple": {
+    "en": "A file is one work. A folder keeps many files together.",
+    "hi": "फ़ाइल एक काम है। फ़ोल्डर में बहुत सारी फ़ाइलें रहती हैं।"
+   },
+   "example": {
+    "en": "A file is like one notebook page. A folder is like your school bag holding many notebooks.",
+    "hi": "फ़ाइल कॉपी के एक पन्ने जैसी है। फ़ोल्डर बस्ते जैसा है, जिसमें बहुत सी कॉपियाँ हैं।"
+   }
+  },
+  {
+   "id": "make_folder",
+   "t": {
+    "en": "Make a folder",
+    "hi": "फ़ोल्डर बनाना"
+   },
+   "k": [
+    "folder",
+    "make"
+   ],
+   "need": [
+    "folder",
+    "make"
+   ],
+   "a": {
+    "en": "Press the right button on an empty space. Choose New, then Folder. Type a name and press Enter.",
+    "hi": "खाली जगह पर दायाँ बटन दबाओ। New चुनो, फिर Folder चुनो। नाम लिखो और Enter दबाओ।"
+   },
+   "show": {
+    "guide": "make_folder",
+    "lesson": "l4_real_folder"
+   },
+   "simple": {
+    "en": "Right click on an empty place. Choose New, then Folder. Give it a name.",
+    "hi": "खाली जगह पर दायाँ बटन दबाओ। New, फिर Folder चुनो। नाम लिखो।"
+   },
+   "example": {
+    "en": "It is like getting a new empty box and writing 'Maths' on it.",
+    "hi": "जैसे नया खाली डिब्बा लो और उस पर 'गणित' लिख दो।"
+   }
+  },
+  {
+   "id": "save",
+   "t": {
+    "en": "Save a file",
+    "hi": "फ़ाइल सेव करना"
+   },
+   "k": [
+    "save",
+    "file"
+   ],
+   "need": [
+    "save"
+   ],
+   "a": {
+    "en": "Press Control and S. Choose a folder and type a name. Then click Save.",
+    "hi": "Control और S दबाओ। फ़ोल्डर चुनो और नाम लिखो। फिर Save दबाओ।"
+   },
+   "show": {
+    "guide": "save_file",
+    "lesson": "l4_real_save"
+   },
+   "simple": {
+    "en": "Press Control and S. Give a name. Click Save.",
+    "hi": "Control और S दबाओ। नाम लिखो। Save दबाओ।"
+   },
+   "example": {
+    "en": "It is like putting your homework in your bag, so it is not lost.",
+    "hi": "जैसे होमवर्क बस्ते में रख लो, ताकि खोए नहीं।"
+   }
+  },
+  {
+   "id": "rename",
+   "t": {
+    "en": "Rename a file",
+    "hi": "नाम बदलना"
+   },
+   "k": [
+    "file",
+    "folder",
+    "rename"
+   ],
+   "a": {
+    "en": "Click the file once and press F2. Type the new name. Then press Enter.",
+    "hi": "फ़ाइल पर एक बार क्लिक करो। F2 दबाओ। नया नाम लिखो, फिर Enter दबाओ।"
+   },
+   "simple": {
+    "en": "Click the file. Press F2. Write the new name.",
+    "hi": "फ़ाइल पर क्लिक करो। F2 दबाओ। नया नाम लिखो।"
+   },
+   "example": {
+    "en": "It is like writing a new name on your notebook cover.",
+    "hi": "जैसे कॉपी के कवर पर नया नाम लिखते हो।"
+   },
+   "need": [
+    "rename"
+   ]
+  },
+  {
+   "id": "rename_change",
+   "t": {
+    "en": "Rename a file",
+    "hi": "नाम बदलना"
+   },
+   "k": [
+    "name",
+    "change",
+    "file",
+    "folder"
+   ],
+   "need": [
+    "name",
+    "change"
+   ],
+   "a": {
+    "en": "Click the file once and press F2. Type the new name. Then press Enter.",
+    "hi": "फ़ाइल पर एक बार क्लिक करो। F2 दबाओ। नया नाम लिखो, फिर Enter दबाओ।"
+   },
+   "simple": {
+    "en": "Click the file. Press F2. Write the new name.",
+    "hi": "फ़ाइल पर क्लिक करो। F2 दबाओ। नया नाम लिखो।"
+   },
+   "example": {
+    "en": "It is like writing a new name on your notebook cover.",
+    "hi": "जैसे कॉपी के कवर पर नया नाम लिखते हो।"
+   }
+  },
+  {
+   "id": "delete_file",
+   "t": {
+    "en": "Delete a file",
+    "hi": "फ़ाइल मिटाना"
+   },
+   "k": [
+    "delete",
+    "file",
+    "folder"
+   ],
+   "need": [
+    "delete"
+   ],
+   "a": {
+    "en": "Click it once and press Delete. It goes to the Recycle Bin, so you can still bring it back.",
+    "hi": "उस पर एक बार क्लिक करो और Delete दबाओ। वह रीसायकल बिन में चली जाती है, तो वापस भी ला सकते हो।"
+   },
+   "simple": {
+    "en": "Click the file. Press Delete. It goes to the Recycle Bin.",
+    "hi": "फ़ाइल पर क्लिक करो। Delete दबाओ। वह Recycle Bin में चली जाएगी।"
+   },
+   "example": {
+    "en": "It is like throwing paper in the dustbin. You can still take it out if you need.",
+    "hi": "जैसे कागज़ कूड़ेदान में डालो। ज़रूरत हो तो वापस निकाल सकते हो।"
+   }
+  },
+  {
+   "id": "recycle_bin",
+   "t": {
+    "en": "Get a deleted file back",
+    "hi": "मिटाई फ़ाइल वापस लाना"
+   },
+   "k": [
+    "recycle_bin",
+    "restore",
+    "delete",
+    "file"
+   ],
+   "a": {
+    "en": "Deleted files wait in the Recycle Bin. Open it and press the right button on your file. Choose Restore to bring it back.",
+    "hi": "मिटाई फ़ाइलें Recycle Bin में रहती हैं। उसे खोलो और फ़ाइल पर दायाँ बटन दबाओ। Restore चुनो, फ़ाइल वापस आ जाएगी।"
+   },
+   "simple": {
+    "en": "Open the Recycle Bin. Find your file. Choose Restore.",
+    "hi": "Recycle Bin खोलो। अपनी फ़ाइल ढूँढो। Restore चुनो।"
+   },
+   "example": {
+    "en": "It is like picking your paper back out of the dustbin before it is emptied.",
+    "hi": "जैसे कूड़ेदान खाली होने से पहले कागज़ वापस निकाल लो।"
+   }
+  },
+  {
+   "id": "find_file",
+   "t": {
+    "en": "Find a file",
+    "hi": "फ़ाइल ढूँढना"
+   },
+   "k": [
+    "search_pc",
+    "file",
+    "folder"
+   ],
+   "need": [
+    "search_pc",
+    "file"
+   ],
+   "a": {
+    "en": "Click the yellow folder on the strip at the bottom. It is called File Explorer. Type the name in the search box at the top right.",
+    "hi": "नीचे की पट्टी पर पीला फ़ोल्डर दबाओ। उसे File Explorer कहते हैं। ऊपर दाईं ओर सर्च बॉक्स में नाम लिखो।"
+   },
+   "show": {
+    "guide": "search_computer"
+   },
+   "simple": {
+    "en": "Open the yellow folder at the bottom. Type the file name in the search box.",
+    "hi": "नीचे पीला फ़ोल्डर खोलो। सर्च बॉक्स में फ़ाइल का नाम लिखो।"
+   },
+   "example": {
+    "en": "It is like asking: where is my maths notebook? The laptop looks and shows you.",
+    "hi": "जैसे पूछो: मेरी गणित की कॉपी कहाँ है? लैपटॉप ढूँढकर दिखा देगा।"
+   }
+  },
+  {
+   "id": "pendrive",
+   "t": {
+    "en": "Use a pen drive",
+    "hi": "पेन ड्राइव"
+   },
+   "k": [
+    "pendrive",
+    "copy",
+    "file"
+   ],
+   "need": [
+    "pendrive"
+   ],
+   "a": {
+    "en": "Ask your teacher first. Then plug in the pen drive and open it in File Explorer. Drag your file into it.",
+    "hi": "पहले टीचर से पूछो। फिर पेन ड्राइव लगाओ और File Explorer में खोलो। अपनी फ़ाइल उसमें ड्रैग करो।"
+   },
+   "simple": {
+    "en": "A pen drive carries your files. Ask your teacher before you put one in.",
+    "hi": "पेन ड्राइव में फ़ाइलें ले जाते हैं। लगाने से पहले टीचर से पूछो।"
+   },
+   "example": {
+    "en": "It is like a small tiffin box for your files. You carry them from one laptop to another.",
+    "hi": "यह फ़ाइलों का छोटा टिफ़िन है। फ़ाइलें एक लैपटॉप से दूसरे में ले जाओ।"
+   }
+  },
+  {
+   "id": "documents",
+   "t": {
+    "en": "Documents and Downloads",
+    "hi": "Documents और Downloads"
+   },
+   "k": [
+    "documents"
+   ],
+   "a": {
+    "en": "Documents is the folder for your work, and Downloads keeps files from the internet. Both are in File Explorer.",
+    "hi": "Documents तुम्हारे काम का फ़ोल्डर है, और Downloads में इंटरनेट की फ़ाइलें रहती हैं। दोनों File Explorer में हैं।"
+   },
+   "simple": {
+    "en": "Documents keeps your work. Downloads keeps files from the internet.",
+    "hi": "Documents में तुम्हारा काम रहता है। Downloads में इंटरनेट की फ़ाइलें।"
+   },
+   "example": {
+    "en": "Documents is like your own bag. Downloads is like the box where the postman drops letters.",
+    "hi": "Documents तुम्हारे बस्ते जैसा है। Downloads डाक के डिब्बे जैसा है, जहाँ चिट्ठियाँ आती हैं।"
+   }
+  },
+  {
+   "id": "app",
+   "t": {
+    "en": "What is an app?",
+    "hi": "ऐप क्या है?"
+   },
+   "k": [
+    "app"
+   ],
+   "a": {
+    "en": "An app is a program that does one job, like Paint for drawing or Calculator for sums.",
+    "hi": "ऐप एक प्रोग्राम है जो एक काम करता है, जैसे चित्र के लिए पेंट या हिसाब के लिए कैलकुलेटर।"
+   },
+   "show": {
+    "guide": "open_app",
+    "lesson": "l3_real"
+   },
+   "simple": {
+    "en": "An app is a tool on the laptop. Each app does one job.",
+    "hi": "ऐप लैपटॉप पर एक काम करने का प्रोग्राम है। हर ऐप अलग काम करता है।"
+   },
+   "example": {
+    "en": "Like a geometry box has a ruler, a compass and a protractor, the laptop has many apps.",
+    "hi": "जैसे ज्योमेट्री बॉक्स में स्केल और परकार हैं। वैसे ही लैपटॉप में कई ऐप हैं।"
+   }
+  },
+  {
+   "id": "open_app",
+   "t": {
+    "en": "Open an app",
+    "hi": "ऐप खोलना"
+   },
+   "k": [
+    "open",
+    "app"
+   ],
+   "need": [
+    "open"
+   ],
+   "a": {
+    "en": "Press the Windows key. Type the app's name and press Enter. Or just say: open Notepad.",
+    "hi": "Windows बटन दबाओ। ऐप का नाम लिखो और Enter दबाओ। या बोलो: नोटपैड खोलो।"
+   },
+   "show": {
+    "guide": "open_app",
+    "lesson": "l3_real"
+   },
+   "simple": {
+    "en": "Press the Windows key. Type the app name. Press Enter.",
+    "hi": "Windows बटन दबाओ। ऐप का नाम लिखो। Enter दबाओ।"
+   },
+   "example": {
+    "en": "You can also just tell me: open Paint. I will open it.",
+    "hi": "या बस मुझे बोलो: पेंट खोलो। मैं खोल दूँगी।"
+   }
+  },
+  {
+   "id": "install",
+   "t": {
+    "en": "Install an app",
+    "hi": "ऐप डालना"
+   },
+   "k": [
+    "install",
+    "app",
+    "download"
+   ],
+   "a": {
+    "en": "Only install apps with your teacher's permission, from the Microsoft Store. Never from unknown websites.",
+    "hi": "ऐप सिर्फ़ टीचर की इजाज़त से, Microsoft Store से डालो। अनजान वेबसाइट से कभी नहीं।"
+   },
+   "show": {
+    "lesson": "l6_apps"
+   },
+   "simple": {
+    "en": "Do not put new apps by yourself. Ask your teacher first.",
+    "hi": "नया ऐप खुद मत डालो। पहले टीचर से पूछो।"
+   },
+   "example": {
+    "en": "Like you do not take sweets from strangers, do not take apps from unknown websites.",
+    "hi": "जैसे अनजान से मिठाई नहीं लेते। वैसे ही अनजान वेबसाइट से ऐप मत लो।"
+   }
+  },
+  {
+   "id": "notepad",
+   "t": {
+    "en": "Notepad",
+    "hi": "नोटपैड"
+   },
+   "k": [
+    "notepad"
+   ],
+   "a": {
+    "en": "Notepad is a simple app for writing. Say: open Notepad, and I will open it for you.",
+    "hi": "नोटपैड लिखने का आसान ऐप है। बोलो: नोटपैड खोलो, मैं खोल दूँगी।"
+   },
+   "show": {
+    "lesson": "l4_real_save"
+   },
+   "simple": {
+    "en": "Notepad is for writing. Say: open Notepad.",
+    "hi": "नोटपैड लिखने के लिए है। बोलो: नोटपैड खोलो।"
+   },
+   "example": {
+    "en": "It is like a plain rough notebook on the laptop.",
+    "hi": "यह लैपटॉप की रफ़ कॉपी जैसा है।"
+   }
+  },
+  {
+   "id": "paint",
+   "t": {
+    "en": "Paint",
+    "hi": "पेंट"
+   },
+   "k": [
+    "paint"
+   ],
+   "a": {
+    "en": "Paint is for drawing. Pick a colour, then hold and drag on the white page to draw.",
+    "hi": "पेंट चित्र बनाने के लिए है। रंग चुनो, फिर सफ़ेद पेज पर दबाकर खींचो।"
+   },
+   "show": {
+    "lesson": "l5_paint"
+   },
+   "simple": {
+    "en": "Paint is for drawing. Pick a colour and draw.",
+    "hi": "पेंट चित्र बनाने के लिए है। रंग चुनो और बनाओ।"
+   },
+   "example": {
+    "en": "It is like your drawing copy and colour box, inside the laptop.",
+    "hi": "यह लैपटॉप के अंदर ड्राइंग कॉपी और रंग का डिब्बा है।"
+   }
+  },
+  {
+   "id": "calculator",
+   "t": {
+    "en": "Calculator",
+    "hi": "कैलकुलेटर"
+   },
+   "k": [
+    "calculator"
+   ],
+   "a": {
+    "en": "Calculator does sums for you. Click the numbers and the plus or minus signs, then equals.",
+    "hi": "कैलकुलेटर हिसाब करता है। अंक और प्लस या माइनस दबाओ, फिर बराबर।"
+   },
+   "show": {
+    "lesson": "l5_calc"
+   },
+   "simple": {
+    "en": "Calculator does sums. Press the numbers, then equals.",
+    "hi": "कैलकुलेटर हिसाब करता है। अंक दबाओ, फिर बराबर।"
+   },
+   "example": {
+    "en": "Press 5, plus, 3, then equals. It shows 8.",
+    "hi": "5 दबाओ, प्लस, फिर 3, फिर बराबर। 8 आएगा।"
+   }
+  },
+  {
+   "id": "word",
+   "t": {
+    "en": "Word and WordPad",
+    "hi": "Word और WordPad"
+   },
+   "k": [
+    "word"
+   ],
+   "a": {
+    "en": "Word and WordPad are for letters and documents. Type, then press Control S to save.",
+    "hi": "Word और WordPad चिट्ठी और डॉक्यूमेंट के लिए हैं। टाइप करो, फिर सेव के लिए Control S।"
+   },
+   "show": {
+    "lesson": "l7_letter"
+   },
+   "simple": {
+    "en": "Word is for writing letters. Press Control S to save.",
+    "hi": "Word में चिट्ठी लिखते हैं। सेव के लिए Control S दबाओ।"
+   },
+   "example": {
+    "en": "It is like a fair notebook. You write neat letters and keep them.",
+    "hi": "यह फ़ेयर कॉपी जैसा है। साफ़ चिट्ठी लिखो और रखो।"
+   }
+  },
+  {
+   "id": "print",
+   "t": {
+    "en": "Print",
+    "hi": "प्रिंट"
+   },
+   "k": [
+    "print"
+   ],
+   "a": {
+    "en": "Ask your teacher first. Then press Control and P. Check the printer name and click Print.",
+    "hi": "पहले टीचर से पूछो। फिर Control और P दबाओ। प्रिंटर का नाम देखो, और Print दबाओ।"
+   },
+   "simple": {
+    "en": "Print puts your work on paper. Ask your teacher first.",
+    "hi": "प्रिंट से काम कागज़ पर आता है। पहले टीचर से पूछो।"
+   },
+   "example": {
+    "en": "It is like a photocopy shop making a paper copy of your screen work.",
+    "hi": "जैसे फोटोकॉपी की दुकान कागज़ पर कॉपी देती है।"
+   }
+  },
+  {
+   "id": "internet",
+   "t": {
+    "en": "What is the internet?",
+    "hi": "इंटरनेट क्या है?"
+   },
+   "k": [
+    "internet"
+   ],
+   "a": {
+    "en": "The internet joins computers all over the world. With it you can read and learn. You can also send messages.",
+    "hi": "इंटरनेट दुनिया भर के कंप्यूटरों को जोड़ता है। इससे तुम पढ़ और सीख सकते हो। मैसेज भी भेज सकते हो।"
+   },
+   "show": {
+    "lesson": "l6_what"
+   },
+   "simple": {
+    "en": "The internet joins computers all over the world.",
+    "hi": "इंटरनेट दुनिया भर के कंप्यूटरों को जोड़ता है।"
+   },
+   "example": {
+    "en": "It is like roads joining all villages and cities. Information travels on it.",
+    "hi": "जैसे सड़कें सारे गाँव और शहर जोड़ती हैं। वैसे ही इंटरनेट कंप्यूटर जोड़ता है।"
+   }
+  },
+  {
+   "id": "wifi",
+   "t": {
+    "en": "Connect to Wi-Fi",
+    "hi": "Wi-Fi जोड़ना"
+   },
+   "k": [
+    "wifi",
+    "internet"
+   ],
+   "need": [
+    "wifi"
+   ],
+   "a": {
+    "en": "Click the Wi-Fi sign at the bottom right and choose your school's network. Your teacher knows the password.",
+    "hi": "नीचे दाईं ओर Wi-Fi का निशान दबाओ और स्कूल का नेटवर्क चुनो। पासवर्ड टीचर को पता है।"
+   },
+   "simple": {
+    "en": "Click the Wi-Fi sign at the bottom right. Pick the school name.",
+    "hi": "नीचे दाईं ओर Wi-Fi का निशान दबाओ। स्कूल का नाम चुनो।"
+   },
+   "example": {
+    "en": "It is like an invisible wire bringing internet to your laptop. The teacher has the password.",
+    "hi": "यह बिना तार का इंटरनेट है। पासवर्ड टीचर के पास है।"
+   }
+  },
+  {
+   "id": "browser",
+   "t": {
+    "en": "What is a browser?",
+    "hi": "ब्राउज़र क्या है?"
+   },
+   "k": [
+    "browser"
+   ],
+   "a": {
+    "en": "A browser like Edge or Chrome opens websites. Type the website name in the long box at the top.",
+    "hi": "Edge या Chrome जैसा ब्राउज़र वेबसाइट खोलता है। ऊपर लंबे बॉक्स में वेबसाइट का नाम लिखो।"
+   },
+   "show": {
+    "lesson": "l6_browser"
+   },
+   "simple": {
+    "en": "A browser opens websites. Edge and Chrome are browsers.",
+    "hi": "ब्राउज़र वेबसाइट खोलता है। Edge और Chrome ब्राउज़र हैं।"
+   },
+   "example": {
+    "en": "It is like a TV. The websites are the channels you watch on it.",
+    "hi": "ब्राउज़र टीवी जैसा है। वेबसाइट उसके चैनल जैसी हैं।"
+   }
+  },
+  {
+   "id": "website",
+   "t": {
+    "en": "What is a website?",
+    "hi": "वेबसाइट क्या है?"
+   },
+   "k": [
+    "website"
+   ],
+   "a": {
+    "en": "A website is a page on the internet. Open a browser and type its address at the top.",
+    "hi": "वेबसाइट इंटरनेट का एक पेज है। ब्राउज़र खोलो और ऊपर उसका पता लिखो।"
+   },
+   "show": {
+    "lesson": "l6_browser"
+   },
+   "simple": {
+    "en": "A website is a page on the internet.",
+    "hi": "वेबसाइट इंटरनेट का एक पेज है।"
+   },
+   "example": {
+    "en": "It is like a shop on the internet road. Its address takes you there.",
+    "hi": "यह इंटरनेट की सड़क पर एक दुकान जैसी है। पता लिखो, तो वहाँ पहुँच जाओ।"
+   }
+  },
+  {
+   "id": "google_search",
+   "t": {
+    "en": "Search the internet",
+    "hi": "इंटरनेट पर ढूँढना"
+   },
+   "k": [
+    "google_search",
+    "internet",
+    "search_pc"
+   ],
+   "a": {
+    "en": "Open the browser. Type your question in the search box and press Enter. Check the answers with your teacher.",
+    "hi": "ब्राउज़र खोलो। सर्च बॉक्स में सवाल लिखो, और Enter दबाओ। जवाब टीचर से भी पक्का करो।"
+   },
+   "show": {
+    "lesson": "l6_browser"
+   },
+   "simple": {
+    "en": "Type your question in the search box. Press Enter.",
+    "hi": "सर्च बॉक्स में सवाल लिखो। Enter दबाओ।"
+   },
+   "example": {
+    "en": "Type: tallest mountain in India. The internet shows answers. Check with your teacher too.",
+    "hi": "लिखो: भारत का सबसे ऊँचा पहाड़। जवाब आएँगे। टीचर से भी पक्का करो।"
+   }
+  },
+  {
+   "id": "download",
+   "t": {
+    "en": "Download a file",
+    "hi": "डाउनलोड करना"
+   },
+   "k": [
+    "download"
+   ],
+   "a": {
+    "en": "Ask your teacher if the website is safe. Then click its download button. The file goes to the Downloads folder.",
+    "hi": "पहले टीचर से पूछो कि वेबसाइट ठीक है। फिर डाउनलोड बटन दबाओ। फ़ाइल Downloads फ़ोल्डर में आ जाएगी।"
+   },
+   "show": {
+    "lesson": "l6_download"
+   },
+   "simple": {
+    "en": "Download means bringing a file from the internet into the laptop.",
+    "hi": "डाउनलोड मतलब इंटरनेट से फ़ाइल लैपटॉप में लाना।"
+   },
+   "example": {
+    "en": "It is like getting a letter in the post box. It lands in the Downloads folder.",
+    "hi": "जैसे डाक के डिब्बे में चिट्ठी आती है। फ़ाइल Downloads में आती है।"
+   }
+  },
+  {
+   "id": "password",
+   "t": {
+    "en": "Passwords",
+    "hi": "पासवर्ड"
+   },
+   "k": [
+    "password"
+   ],
+   "a": {
+    "en": "Make a password that is long and hard to guess. Never tell it to friends, only to your parents or teacher.",
+    "hi": "पासवर्ड लंबा और मुश्किल बनाओ। दोस्तों को कभी मत बताओ, सिर्फ़ माता-पिता या टीचर को।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "A password is a secret word. Do not tell your friends.",
+    "hi": "पासवर्ड एक गुप्त शब्द है। दोस्तों को मत बताना।"
+   },
+   "example": {
+    "en": "It is like the key of your house lock. You do not give it to anyone outside.",
+    "hi": "यह घर के ताले की चाबी जैसा है। बाहर वालों को नहीं देते।"
+   }
+  },
+  {
+   "id": "otp",
+   "t": {
+    "en": "OTP and codes",
+    "hi": "OTP और कोड"
+   },
+   "k": [
+    "otp"
+   ],
+   "a": {
+    "en": "Never tell an OTP or code to anyone, even if they say they are from a bank. Tell an adult at once.",
+    "hi": "OTP या कोड कभी किसी को मत बताओ, चाहे वह खुद को बैंक का बताए। तुरंत किसी बड़े को बताओ।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "An OTP is a secret number. Never tell it to anyone.",
+    "hi": "OTP एक गुप्त नंबर है। किसी को कभी मत बताओ।"
+   },
+   "example": {
+    "en": "If someone calls and asks for the OTP on your mother's phone, say no. Tell an adult at once.",
+    "hi": "कोई फ़ोन करके मम्मी के फ़ोन का OTP माँगे, तो मना करो। तुरंत किसी बड़े को बताओ।"
+   }
+  },
+  {
+   "id": "email",
+   "t": {
+    "en": "What is email?",
+    "hi": "ईमेल क्या है?"
+   },
+   "k": [
+    "email"
+   ],
+   "a": {
+    "en": "Email is a letter sent on the internet. It needs an address like name@gmail.com. It also has a subject and a message.",
+    "hi": "ईमेल इंटरनेट से भेजी चिट्ठी है। इसमें name@gmail.com जैसा पता होता है। साथ में Subject और मैसेज होता है।"
+   },
+   "show": {
+    "lesson": "l7_email"
+   },
+   "simple": {
+    "en": "Email is a letter sent by the internet.",
+    "hi": "ईमेल इंटरनेट से भेजी गई चिट्ठी है।"
+   },
+   "example": {
+    "en": "A post letter needs a home address. An email needs an address like name@gmail.com.",
+    "hi": "डाक की चिट्ठी को घर का पता चाहिए। ईमेल को name@gmail.com जैसा पता चाहिए।"
+   }
+  },
+  {
+   "id": "spam",
+   "t": {
+    "en": "Fake prize messages",
+    "hi": "नकली इनाम वाले संदेश"
+   },
+   "k": [
+    "spam"
+   ],
+   "a": {
+    "en": "Messages saying you won a prize or lottery are fake. Do not click their links. Delete them and tell your teacher.",
+    "hi": "इनाम या लॉटरी जीतने वाले मैसेज नकली होते हैं। उनके लिंक मत दबाओ। उन्हें मिटाओ और टीचर को बताओ।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "A message saying you won a prize is fake. Do not click it.",
+    "hi": "इनाम जीतने वाला मैसेज नकली होता है। उसे मत दबाओ।"
+   },
+   "example": {
+    "en": "If a stranger on the road says 'you won a bike', you do not believe him. Same here.",
+    "hi": "सड़क पर अनजान बोले: तुमने साइकिल जीती। तुम नहीं मानोगे। यहाँ भी वैसा ही है।"
+   }
+  },
+  {
+   "id": "stranger",
+   "t": {
+    "en": "Strangers online",
+    "hi": "ऑनलाइन अनजान लोग"
+   },
+   "k": [
+    "stranger"
+   ],
+   "a": {
+    "en": "Do not chat with strangers online, and never share your name, address, school or photos.",
+    "hi": "ऑनलाइन अनजान लोगों से बात मत करो, और अपना नाम, पता, स्कूल या फोटो कभी मत भेजो।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "Do not talk to people you do not know online. Never send your photo or address.",
+    "hi": "ऑनलाइन अनजान लोगों से बात मत करो। अपनी फोटो या पता कभी मत भेजो।"
+   },
+   "example": {
+    "en": "You do not tell your home address to a stranger at the bus stop. Online is the same.",
+    "hi": "बस स्टॉप पर अनजान को घर का पता नहीं बताते। ऑनलाइन भी नहीं।"
+   }
+  },
+  {
+   "id": "bully",
+   "t": {
+    "en": "Someone troubles me online",
+    "hi": "कोई ऑनलाइन परेशान करे"
+   },
+   "k": [
+    "bully"
+   ],
+   "a": {
+    "en": "If someone online troubles you, do not reply. Take a screenshot and tell your teacher or parents at once.",
+    "hi": "अगर कोई ऑनलाइन परेशान करे, तो जवाब मत दो। स्क्रीनशॉट लो और तुरंत टीचर या माता-पिता को बताओ।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "Do not reply. Tell your teacher or parents right away.",
+    "hi": "जवाब मत दो। तुरंत टीचर या मम्मी-पापा को बताओ।"
+   },
+   "example": {
+    "en": "If someone troubles you in the playground, you tell the teacher. Do the same online.",
+    "hi": "मैदान में कोई तंग करे तो टीचर को बताते हो। ऑनलाइन भी वही करो।"
+   }
+  },
+  {
+   "id": "safe_online",
+   "t": {
+    "en": "Stay safe online",
+    "hi": "ऑनलाइन सुरक्षित रहना"
+   },
+   "k": [
+    "safe",
+    "internet"
+   ],
+   "need": [
+    "safe"
+   ],
+   "a": {
+    "en": "Keep your password secret. Do not talk to strangers, and do not click prize links. When unsure, ask an adult.",
+    "hi": "पासवर्ड गुप्त रखो। अनजान से बात मत करो, और इनाम वाले लिंक मत दबाओ। शक हो तो किसी बड़े से पूछो।"
+   },
+   "show": {
+    "lesson": "l6_safety"
+   },
+   "simple": {
+    "en": "Keep your password secret. Do not talk to strangers. Ask an adult when unsure.",
+    "hi": "पासवर्ड गुप्त रखो। अनजान से बात मत करो। शक हो तो बड़ों से पूछो।"
+   },
+   "example": {
+    "en": "Online rules are like road rules. Look carefully, and hold an elder's hand when unsure.",
+    "hi": "ऑनलाइन नियम सड़क के नियम जैसे हैं। ध्यान से चलो, शक हो तो बड़ों का हाथ पकड़ो।"
+   }
+  },
+  {
+   "id": "virus",
+   "t": {
+    "en": "Computer virus",
+    "hi": "कंप्यूटर वायरस"
+   },
+   "k": [
+    "virus"
+   ],
+   "a": {
+    "en": "A virus is a bad program that harms the laptop. Do not open unknown pen drives, links or downloads.",
+    "hi": "वायरस एक बुरा प्रोग्राम है जो लैपटॉप खराब करता है। अनजान पेन ड्राइव, लिंक या डाउनलोड मत खोलो।"
+   },
+   "show": {
+    "lesson": "l6_apps"
+   },
+   "simple": {
+    "en": "A virus is a bad program. It can spoil the laptop.",
+    "hi": "वायरस एक बुरा प्रोग्राम है। यह लैपटॉप खराब कर देता है।"
+   },
+   "example": {
+    "en": "Like germs from dirty hands make you sick, an unknown pen drive can make the laptop sick.",
+    "hi": "गंदे हाथों के कीटाणु बीमार करते हैं। वैसे ही अनजान पेन ड्राइव लैपटॉप को बीमार करती है।"
+   }
+  },
+  {
+   "id": "share_photo",
+   "t": {
+    "en": "Sharing photos",
+    "hi": "फ़ोटो भेजना"
+   },
+   "k": [
+    "photo",
+    "share"
+   ],
+   "need": [
+    "share"
+   ],
+   "a": {
+    "en": "Share photos only with people you know, and only with your parents' permission.",
+    "hi": "फ़ोटो सिर्फ़ जान-पहचान वालों को भेजो, और सिर्फ़ माता-पिता की इजाज़त से।"
+   },
+   "simple": {
+    "en": "Send photos only to people you know. Ask your parents first.",
+    "hi": "फ़ोटो सिर्फ़ जान-पहचान वालों को भेजो। पहले मम्मी-पापा से पूछो।"
+   },
+   "example": {
+    "en": "You show your family album only to family, not to strangers. Photos online are the same.",
+    "hi": "घर का फ़ोटो एल्बम सिर्फ़ घर वालों को दिखाते हो। ऑनलाइन भी वैसा ही।"
+   }
+  },
+  {
+   "id": "resume",
+   "t": {
+    "en": "Make a resume",
+    "hi": "रिज़्यूमे बनाना"
+   },
+   "k": [
+    "resume"
+   ],
+   "a": {
+    "en": "A resume tells an employer about you: name, phone, education, skills and work. Keep it to one page.",
+    "hi": "रिज़्यूमे नौकरी देने वाले को तुम्हारे बारे में बताता है: नाम, फ़ोन, पढ़ाई, हुनर और काम। इसे एक पेज में रखो।"
+   },
+   "show": {
+    "lesson": "l7_form"
+   },
+   "simple": {
+    "en": "A resume is one page about you, for getting a job.",
+    "hi": "रिज़्यूमे तुम्हारे बारे में एक पेज है। नौकरी के लिए।"
+   },
+   "example": {
+    "en": "It is like your report card, but you write it yourself: name, phone, studies and skills.",
+    "hi": "यह रिपोर्ट कार्ड जैसा है। इसमें नाम, फ़ोन, पढ़ाई और हुनर लिखते हैं।"
+   }
+  },
+  {
+   "id": "interview",
+   "t": {
+    "en": "Job interview tips",
+    "hi": "इंटरव्यू के टिप्स"
+   },
+   "k": [
+    "interview"
+   ],
+   "a": {
+    "en": "In an interview, greet politely and sit straight. Answer in short, clear sentences. Say thank you at the end.",
+    "hi": "इंटरव्यू में नमस्ते करो और सीधे बैठो। छोटे और साफ़ जवाब दो। आख़िर में धन्यवाद बोलो।"
+   },
+   "show": {
+    "lesson": "l7_interview"
+   },
+   "simple": {
+    "en": "Say namaste. Sit straight. Answer in short sentences.",
+    "hi": "नमस्ते करो। सीधे बैठो। छोटे-छोटे जवाब दो।"
+   },
+   "example": {
+    "en": "It is like your viva in school. Stay calm and answer clearly.",
+    "hi": "यह स्कूल की मौखिक परीक्षा जैसा है। शांत रहो और साफ़ बोलो।"
+   }
+  },
+  {
+   "id": "introduce",
+   "t": {
+    "en": "Introduce yourself",
+    "hi": "अपना परिचय देना"
+   },
+   "k": [
+    "you",
+    "interview",
+    "job"
+   ],
+   "need": [
+    "interview"
+   ],
+   "a": {
+    "en": "Start with: My name is..., I study in class..., I am good at..., I want to become... Practise it in the Introduce yourself lesson.",
+    "hi": "ऐसे शुरू करो: My name is..., I study in class..., I am good at..., I want to become... इसकी प्रैक्टिस 'अपना परिचय दो' पाठ में करो।"
+   },
+   "show": {
+    "lesson": "l7_intro"
+   },
+   "simple": {
+    "en": "Say your name, your class, and what you like.",
+    "hi": "अपना नाम बोलो। अपनी क्लास बोलो। फिर बोलो तुम्हें क्या पसंद है।"
+   },
+   "example": {
+    "en": "My name is Sita. I study in class 7. I am good at drawing.",
+    "hi": "जैसे: My name is Sita. I study in class 7. I am good at drawing."
+   }
+  },
+  {
+   "id": "form",
+   "t": {
+    "en": "Fill a form",
+    "hi": "फ़ॉर्म भरना"
+   },
+   "k": [
+    "form"
+   ],
+   "a": {
+    "en": "Read each box and write your real details clearly. Check the email and phone number twice. Then submit.",
+    "hi": "हर खाना पढ़ो और अपनी सही बातें साफ़ लिखो। ईमेल और फ़ोन नंबर दो बार जाँचो। फिर जमा करो।"
+   },
+   "show": {
+    "lesson": "l7_form"
+   },
+   "simple": {
+    "en": "Read each box. Write the right answer. Check, then submit.",
+    "hi": "हर खाना पढ़ो। सही बात लिखो। जाँचो, फिर जमा करो।"
+   },
+   "example": {
+    "en": "It is like filling your exam roll number. One wrong number causes trouble, so check twice.",
+    "hi": "जैसे परीक्षा में रोल नंबर भरते हो। एक गलत अंक से दिक्कत होती है, दो बार जाँचो।"
+   }
+  },
+  {
+   "id": "letter",
+   "t": {
+    "en": "Write a leave letter",
+    "hi": "छुट्टी की चिट्ठी"
+   },
+   "k": [
+    "letter"
+   ],
+   "a": {
+    "en": "A leave letter has the date and To the Principal. Then a subject and a short reason. End with thank you and your name.",
+    "hi": "छुट्टी की चिट्ठी में तारीख और 'सेवा में, प्रिंसिपल जी' लिखो। फिर विषय और छोटा कारण लिखो। आख़िर में धन्यवाद और अपना नाम।"
+   },
+   "show": {
+    "lesson": "l7_letter"
+   },
+   "simple": {
+    "en": "Write the date, To the Principal, the reason, and your name.",
+    "hi": "तारीख लिखो। फिर Principal का नाम, छुट्टी का कारण, और अपना नाम।"
+   },
+   "example": {
+    "en": "Example reason: I have fever, so I cannot come to school on Monday.",
+    "hi": "जैसे: मुझे बुखार है, इसलिए सोमवार को स्कूल नहीं आ सकता।"
+   }
+  },
+  {
+   "id": "email_write",
+   "t": {
+    "en": "Write an email",
+    "hi": "ईमेल लिखना"
+   },
+   "k": [
+    "email",
+    "type",
+    "make"
+   ],
+   "need": [
+    "email"
+   ],
+   "a": {
+    "en": "Write a clear subject. Start with Dear Sir or Madam, and keep the message short and polite. End with your name.",
+    "hi": "साफ़ Subject लिखो। Dear Sir या Madam से शुरू करो, मैसेज छोटा रखो। आख़िर में अपना नाम लिखो।"
+   },
+   "show": {
+    "lesson": "l7_email"
+   },
+   "simple": {
+    "en": "Write a clear subject. Keep the message short and polite. Write your name at the end.",
+    "hi": "साफ़ Subject लिखो। मैसेज छोटा और अच्छे से लिखो। आख़िर में अपना नाम।"
+   },
+   "example": {
+    "en": "Subject: Leave for Monday. Dear Sir, I have fever. Thank you, Ravi.",
+    "hi": "Subject: सोमवार की छुट्टी। Dear Sir, मुझे बुखार है। धन्यवाद, रवि।"
+   }
+  },
+  {
+   "id": "battery_drain",
+   "t": {
+    "en": "Battery runs out fast",
+    "hi": "बैटरी जल्दी खत्म होना"
+   },
+   "k": [
+    "battery",
+    "used_up",
+    "fast"
+   ],
+   "a": {
+    "en": "Many open apps and a very bright screen use the battery fast. Close apps you are not using, and make the screen a little darker.",
+    "hi": "बहुत सारे ऐप खुले हों या स्क्रीन बहुत तेज़ हो, तो बैटरी जल्दी खत्म होती है। जो ऐप काम में नहीं, उन्हें बंद करो, और स्क्रीन थोड़ी कम चमकीली करो।"
+   },
+   "simple": {
+    "en": "Close extra apps. Make the screen less bright.",
+    "hi": "फ़ालतू ऐप बंद करो। स्क्रीन की रोशनी थोड़ी कम करो।"
+   },
+   "example": {
+    "en": "Like a torch: if you keep it on all the time, the cells finish quickly.",
+    "hi": "जैसे टॉर्च: हर समय जलाओ तो सेल जल्दी खत्म हो जाते हैं।"
+   },
+   "need": [
+    "battery",
+    "used_up"
+   ]
+  },
+  {
+   "id": "friend_password",
+   "t": {
+    "en": "Someone else's password",
+    "hi": "किसी और का पासवर्ड"
+   },
+   "k": [
+    "password",
+    "friend"
+   ],
+   "a": {
+    "en": "A password is a secret. Don't tell yours to a friend, and never try to find out someone else's. If you need help with an account, ask your teacher.",
+    "hi": "पासवर्ड एक राज़ है। अपना पासवर्ड दोस्त को मत बताओ, और किसी और का पासवर्ड जानने की कोशिश मत करो। अकाउंट में मदद चाहिए तो टीचर से पूछो।"
+   },
+   "simple": {
+    "en": "Your password is your secret. Their password is their secret.",
+    "hi": "तुम्हारा पासवर्ड तुम्हारा राज़। दोस्त का पासवर्ड उसका राज़।"
+   },
+   "example": {
+    "en": "You would not open a friend's school bag without asking. A password is the same.",
+    "hi": "जैसे दोस्त का बस्ता बिना पूछे नहीं खोलते। पासवर्ड भी वैसा ही है।"
+   },
+   "need": [
+    "password",
+    "friend"
+   ]
+  },
+  {
+   "id": "laptop_hot",
+   "t": {
+    "en": "Laptop gets hot",
+    "hi": "लैपटॉप गरम होना"
+   },
+   "k": [
+    "laptop",
+    "hot"
+   ],
+   "need": [
+    "hot"
+   ],
+   "a": {
+    "en": "A laptop gets warm when it works hard. Keep it on a table, not on a bed or blanket, so air can go under it. If it is very hot, switch it off and tell your teacher.",
+    "hi": "लैपटॉप ज़्यादा काम करे तो गरम होता है। उसे मेज़ पर रखो, बिस्तर या कंबल पर नहीं, ताकि नीचे से हवा जाए। बहुत गरम हो तो बंद करके टीचर को बताओ।"
+   },
+   "simple": {
+    "en": "Keep the laptop on a table. Let air go under it.",
+    "hi": "लैपटॉप मेज़ पर रखो। नीचे से हवा जाने दो।"
+   },
+   "example": {
+    "en": "Like you feel hot after running. The laptop also needs air to cool down.",
+    "hi": "जैसे दौड़ने के बाद तुम्हें गर्मी लगती है। लैपटॉप को भी ठंडा होने के लिए हवा चाहिए।"
+   }
+  }
+ ],
+ "weak": [
+  "screen",
+  "laptop",
+  "how",
+  "key",
+  "open",
+  "make",
+  "change",
+  "name",
+  "number",
+  "fast",
+  "safe",
+  "type",
+  "symbol",
+  "photo",
+  "share",
+  "close",
+  "wrong",
+  "friend",
+  "used_up"
+ ],
+ "stop": [
+  "a",
+  "aap",
+  "aapka",
+  "ab",
+  "abhi",
+  "about",
+  "also",
+  "am",
+  "an",
+  "and",
+  "apna",
+  "apne",
+  "apni",
+  "are",
+  "at",
+  "aur",
+  "bas",
+  "bataiye",
+  "batao",
+  "be",
+  "been",
+  "bhi",
+  "bole",
+  "bolo",
+  "but",
+  "by",
+  "can",
+  "chahiye",
+  "chahta",
+  "chahti",
+  "could",
+  "de",
+  "dena",
+  "dete",
+  "did",
+  "didi",
+  "do",
+  "does",
+  "ek",
+  "explain",
+  "fir",
+  "for",
+  "from",
+  "gaya",
+  "gaye",
+  "gayi",
+  "get",
+  "got",
+  "had",
+  "hai",
+  "hain",
+  "hamara",
+  "hame",
+  "has",
+  "have",
+  "he",
+  "her",
+  "here",
+  "hi",
+  "his",
+  "ho",
+  "hota",
+  "hote",
+  "hoti",
+  "how",
+  "hua",
+  "hue",
+  "hui",
+  "hum",
+  "i",
+  "if",
+  "in",
+  "is",
+  "isko",
+  "it",
+  "its",
+  "jaldi",
+  "just",
+  "ka",
+  "kab",
+  "kaha",
+  "kahan",
+  "kaise",
+  "kar",
+  "kare",
+  "karein",
+  "karna",
+  "karo",
+  "karta",
+  "karte",
+  "karti",
+  "karu",
+  "kaun",
+  "ke",
+  "kese",
+  "ki",
+  "kisi",
+  "kitna",
+  "kitne",
+  "kitni",
+  "kiya",
+  "kiye",
+  "ko",
+  "koi",
+  "kuch",
+  "kya",
+  "kyon",
+  "kyu",
+  "kyun",
+  "le",
+  "lena",
+  "lete",
+  "lo",
+  "mai",
+  "main",
+  "mat",
+  "may",
+  "me",
+  "mein",
+  "mera",
+  "mere",
+  "meri",
+  "might",
+  "mine",
+  "mujhe",
+  "mujhko",
+  "must",
+  "my",
+  "na",
+  "nahi",
+  "nahin",
+  "no",
+  "not",
+  "of",
+  "ok",
+  "okay",
+  "on",
+  "one",
+  "or",
+  "our",
+  "par",
+  "pe",
+  "phir",
+  "please",
+  "plz",
+  "pragati",
+  "raha",
+  "rahe",
+  "rahi",
+  "sab",
+  "sakta",
+  "sakte",
+  "sakti",
+  "samjhao",
+  "say",
+  "se",
+  "shall",
+  "she",
+  "should",
+  "so",
+  "tell",
+  "tha",
+  "that",
+  "the",
+  "them",
+  "there",
+  "these",
+  "they",
+  "thi",
+  "this",
+  "thoda",
+  "those",
+  "to",
+  "tum",
+  "tumhara",
+  "us",
+  "usko",
+  "very",
+  "vo",
+  "was",
+  "we",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "whom",
+  "why",
+  "will",
+  "with",
+  "wo",
+  "woh",
+  "would",
+  "ya",
+  "ye",
+  "yeh",
+  "yes",
+  "you",
+  "your",
+  "zara",
+  "अपना",
+  "अपनी",
+  "अपने",
+  "अब",
+  "अभी",
+  "आप",
+  "आपका",
+  "इस",
+  "इसको",
+  "उस",
+  "उसको",
+  "एक",
+  "और",
+  "कब",
+  "कर",
+  "करता",
+  "करती",
+  "करते",
+  "करना",
+  "करूँ",
+  "करूं",
+  "करे",
+  "करें",
+  "करो",
+  "कहाँ",
+  "कहां",
+  "का",
+  "किए",
+  "कितना",
+  "कितनी",
+  "कितने",
+  "किया",
+  "किसी",
+  "की",
+  "कुछ",
+  "के",
+  "कैसे",
+  "को",
+  "कोई",
+  "कौन",
+  "क्या",
+  "क्यूँ",
+  "क्यों",
+  "गई",
+  "गए",
+  "गया",
+  "चाहता",
+  "चाहती",
+  "चाहिए",
+  "जब",
+  "ज़रा",
+  "तब",
+  "तुम",
+  "तुम्हारा",
+  "तो",
+  "था",
+  "थी",
+  "थे",
+  "थोड़ा",
+  "दीदी",
+  "दे",
+  "देते",
+  "देना",
+  "दो",
+  "न",
+  "नहीं",
+  "पर",
+  "पे",
+  "प्रगति",
+  "फिर",
+  "बताइए",
+  "बताओ",
+  "बस",
+  "बोले",
+  "बोलो",
+  "भी",
+  "मत",
+  "मुझे",
+  "में",
+  "मेरा",
+  "मेरी",
+  "मेरे",
+  "मैं",
+  "यह",
+  "या",
+  "ये",
+  "रहा",
+  "रही",
+  "रहे",
+  "ले",
+  "लेते",
+  "लेना",
+  "लो",
+  "वह",
+  "वो",
+  "सकता",
+  "सकती",
+  "सकते",
+  "सब",
+  "समझाओ",
+  "से",
+  "हम",
+  "हमारा",
+  "हमें",
+  "ही",
+  "हुआ",
+  "हुई",
+  "हुए",
+  "है",
+  "हैं",
+  "हो",
+  "होता",
+  "होती",
+  "होते"
+ ]
+}

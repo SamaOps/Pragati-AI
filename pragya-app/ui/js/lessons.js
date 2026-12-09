@@ -1,0 +1,527 @@
+/* Lesson player: runs the steps of one lesson from content/curriculum.json. */
+"use strict";
+(function () {
+  const P = window.Pragya, S = P.S, esc = P.esc;
+  const L2 = (en, hi) => ({ en, hi });
+
+  P.screens.lesson = function (announce, params) {
+    const lesson = P.findLesson(params.id);
+    if (!lesson) return P.go("home");
+    const lv = lesson.level;
+    S.levelId = lv.id; S.lessonTitle = lesson.title.en;
+    document.documentElement.style.setProperty("--lv", lv.color);
+    const run = (S.run = S.run && S.run.id === lesson.id ? S.run : { id: lesson.id, i: 0, mistakes: 0, detail: {} });
+    if (run.i >= lesson.steps.length) return finish(lesson, run);
+    const step = lesson.steps[run.i];
+    S.pendingYes = S.pendingNo = S.onDontKnow = null; // a new step: old questions are over
+    P.setExplain({ say: step.say, simple: step.simple, example: step.example, topic: lesson.title.en });
+    const app = P.$("#app");
+    app.innerHTML = `<button class="back" data-back>← ${esc(P.tx(lv.title))}</button>
+      <div class="lesson-head"><div class="badge">${lesson.icon}</div><div style="flex:1"><h1 style="margin:0">${esc(P.tx(lesson.title))}</h1>
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="${lesson.steps.length}" aria-valuenow="${run.i}"><i style="width:${(100 * run.i) / lesson.steps.length}%"></i>
+        <span class="runner" style="left:${(100 * run.i) / lesson.steps.length}%">${esc(S.student.avatar)}</span><span class="flag">🏁</span></div></div></div>
+      <div class="stage"><p class="say-big" id="sayBig">${esc(P.tx(step.say).replace(/\{name\}/g, S.student.name))}</p><div id="body"></div></div>
+      <div class="nav"><button class="btn ghost" id="prev" ${run.i === 0 ? "disabled" : ""}>← ${P.L("back")}</button>
+      <button class="btn" id="next" data-next disabled>${P.L("next")} →</button></div>`;
+    P.$("[data-back]").onclick = () => { S.run = null; P.go("level", { id: lv.id }); };
+    P.$("#prev").onclick = () => { run.i = Math.max(0, run.i - 1); P.render(true); };
+    const nextBtn = P.$("#next");
+    const unlock = (auto) => { nextBtn.disabled = false; nextBtn.classList.add("pulse"); if (auto) setTimeout(() => { if (S.run === run && nextBtn.isConnected) advance(); }, 1600); };
+    const advance = () => { run.i++; P.render(true); };
+    nextBtn.onclick = advance;
+    const body = P.$("#body");
+    const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview };
+    P.setChips([{ icon: "➡️", label: L2("Next", "आगे"), cmd: "next" }, { icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
+    (kinds[step.kind] || talk)(body, step, { lesson, run, unlock, announce, idx: run.i });
+  };
+
+  /* ---------------------------------------------------------------- step kinds */
+  function talk(body, step, ctx) {
+    body.innerHTML = `<div class="pic">${P.pic(step.pic, { highlight: step.highlight })}</div>`;
+    if (!ctx.announce) return ctx.unlock(false);
+    P.say(step.say).then(() => {
+      ctx.unlock(false);
+      if (S.run !== ctx.run || ctx.run.i !== ctx.idx || S.screen !== "lesson") return; // child already moved on
+      // Two-way: every couple of steps (and before a task) she checks "समझ आया?"; otherwise she just
+      // listens for a few seconds, so "आगे", "समझ नहीं आया" or a question work without a tap.
+      const nextKind = (ctx.lesson.steps[ctx.idx + 1] || {}).kind;
+      if (step.simple && (nextKind !== "talk" || ctx.idx - (ctx.run.lastCheck ?? -9) >= 2)) {
+        ctx.run.lastCheck = ctx.idx;
+        P.checkUnderstood(() => { const b = P.$("[data-next]:not([disabled])"); if (b) b.click(); }, true);
+      } else P.converse(5);
+    });
+    setTimeout(() => ctx.unlock(false), 2500); // never block a child who cannot hear the audio
+  }
+
+  function quiz(body, step, ctx) {
+    let wrong = 0;
+    const right = () => { P.sound("ok"); P.say(L2("Correct! Well done.", "सही जवाब! शाबाश।")); ctx.run.mistakes += Math.min(wrong, 2); S.hook = null; ctx.unlock(true); };
+    const easier = () => (wrong >= 2 && step.hint2) || step.hint || L2("Not this one. Try again!", "यह नहीं। फिर से कोशिश करो!");
+    const miss = () => { wrong++; P.sound("bad"); P.say(easier(), { remember: false }).then(() => S.hook && P.converse(7)); };
+    S.onDontKnow = () => { wrong = Math.max(wrong, 2); return P.say(step.hint2 || step.hint || step.simple || step.say, { remember: false }).then(() => S.hook && P.converse(7)); };
+    if (step.hotspots) {
+      body.innerHTML = `<div class="pic">${P.pic("laptop")}</div>`;
+      body.querySelectorAll("[data-hot]").forEach((h) => h.addEventListener("click", () => {
+        if (h.dataset.hot === step.answer) { h.classList.add("right"); right(); }
+        else { h.classList.add("wrong"); setTimeout(() => h.classList.remove("wrong"), 700); miss();
+          if (wrong >= 2) body.querySelector(`[data-hot="${step.answer}"]`).classList.add("lit"); }
+      }));
+    } else {
+      body.innerHTML = `<div class="opts">${step.options.map((o) => `<button class="opt" data-o="${o.id}"><span class="ic">${o.icon || ""}</span><span>${esc(P.tx(o.label))}</span></button>`).join("")}</div>`;
+      const pick = (id) => {
+        const b = body.querySelector(`[data-o="${id}"]`);
+        if (id === step.answer) { b.classList.add("right"); right(); }
+        else { b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); miss(); }
+      };
+      body.querySelectorAll("[data-o]").forEach((b) => b.addEventListener("click", () => pick(b.dataset.o)));
+      // Voice answers: "the second one", the option's words, or its label.
+      const ord = [["1", "first", "pehla", "पहला", "one", "a"], ["2", "second", "doosra", "दूसरा", "two", "b"], ["3", "third", "teesra", "तीसरा", "three", "c"]];
+      const opts = step.options.map((o, k) => ({ id: o.id, words: [o.label.en, o.label.hi, ...(o.voice || []), ...(ord[k] || [])] }));
+      S.hook = async (text) => { const id = P.matchOption(text, opts); if (id) { pick(id); return true; } return false; };
+    }
+    if (ctx.announce) P.say(step.say).then(() => { if (S.hook && S.run === ctx.run && ctx.run.i === ctx.idx) P.converse(7); });
+  }
+
+  function game(body, step, ctx) {
+    if (ctx.announce) P.say(step.say);
+    P.games[step.game](body, step, (res) => { ctx.run.mistakes += res.mistakes || 0; P.confetti(); P.say(L2("You did it!", "तुमने कर दिखाया!")); ctx.unlock(true); });
+  }
+
+  function sim(body, step, ctx) {
+    body.innerHTML = `<div class="banner">🧪 ${esc(P.tx(L2("Practice screen: nothing here can break.", "अभ्यास वाली स्क्रीन: यहाँ कुछ भी खराब नहीं होगा।")))}</div><div id="simbox"></div>`;
+    P.sims[step.sim](P.$("#simbox", body), step, (res) => { ctx.run.mistakes += res.mistakes || 0; P.confetti(); ctx.unlock(true); });
+  }
+
+  /* Real laptop: Pragati becomes a small helper in the corner and checks the task by itself. */
+  function real(body, step, ctx) {
+    const local = !!P.api.local || S.caps.os !== "windows";
+    body.innerHTML = `<div class="coach-box">
+      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop Pragati checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर प्रगति खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
+      <div class="coach-status"><span class="spin"></span><span id="cst">${esc(P.tx(L2("Waiting for you to do it…", "तुम्हारे करने का इंतज़ार है…")))}</span></div>
+      <div class="row">${step.open ? `<button class="btn ghost" id="openIt">🪄 ${esc(P.tx(step.open === "folder" ? L2("Open my folder", "मेरा फ़ोल्डर खोलो") : L2("Open it for me", "मेरे लिए खोलो")))}</button>` : ""}
+      <button class="btn ok" id="didIt" data-yes>✅ ${esc(P.tx(L2("I did it", "मैंने कर लिया")))}</button></div></div>`;
+    let finished = false, timer = null;
+    const success = async () => {
+      if (finished) return; finished = true; clearInterval(timer);
+      P.sound("ok"); P.confetti();
+      P.$("#cst", body).textContent = "✅"; P.$(".spin", body)?.remove();
+      await P.api.coach(false); document.body.classList.remove("coach"); S.coach = false;
+      P.say(step.done || L2("Well done!", "शाबाश!")); ctx.unlock(true);
+    };
+    const check = async (byButton) => {
+      if (finished) return;
+      if (local) { if (byButton) success(); return; }
+      const r = await P.api.check(S.student.id, step.check);
+      if (r.ok) success();
+      else if (byButton) { ctx.run.mistakes++; P.say(L2("Not yet. Listen again.", "अभी नहीं हुआ। फिर से सुनो।"), { remember: false }).then(() => P.say(step.say)); }
+    };
+    const openIt = async () => {
+      if (step.open === "folder") await P.api.open_student_folder(S.student.id); else await P.api.open_app(step.open);
+    };
+    P.$("#didIt", body).onclick = () => check(true);
+    if (step.open) P.$("#openIt", body).onclick = openIt;
+    (async () => {
+      if (!local) {
+        // Already done (e.g. student repeats the lesson)? Skip straight to success.
+        const pre = await P.api.check(S.student.id, step.check);
+        if (pre.ok && step.check.type !== "app_closed") return success();
+        document.body.classList.add("coach"); S.coach = true; await P.api.coach(true);
+        if (step.open) await openIt();
+        timer = setInterval(() => { if (!document.body.contains(body)) return clearInterval(timer); check(false); }, 1500);
+      }
+      if (ctx.announce) P.say(step.say);
+    })();
+  }
+
+  function typing(body, step, ctx) {
+    const lines = step.useName ? [S.student.name.replace(/^./, (c) => c.toUpperCase())] : step.lines;
+    let li = 0, t0 = null, results = [];
+    const draw = () => {
+      const target = lines[li];
+      body.innerHTML = `<div class="dots" style="margin-bottom:10px">${lines.map((_, k) => `<i class="${k < li ? "done" : k === li ? "on" : ""}"></i>`).join("")}</div>
+        <div class="target" id="tg"></div><input class="inp" id="ty" autocomplete="off" spellcheck="false" style="margin-top:16px;font:600 30px Consolas,monospace">
+        <p class="lead" style="margin-top:10px">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}</p>`;
+      const inp = P.$("#ty", body), tg = P.$("#tg", body);
+      const paint = () => { const v = inp.value; if (!t0 && v) t0 = Date.now(); tg.innerHTML = [...target].map((ch, i) => i < v.length ? `<span class="${v[i] === ch ? "g" : "r"}">${esc(ch)}</span>` : i === v.length ? `<span class="c">${esc(ch)}</span>` : esc(ch)).join(""); };
+      inp.addEventListener("input", paint);
+      inp.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const v = inp.value.trim();
+        if (v.length < target.length * 0.6) return P.say(L2("Keep typing, you are not finished.", "टाइप करते रहो, अभी पूरा नहीं हुआ।"), { remember: false });
+        const acc = Math.max(0, 1 - lev(v, target) / target.length);
+        results.push({ acc, wpm: v.length / 5 / Math.max((Date.now() - (t0 || Date.now())) / 60000, 0.05) });
+        P.sound(acc > 0.9 ? "ok" : "pop"); li++; t0 = null;
+        if (li < lines.length) { P.say(L2("Good! Next one.", "बढ़िया! अगला।"), { remember: false }); draw(); }
+        else {
+          const acc2 = results.reduce((a, r) => a + r.acc, 0) / results.length, wpm = results.reduce((a, r) => a + r.wpm, 0) / results.length;
+          ctx.run.detail = { accuracy: Math.round(acc2 * 100), wpm: Math.round(wpm) };
+          ctx.run.mistakes += acc2 >= 0.95 ? 0 : acc2 >= 0.85 ? 1 : 3;
+          body.innerHTML = `<div class="grid g2"><div class="card center"><div class="stars" style="font-size:54px">🎯</div><h2>${Math.round(acc2 * 100)}%</h2>${esc(P.tx(L2("correct", "सही")))}</div>
+            <div class="card center"><div class="stars" style="font-size:54px">⚡</div><h2>${Math.round(wpm)}</h2>${esc(P.tx(L2("words per minute", "शब्द प्रति मिनट")))}</div></div>`;
+          P.say(L2(`You typed ${Math.round(acc2 * 100)} percent correct.`, `तुमने ${Math.round(acc2 * 100)} प्रतिशत सही टाइप किया।`)); ctx.unlock(true);
+        }
+      });
+      paint(); inp.focus();
+    };
+    draw();
+    if (ctx.announce) P.say(step.say);
+  }
+
+  function editor(body, step, ctx) {
+    body.innerHTML = `<textarea class="inp" id="ed" spellcheck="true" placeholder="Dear Teacher,"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn" id="chk">✔ ${esc(P.tx(L2("Check my letter", "मेरी चिट्ठी जाँचो")))}</button></div><ul class="checks" id="res"></ul>`;
+    P.$("#chk", body).onclick = () => {
+      const t = P.$("#ed", body).value.trim(), low = t.toLowerCase(), words = t.split(/\s+/).filter(Boolean);
+      const name = S.student.name.toLowerCase().split(" ")[0];
+      const checks = [
+        [/^(dear|respected)\b/.test(low), L2("Starts with Dear or Respected", "Dear या Respected से शुरू")],
+        [/\b(leave|holiday|absent|chhutti)\b/.test(low), L2("Asks for leave", "छुट्टी माँगी")],
+        [/\b(because|due to|as i|sick|fever|wedding|ill)\b/.test(low), L2("Gives a reason", "कारण बताया")],
+        [/\b(thank|thanking|yours|regards)\b/.test(low), L2("Polite ending (Thank you / Yours)", "अच्छा अंत (Thank you / Yours)")],
+        [low.includes(name), L2("Your name at the end", "आखिर में तुम्हारा नाम")],
+        [words.length >= 20, L2("At least 20 words", "कम से कम 20 शब्द")],
+      ];
+      const got = checks.filter((c) => c[0]).length;
+      P.$("#res", body).innerHTML = checks.map(([ok, l]) => `<li>${ok ? "✅" : "⬜"} ${esc(P.tx(l))}</li>`).join("");
+      const miss = checks.find((c) => !c[0]);
+      if (!miss) { P.sound("ok"); P.confetti(); P.say(L2("Your letter is complete. Very good!", "तुम्हारी चिट्ठी पूरी है। बहुत बढ़िया!")); ctx.unlock(true); }
+      else { ctx.run.mistakes++; P.say(L2(`Good try. Add this: ${miss[1].en}.`, `अच्छी कोशिश। यह जोड़ो: ${miss[1].hi}।`)); }
+      ctx.run.detail = { letter_checks: got };
+    };
+    if (ctx.announce) P.say(step.say);
+  }
+
+  /* A3: a mock job application form (BRD/FSD). Practice data only; nothing typed here is saved. */
+  const ASHA = { name: "Asha Kumari", dob: "2008-03-15", phone: "9876543210", email: "asha.kumari@example.com", cls: "12", job: "Data entry operator", city: "Jaipur" };
+  function form(body, step, ctx) {
+    const F = [
+      { id: "name", label: L2("Full name", "पूरा नाम"), req: true, type: "text",
+        ok: (v) => /^[\p{L} .'-]{3,40}$/u.test(v) && v.trim().includes(" "), why: L2("Write the first name and the surname, only letters.", "पहला नाम और उपनाम लिखो, सिर्फ़ अक्षर।") },
+      { id: "dob", label: L2("Date of birth", "जन्म तिथि"), req: true, type: "date",
+        ok: (v) => { const y = +v.slice(0, 4); return !!v && y >= 1990 && y <= new Date().getFullYear() - 14; }, why: L2("Pick a real date. The person must be at least 14 years old.", "सही तारीख चुनो। व्यक्ति कम से कम 14 साल का होना चाहिए।") },
+      { id: "phone", label: L2("Mobile number", "मोबाइल नंबर"), req: true, type: "tel",
+        ok: (v) => /^[6-9]\d{9}$/.test(v.replace(/[\s-]/g, "")), why: L2("A mobile number has 10 digits and starts with 6, 7, 8 or 9.", "मोबाइल नंबर में 10 अंक होते हैं और यह 6, 7, 8 या 9 से शुरू होता है।") },
+      { id: "email", label: L2("Email", "ईमेल"), req: false, type: "email",
+        ok: (v) => !v || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v), why: L2("An email looks like name@example.com, with an @ and a dot.", "ईमेल ऐसा दिखता है: name@example.com, जिसमें @ और बिंदु होता है।") },
+      { id: "cls", label: L2("Highest class passed", "पास की हुई सबसे ऊँची कक्षा"), req: true, type: "select", opts: ["", "8", "10", "12"],
+        ok: (v) => !!v, why: L2("Choose a class from the list.", "सूची से कक्षा चुनो।") },
+      { id: "job", label: L2("Job you want", "कौन सी नौकरी चाहिए"), req: true, type: "select", opts: ["", "Data entry operator", "Shop assistant", "Office helper", "Call centre"],
+        ok: (v) => !!v, why: L2("Choose a job from the list.", "सूची से नौकरी चुनो।") },
+      { id: "city", label: L2("City", "शहर"), req: false, type: "text", ok: () => true, why: L2("", "") },
+      { id: "agree", label: L2("I confirm these details are correct", "मैं पुष्टि करता/करती हूँ कि जानकारी सही है"), req: true, type: "check",
+        ok: (v) => v === true, why: L2("Tick the box to confirm.", "पुष्टि के लिए डिब्बे में टिक करो।") },
+    ];
+    const field = (f) => {
+      const lab = `<label for="f_${f.id}" style="font-weight:800">${esc(P.tx(f.label))}${f.req ? ' <span style="color:#DC2626">*</span>' : ""}</label>`;
+      if (f.type === "select") return `<div class="ff">${lab}<select class="inp" id="f_${f.id}">${f.opts.map((o) => `<option value="${esc(o)}">${o ? esc(o) : "—"}</option>`).join("")}</select><div class="fe" id="e_${f.id}"></div></div>`;
+      if (f.type === "check") return `<div class="ff"><label style="display:flex;gap:12px;align-items:center;font-weight:800"><input type="checkbox" id="f_${f.id}" style="width:30px;height:30px"> ${esc(P.tx(f.label))} <span style="color:#DC2626">*</span></label><div class="fe" id="e_${f.id}"></div></div>`;
+      return `<div class="ff">${lab}<input class="inp" id="f_${f.id}" type="${f.type}" autocomplete="off" spellcheck="false"><div class="fe" id="e_${f.id}"></div></div>`;
+    };
+    body.innerHTML = `<style>.ff{margin-bottom:14px}.fe{color:#B91C1C;font-weight:700;min-height:22px;font-size:18px}.ff .inp.bad{border-color:#DC2626;background:#FEF2F2}.card-asha{background:#FEF3C7;border:3px dashed #F59E0B;border-radius:20px;padding:16px 20px;font-size:20px;line-height:1.6}</style>
+      <div class="grid g2" style="align-items:start"><div class="card-asha"><b>🪪 ${esc(P.tx(L2("Practice card: Asha", "अभ्यास कार्ड: आशा")))}</b><br>
+        ${esc(P.tx(L2("Name", "नाम")))}: <b>${ASHA.name}</b><br>${esc(P.tx(L2("Born", "जन्म")))}: <b>15 March 2008</b><br>${esc(P.tx(L2("Mobile", "मोबाइल")))}: <b>${ASHA.phone}</b><br>
+        Email: <b>${ASHA.email}</b><br>${esc(P.tx(L2("Passed", "पास")))}: <b>${esc(P.tx(L2("Class", "कक्षा")))} 12</b><br>${esc(P.tx(L2("Wants", "चाहिए")))}: <b>${ASHA.job}</b><br>${esc(P.tx(L2("City", "शहर")))}: <b>${ASHA.city}</b></div>
+      <form id="jobForm" novalidate class="card"><h2 style="margin-top:0">📋 ${esc(P.tx(L2("Job application", "नौकरी का आवेदन")))}</h2>${F.map(field).join("")}
+        <button class="btn big" type="submit" style="width:100%">📨 Submit</button></form></div>`;
+    let tries = 0;
+    const val = (f) => { const el = P.$("#f_" + f.id, body); return f.type === "check" ? el.checked : el.value.trim(); };
+    P.$("#jobForm", body).addEventListener("submit", (e) => {
+      e.preventDefault(); tries++;
+      let firstBad = null, bad = 0;
+      for (const f of F) {
+        const v = val(f), el = P.$("#f_" + f.id, body), msg = P.$("#e_" + f.id, body);
+        const empty = f.type === "check" ? !v : !v;
+        const wrong = (f.req && empty) || (!empty && !f.ok(v));
+        el.classList.toggle("bad", wrong);
+        msg.textContent = wrong ? (f.req && empty ? P.tx(L2("This is required.", "यह ज़रूरी है।")) + " " : "") + P.tx(f.why) : "";
+        if (wrong) { bad++; if (!firstBad) firstBad = f; }
+      }
+      if (!firstBad) {
+        ctx.run.detail = { form_tries: tries };
+        ctx.run.mistakes += Math.min(tries - 1, 3);
+        P.sound("ok"); P.confetti();
+        body.querySelector("form").innerHTML = `<h2>✅ ${esc(P.tx(L2("Application sent!", "आवेदन भेज दिया!")))}</h2><p class="lead">${esc(P.tx(L2("Every required box was filled correctly.", "हर ज़रूरी खाना सही भरा गया।")))}</p>`;
+        P.say(L2("All correct! The form is submitted. In real life, always check before you press Submit.", "सब सही! फ़ॉर्म जमा हो गया। असल में, Submit दबाने से पहले हमेशा जाँच लेना।"));
+        ctx.unlock(true);
+        return;
+      }
+      P.sound("bad");
+      P.$("#f_" + firstBad.id, body).focus();
+      P.say(L2(`${bad} box${bad > 1 ? "es need" : " needs"} fixing. First: ${firstBad.label.en}. ${firstBad.why.en}`, `${bad} खाने ठीक करने हैं। पहला: ${firstBad.label.hi}। ${firstBad.why.hi}`), { remember: false });
+    });
+    if (ctx.announce) P.say(step.say);
+  }
+
+  /* A4: write an email to a mock employer in an offline practice inbox. Rules decide pass/fail;
+     the small model (if installed) only adds one tip. Nothing is sent anywhere. */
+  function email(body, step, ctx) {
+    const me = S.student.name.split(" ")[0];
+    const MAILS = [
+      { id: "hr", from: "Sharma Traders (HR)", addr: "hr@sharmatraders.example", subj: "Interview for Data Entry Operator", time: "10:15",
+        text: L2(`Dear ${me},\n\nThank you for applying for the Data Entry Operator job. We would like to meet you for an interview on Monday at 11 AM at our office.\n\nPlease reply to confirm that you can come.\n\nRegards,\nNeha Sharma\nHR, Sharma Traders`,
+                 `Dear ${me},\n\nThank you for applying for the Data Entry Operator job. We would like to meet you for an interview on Monday at 11 AM at our office.\n\nPlease reply to confirm that you can come.\n\nRegards,\nNeha Sharma\nHR, Sharma Traders`) },
+      { id: "spam", from: "Lucky Winner!!!", addr: "prize@win-free.example", subj: "You won ₹10,00,000! Click now", time: "09:02", spam: true },
+      { id: "school", from: "School Office", addr: "office@school.example", subj: "Holiday on Friday", time: "Yesterday",
+        text: L2("Dear students, the school will be closed on Friday. Regards, School Office", "Dear students, the school will be closed on Friday. Regards, School Office") },
+    ];
+    body.innerHTML = `<style>.mail{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px}.mlist button{display:block;width:100%;text-align:left;border:0;border-bottom:2px solid var(--line);background:#fff;padding:12px 14px;font-size:18px}
+      .mlist button.unread b{color:var(--brand)}.mlist button.on{background:var(--brand-soft)}.mview{background:#fff;border:3px solid var(--line);border-radius:18px;padding:16px;min-height:300px;white-space:pre-wrap;font-size:19px;line-height:1.5}
+      .mrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}.mrow span{width:90px;font-weight:800}@media (max-width:760px){.mail{grid-template-columns:1fr}}</style>
+      <div class="banner">📴 ${esc(P.tx(L2("Practice inbox: works offline, nothing is really sent.", "अभ्यास इनबॉक्स: बिना इंटरनेट के, कुछ भी सच में नहीं भेजा जाता।")))}</div>
+      <div class="mail"><div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 14px;font-weight:800">📥 Inbox</div>
+        <div class="mlist">${MAILS.map((m) => `<button class="unread" data-m="${m.id}"><b>${esc(m.from)}</b><br><span>${esc(m.subj)}</span><br><small style="color:var(--muted)">${m.time}</small></button>`).join("")}</div></div>
+        <div class="mview" id="mv">👈 ${esc(P.tx(L2("Click the email from Sharma Traders to open it.", "Sharma Traders वाले ईमेल पर क्लिक करके खोलो।")))}</div></div>`;
+    const mv = P.$("#mv", body);
+    let openedHr = false;
+    body.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => {
+      body.querySelectorAll("[data-m]").forEach((x) => x.classList.remove("on")); b.classList.add("on"); b.classList.remove("unread");
+      const m = MAILS.find((x) => x.id === b.dataset.m);
+      if (m.spam) {
+        ctx.run.mistakes++; P.sound("bad");
+        mv.textContent = "⚠️ " + P.tx(L2("Careful! This is a fake prize email (spam). Never click links or send your details. Delete it and tell a teacher.", "सावधान! यह नकली इनाम वाला ईमेल (स्पैम) है। कभी लिंक पर क्लिक मत करो, अपनी जानकारी मत भेजो। इसे मिटाओ और टीचर को बताओ।"));
+        P.say(L2("Careful! This is a fake prize email. Never click its links.", "सावधान! यह नकली इनाम वाला ईमेल है। इसके लिंक पर कभी क्लिक मत करो।"), { remember: false });
+        return;
+      }
+      mv.innerHTML = `<div class="mrow"><span>From</span>${esc(m.from)} &lt;${esc(m.addr)}&gt;</div><div class="mrow"><span>Subject</span><b>${esc(m.subj)}</b></div><hr>${esc(P.tx(m.text))}
+        ${m.id === "hr" ? `<div class="row" style="margin-top:14px;white-space:normal"><button class="btn" id="reply">↩️ ${esc(P.tx(L2("Write a reply", "जवाब लिखो")))}</button></div>` : ""}`;
+      if (m.id === "hr") {
+        if (!openedHr) { openedHr = true; P.say(L2("Read the email. They want you to confirm the interview. Click Write a reply.", "ईमेल पढ़ो। वे चाहते हैं कि तुम इंटरव्यू की पुष्टि करो। जवाब लिखो पर क्लिक करो।")); }
+        P.$("#reply", mv).onclick = () => compose(m);
+      }
+    });
+    function compose(m) {
+      mv.style.whiteSpace = "normal";
+      mv.innerHTML = `<div class="mrow"><span>To</span><input class="inp" value="${esc(m.addr)}" readonly style="min-height:48px;font-size:18px"></div>
+        <div class="mrow"><span>Subject</span><input class="inp" id="es" autocomplete="off" style="min-height:48px;font-size:18px" placeholder="${esc(P.tx(L2("What is this email about?", "यह ईमेल किस बारे में है?")))}"></div>
+        <textarea class="inp" id="eb" spellcheck="true" style="min-height:240px;font-size:19px" placeholder="Dear Ms. Sharma,"></textarea>
+        <div class="row" style="margin-top:12px"><button class="btn big" id="send">📨 Send</button></div><ul class="checks" id="ec"></ul><div id="tip"></div>`;
+      P.say(L2("Write your reply. Add a subject, start with Dear Ms. Sharma, say thank you and that you will come on Monday, and end with Regards and your name.",
+               "अपना जवाब लिखो। Subject लिखो, Dear Ms. Sharma से शुरू करो, धन्यवाद कहो और बताओ कि तुम सोमवार को आओगे, और आखिर में Regards और अपना नाम लिखो।"));
+      P.$("#es", mv).focus();
+      let tries = 0;
+      P.$("#send", mv).onclick = async () => {
+        tries++;
+        const subj = P.$("#es", mv).value.trim(), text = P.$("#eb", mv).value.trim();
+        const lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean), low = text.toLowerCase();
+        const tail = lines.slice(-3).join(" ").toLowerCase();
+        const bodyWords = text.split(/\s+/).filter(Boolean).length;
+        const checks = [
+          [subj.split(/\s+/).filter(Boolean).length >= 2 && !/^(hi|hello|hey|re:?)$/i.test(subj), L2("Subject: a few words, like Interview confirmation", "Subject: कुछ शब्द, जैसे Interview confirmation")],
+          [/^(dear|respected|hello|good (morning|afternoon))\b/i.test(lines[0] || ""), L2("Greeting: start with Dear Ms. Sharma", "अभिवादन: Dear Ms. Sharma से शुरू करो")],
+          [bodyWords >= 25 && /\bthank/.test(low) && /\b(interview|monday|come|attend|available|confirm)\b/.test(low), L2("Body: say thank you, and that you will come on Monday (25+ words)", "मुख्य भाग: धन्यवाद कहो, और कि तुम सोमवार को आओगे (25+ शब्द)")],
+          [/\b(regards|sincerely|yours|thank you|thanks)\b/.test(tail) && tail.includes(me.toLowerCase()), L2(`Sign-off: Regards, then your name (${me})`, `अंत: Regards, फिर अपना नाम (${me})`)],
+        ];
+        const sms = /\b(u|ur|plz|pls|thx|tq|hii+)\b/i.test(text);
+        P.$("#ec", mv).innerHTML = checks.map(([ok, l]) => `<li>${ok ? "✅" : "⬜"} ${esc(P.tx(l))}</li>`).join("") + (sms ? `<li>✏️ ${esc(P.tx(L2("Write full words: you, please, thanks (not u, plz, thx).", "पूरे शब्द लिखो: you, please, thanks (u, plz, thx नहीं)।")))}</li>` : "");
+        const miss = checks.find((c) => !c[0]);
+        if (miss) { ctx.run.mistakes++; P.sound("bad"); P.say(L2(`Almost! Fix this: ${miss[1].en}.`, `लगभग! इसे ठीक करो: ${miss[1].hi}।`)); return; }
+        ctx.run.detail = { email_tries: tries, words: bodyWords };
+        P.sound("ok"); P.confetti();
+        P.say(L2("Your email is sent! It has a subject, a greeting, a clear message and a polite ending.", "तुम्हारा ईमेल चला गया! इसमें Subject, अभिवादन, साफ़ संदेश और अच्छा अंत है।"));
+        P.$("#send", mv).disabled = true;
+        ctx.unlock(false);
+        const tip = await P.api.coach_tip("email", `Subject: ${subj}\n\n${text}`, S.lang); // optional, safety-checked
+        if (tip && tip.text && mv.isConnected) P.$("#tip", mv).innerHTML = `<div class="fb">💡 ${esc(P.tx(tip.text))}</div>`;
+      };
+    }
+    if (ctx.announce) P.say(step.say);
+  }
+
+  /* B3: mock interview. Three fixed questions, feedback after each, then one overall tip. */
+  const QUESTIONS = [
+    { q: "about", text: "Tell me about yourself.", hi: "अपने बारे में बताओ।" },
+    { q: "why", text: "Why do you want this job?", hi: "तुम्हें यह नौकरी क्यों चाहिए?" },
+    { q: "strength", text: "What are your strengths?", hi: "तुम्हारी खूबियाँ क्या हैं?" },
+  ];
+  function interview(body, step, ctx) {
+    const canHear = S.caps && S.caps.stt.available;
+    const results = [];
+    let qi = 0;
+    const ask = () => {
+      const Q = QUESTIONS[qi];
+      body.innerHTML = `<div class="dots" style="margin-bottom:10px">${QUESTIONS.map((_, k) => `<i class="${k < qi ? "done" : k === qi ? "on" : ""}"></i>`).join("")}</div>
+        <div class="row" style="align-items:center;gap:18px"><div style="font-size:64px">🧑‍💼</div><div class="say-big" style="margin:0">“${esc(Q.text)}”<br><small class="lead">${esc(Q.hi)}</small></div></div>
+        <div class="row" style="margin:16px 0"><button class="btn big" id="rec" style="background:#DC2626">🎤 ${esc(P.tx(L2("Tap and answer", "दबाओ और जवाब दो")))}</button></div>
+        ${canHear ? "" : `<div class="banner">⌨️ ${esc(P.tx(L2("Speech engine not installed: type your answer.", "सुनने वाला इंजन नहीं है: अपना जवाब लिखो।")))}</div><textarea class="inp" id="typed" style="min-height:110px"></textarea><button class="btn" id="useTyped" style="margin-top:10px">✔ ${esc(P.tx(L2("Done", "हो गया")))}</button>`}
+        <div id="out"></div>`;
+      const done = (text, secs) => {
+        const fb = speechFeedback(text, secs, Q.q);
+        results.push(fb);
+        P.$("#out", body).innerHTML = feedbackHtml(fb) + `<div class="row" style="margin-top:14px"><button class="btn ghost" id="again">🔁 ${esc(P.tx(L2("Try again", "फिर से")))}</button>
+          <button class="btn big" id="nq" data-yes>${qi + 1 < QUESTIONS.length ? esc(P.tx(L2("Next question", "अगला सवाल"))) + " →" : "🏁 " + esc(P.tx(L2("Finish", "पूरा करो")))}</button></div>`;
+        P.say(feedbackSay(fb));
+        P.$("#again", body).onclick = () => { results.pop(); ask(); };
+        P.$("#nq", body).onclick = () => { qi++; qi < QUESTIONS.length ? ask() : summary(); };
+      };
+      P.$("#rec", body).onclick = async () => {
+        if (!canHear) { P.$("#typed", body).focus(); return; }
+        const prev = S.lang; S.lang = "en"; const r = await P.listen({ raw: true, seconds: 45 }); S.lang = prev;
+        if (r && r.text) { P.$("#you").textContent = `${P.L("you")}: “${r.text}”`; done(r.text, r.seconds || 0); }
+      };
+      if (!canHear) P.$("#useTyped", body).onclick = () => { const v = P.$("#typed", body).value.trim(); if (v) done(v, 0); };
+      P.say(L2(`Question ${qi + 1}. ${Q.text}`, `सवाल ${qi + 1}। ${Q.text} मतलब, ${Q.hi}`));
+    };
+    const summary = () => {
+      const avg = (k) => Math.round((results.reduce((a, r) => a + r[k], 0) / results.length) * 10) / 10;
+      const fl = avg("fluency"), gr = avg("grammar");
+      const tip = fl < gr ? L2("Overall tip: give longer answers. Use 3 sentences: who you are, what you can do, and why you want the job.", "कुल सलाह: लंबे जवाब दो। 3 वाक्य बोलो: तुम कौन हो, क्या कर सकते हो, और यह नौकरी क्यों चाहिए।")
+        : gr < 4 ? L2("Overall tip: speak in short, simple sentences. Practise the better phrases shown after each answer.", "कुल सलाह: छोटे, आसान वाक्य बोलो। हर जवाब के बाद दिखाए गए बेहतर वाक्यों का अभ्यास करो।")
+        : L2("Overall tip: great job! Smile, look at the interviewer, and speak with confidence.", "कुल सलाह: बहुत बढ़िया! मुस्कुराओ, इंटरव्यू लेने वाले की ओर देखो, और आत्मविश्वास से बोलो।");
+      ctx.run.detail = { fluency: results.map((r) => r.fluency), grammar: results.map((r) => r.grammar) };
+      ctx.run.mistakes += Math.max(0, Math.round(8 - fl - gr));
+      body.innerHTML = `<div class="grid g2"><div class="card center"><b>${esc(P.tx(L2("Fluency", "प्रवाह")))}</b><h2>${fl} / 5</h2></div><div class="card center"><b>${esc(P.tx(L2("Grammar", "व्याकरण")))}</b><h2>${gr} / 5</h2></div></div>
+        <div class="fb ok" style="margin-top:14px">🏆 ${esc(P.tx(tip))}</div>`;
+      P.confetti(); P.sound("star"); P.say(tip); ctx.unlock(true);
+    };
+    body.innerHTML = `<div class="center"><div style="font-size:80px">🧑‍💼</div><button class="btn big pulse" id="startI" data-yes>▶ ${esc(P.tx(L2("Start the interview", "इंटरव्यू शुरू करो")))}</button></div>`;
+    P.$("#startI", body).onclick = ask;
+    if (ctx.announce) P.say(step.say);
+  }
+
+  /* Speaking (English): read aloud or introduce yourself. Uses offline speech recognition when installed. */
+  function speak(body, step, ctx) {
+    const canHear = S.caps && S.caps.stt.available;
+    body.innerHTML = `${step.mode === "read" ? `<div class="words" id="w">${step.text.split(" ").map((w) => `<span>${esc(w)}</span>`).join(" ")}</div>` : `<div class="fb">🎙️ “Tell me about yourself.”</div>`}
+      <div class="row" style="margin:16px 0"><button class="btn big" id="rec" style="background:#DC2626">🎤 ${esc(P.tx(L2("Tap and speak", "दबाओ और बोलो")))}</button></div>
+      ${canHear ? "" : `<div class="banner">⌨️ ${esc(P.tx(L2("Speech engine not installed on this computer: type what you said instead.", "इस कंप्यूटर में सुनने वाला इंजन नहीं है: जो बोला वह टाइप करो।")))}</div><input class="inp" id="typed" autocomplete="off"><button class="btn" id="useTyped" style="margin-top:10px">✔ ${esc(P.tx(L2("Check", "जाँचो")))}</button>`}
+      <div id="out"></div>`;
+    let seconds = 0;
+    const evaluate = (text) => {
+      if (step.mode === "read") {
+        const ref = norm(step.text), hyp = norm(text), bad = alignBad(ref, hyp);
+        P.$("#w", body).innerHTML = step.text.split(" ").map((w, i) => `<span class="${bad.has(i) ? "r" : "g"}">${esc(w)}</span>`).join(" ");
+        const missed = [...bad].map((i) => ref[i]);
+        if (!missed.length) { P.sound("ok"); P.confetti(); P.say(L2("Perfect! You read every word.", "बहुत बढ़िया! तुमने हर शब्द पढ़ा।")); ctx.unlock(true); }
+        else { ctx.run.mistakes++; P.say(L2(`Good try! Read these words again: ${missed.join(", ")}.`, `अच्छी कोशिश! ये शब्द फिर से पढ़ो: ${missed.join(", ")}।`)); if (ctx.run.mistakes >= 3) ctx.unlock(false); }
+      } else {
+        const fb = speechFeedback(text, seconds, "about");
+        P.$("#out", body).innerHTML = feedbackHtml(fb);
+        P.say(feedbackSay(fb));
+        ctx.run.detail = { fluency: fb.fluency, grammar: fb.grammar, wpm: fb.wpm || null, words: fb.words };
+        ctx.run.mistakes += Math.max(0, 8 - fb.fluency - fb.grammar);
+        ctx.unlock(true);
+      }
+    };
+    P.$("#rec", body).onclick = async () => {
+      if (!canHear) { P.$("#typed", body).focus(); return; }
+      const prev = S.lang; // English practice: recognise English
+      S.lang = "en"; const r = await P.listen({ raw: true, seconds: step.mode === "read" ? 12 : 30 }); S.lang = prev;
+      if (r && r.text) { seconds = r.seconds || 0; P.$("#you").textContent = `${P.L("you")}: “${r.text}”`; evaluate(r.text); }
+    };
+    if (!canHear) P.$("#useTyped", body).onclick = () => { const v = P.$("#typed", body).value.trim(); if (v) evaluate(v); };
+    if (ctx.announce) P.say(step.say);
+  }
+
+
+  /* ---------------------------------------------------------------- spoken English feedback (B2, B3)
+     Rules only, so feedback is instant on a 4 GB laptop (BRD: under 10 seconds). */
+  const PHRASES = {
+    about: "I am a hardworking student, and I enjoy learning new computer skills.",
+    why: "I want this job because I like working carefully on the computer, and I want to learn.",
+    strength: "My strength is that I am punctual, and I learn new things quickly.",
+  };
+  const NEEDS = {
+    about: [[/\b(name|i am|i'm)\b/i, L2("Say your name.", "अपना नाम बताओ।")], [/\b(class|school|study|studied|passed|college)\b/i, L2("Say which class or school you are in.", "बताओ तुम कौन सी कक्षा या स्कूल में हो।")]],
+    why: [[/\b(because|so that|as i|since)\b/i, L2("Give a reason with the word because.", "because शब्द के साथ कारण बताओ।")]],
+    strength: [[/\b(strength|strong|good at|i can|i am good|quick|punctual|hardworking|honest)\b/i, L2("Name one strength, like: I am punctual.", "एक खूबी बताओ, जैसे: I am punctual.")]],
+  };
+  const FILLERS = /\b(um+|uh+|hmm+|matlab|actually|basically|you know|like like)\b/gi;
+  function speechFeedback(text, seconds, q) {
+    const words = text.split(/\s+/).filter(Boolean), n = words.length;
+    const fillers = (text.match(FILLERS) || []).length;
+    const wpm = seconds > 2 ? Math.round(n / (seconds / 60)) : 0;
+    let fluency = n < 8 ? 1 : n < 15 ? 2 : n < 25 ? 3 : n < 40 ? 4 : 5;
+    if (fillers >= 3) fluency--;
+    if (wpm && (wpm < 60 || wpm > 180)) fluency--;
+    const fixes = grammarTips(text);
+    let grammar = 5 - Math.min(4, fixes.length);
+    if (n < 6) grammar = Math.min(grammar, 3);
+    const missing = (NEEDS[q] || []).filter(([re]) => !re.test(text)).map(([, m]) => m);
+    const pace = !wpm ? null : wpm < 60 ? L2("You spoke very slowly. Try a little faster.", "तुम बहुत धीरे बोले। थोड़ा तेज़ बोलो।") : wpm > 180 ? L2("You spoke very fast. Slow down a little.", "तुम बहुत तेज़ बोले। थोड़ा धीरे बोलो।") : L2("Your speed was good.", "तुम्हारी गति अच्छी थी।");
+    return { words: n, wpm, fluency: Math.max(1, Math.min(5, fluency)), grammar: Math.max(1, grammar), fixes, missing, pace, phrase: PHRASES[q] || PHRASES.about, fillers };
+  }
+  const stars5 = (k) => `${"★".repeat(k)}<span class="off">${"★".repeat(5 - k)}</span>`;
+  function feedbackHtml(fb) {
+    return `<div class="grid g2" style="margin-top:12px"><div class="card center"><b>${esc(P.tx(L2("Fluency", "प्रवाह")))}</b><div class="stars" style="font-size:34px">${stars5(fb.fluency)}</div></div>
+      <div class="card center"><b>${esc(P.tx(L2("Grammar", "व्याकरण")))}</b><div class="stars" style="font-size:34px">${stars5(fb.grammar)}</div></div></div>
+      ${fb.fixes.map((f) => `<div class="fb warn">✏️ <s>${esc(f[0])}</s> → <b>${esc(f[1])}</b></div>`).join("")}
+      ${fb.missing.map((m) => `<div class="fb warn">➕ ${esc(P.tx(m))}</div>`).join("")}
+      ${fb.pace ? `<div class="fb">⏱️ ${esc(P.tx(fb.pace))}${fb.wpm ? ` (${fb.wpm} ${esc(P.tx(L2("words per minute", "शब्द प्रति मिनट")))})` : ""}</div>` : ""}
+      <div class="fb ok">💬 ${esc(P.tx(L2("A better way to say it:", "इसे बेहतर ऐसे बोलो:")))} <b>“${esc(fb.phrase)}”</b></div>`;
+  }
+  function feedbackSay(fb) {
+    const first = fb.fixes[0], miss = fb.missing[0];
+    const en = [fb.fluency + fb.grammar >= 8 ? "Very good answer!" : "Good try!",
+      first ? `Instead of ${first[0]}, say ${first[1]}.` : miss ? miss.en : fb.words < 15 ? "Next time, say a little more." : "Your English was clear.",
+      `Try this: ${fb.phrase}`].join(" ");
+    const hi = [fb.fluency + fb.grammar >= 8 ? "बहुत अच्छा जवाब!" : "अच्छी कोशिश!",
+      first ? `${first[0]} की जगह ${first[1]} बोलो।` : miss ? miss.hi : fb.words < 15 ? "अगली बार थोड़ा और बोलो।" : "तुम्हारी अंग्रेज़ी साफ़ थी।",
+      `ऐसे बोलकर देखो: ${fb.phrase}`].join(" ");
+    return L2(en, hi);
+  }
+
+  /* ---------------------------------------------------------------- finish */
+  async function finish(lesson, run) {
+    const stars = run.mistakes <= 1 ? 3 : run.mistakes <= 4 ? 2 : 1;
+    const lvDone = (prog) => lesson.level.lessons.every((l) => prog[l.id] && prog[l.id].status === "done");
+    let newBadge = false, fresh = false;
+    if (!run.saved) {
+      run.saved = true; const before = lvDone(S.progress || {}); const had = S.progress && S.progress[lesson.id] && S.progress[lesson.id].status === "done" ? S.progress[lesson.id].stars : 0;
+      await P.api.record(S.student.id, lesson.id, true, stars, Object.assign({ mistakes: run.mistakes }, run.detail)); S.progress = await P.api.progress(S.student.id);
+      newBadge = !before && lvDone(S.progress); fresh = Math.max(0, stars - had);
+    }
+    const all = P.allLessons(), idx = all.findIndex((l) => l.id === lesson.id), next = all[idx + 1];
+    P.$("#app").innerHTML = `<div class="done-wrap"><div class="stars big-stars" id="bigStars">${[0, 1, 2].map((k) => `<span class="${k < stars ? "on" : "off"}" style="--i:${k}">★</span>`).join("")}</div>
+      <h1>🎉 ${esc(P.tx(L2("Lesson complete!", "पाठ पूरा हुआ!")))}</h1><p class="lead">${esc(P.tx(lesson.title))}</p>
+      <div class="card" style="max-width:640px;margin:0 auto"><h2>${esc(P.tx(L2("Was it easy?", "क्या यह आसान था?")))}</h2>
+      <div class="faces" id="faces">${[["😟", 1], ["😐", 2], ["😀", 3]].map(([f, v]) => `<button data-f="${v}">${f}</button>`).join("")}</div></div>
+      <div class="row" style="justify-content:center;margin-top:24px"><button class="btn ghost" id="again">🔁 ${esc(P.tx(L2("Do it again", "फिर से करो")))}</button>
+      ${next ? `<button class="btn big pulse" id="nextL" data-next>${next.icon} ${esc(P.tx(next.title))} →</button>` : ""}</div></div>`;
+    P.confetti(); P.sound("star");
+    P.$("#faces").querySelectorAll("button").forEach((b) => b.onclick = () => { P.api.rate(S.student.id, lesson.id, +b.dataset.f); P.$("#faces").innerHTML = `<p class="lead">🙏 ${esc(P.tx(L2("Thank you!", "धन्यवाद!")))}</p>`; });
+    P.$("#again").onclick = () => { S.run = null; P.go("lesson", { id: lesson.id }); };
+    if (next) P.$("#nextL").onclick = () => { S.run = null; P.go("lesson", { id: next.id }); };
+    P.mood("happy", 2500);
+    setTimeout(() => { if (fresh) P.starBurst(P.$("#bigStars"), fresh); setTimeout(() => P.refreshStats(), 1300); }, 700);
+    P.say(L2(`Lesson complete! You got ${stars} stars. Was it easy? Tap a face.`, `पाठ पूरा हुआ! तुम्हें ${stars} स्टार मिले। क्या यह आसान था? किसी चेहरे पर दबाओ।`))
+      .then(() => { if (newBadge && S.screen === "lesson") P.badge(lesson.level); });
+    P.setChips([{ icon: "➡️", label: L2("Next lesson", "अगला पाठ"), cmd: "next" }]);
+  }
+
+  /* ---------------------------------------------------------------- helpers */
+  function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  function norm(s) { return s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, " ").split(/\s+/).filter(Boolean); }
+  function alignBad(ref, hyp) {
+    const m = ref.length, n = hyp.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1));
+    const bad = new Set(); let i = m, j = n;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1)) { if (ref[i - 1] !== hyp[j - 1]) bad.add(i - 1); i--; j--; }
+      else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { bad.add(i - 1); i--; } else j--;
+    }
+    return bad;
+  }
+  const RULES = [
+    [/\bmyself ([a-z]+)/i, (m) => [m[0], `My name is ${m[1]}`]],
+    [/\bi am study(ing)? in\b/i, (m) => [m[0], "I study in"]],
+    [/\bwant become\b/i, (m) => [m[0], "want to become"]],
+    [/\blike to playing\b/i, (m) => [m[0], "like to play"]],
+    [/\bgood in\b/i, (m) => [m[0], "good at"]],
+    [/\bi am belong(s)? to\b/i, (m) => [m[0], "I am from"]],
+    [/\bmy hobby is ([a-z]+) /i, (m) => (/ing$/.test(m[1]) ? null : [m[0].trim(), `my hobby is ${m[1]}ing`])],
+    [/\bi am having\b/i, (m) => [m[0], "I have"]],
+    [/\bi am knowing\b/i, (m) => [m[0], "I know"]],
+    [/\bdid (went|came|saw|did|ate|wrote)\b/i, (m) => [m[0], { went: "went", came: "came", saw: "saw", did: "did", ate: "ate", wrote: "wrote" }[m[1].toLowerCase()]]],
+    [/\b(he|she|it) don't\b/i, (m) => [m[0], `${m[1]} doesn't`]],
+    [/\bmore better\b/i, (m) => [m[0], "better"]],
+    [/\bsince (\d+|two|three|four|five) (years|months)\b/i, (m) => [m[0], `for ${m[1]} ${m[2]}`]],
+    [/\bdiscuss about\b/i, (m) => [m[0], "discuss"]],
+    [/\bmy good name\b/i, (m) => [m[0], "my name"]],
+    [/\bmy native (place )?is\b/i, (m) => [m[0], "my hometown is"]],
+    [/\bi am (\d+|fifteen|sixteen|seventeen|eighteen) years\b(?! old)/i, (m) => [m[0], `${m[0]} old`]],
+    [/\bi want to do job\b/i, (m) => [m[0], "I want to work"]],
+  ];
+  function grammarTips(t) { const out = []; for (const [re, f] of RULES) { const m = t.match(re); if (m) { const r = f(m); if (r && out.length < 4) out.push(r); } } return out; }
+  P._test = { lev, alignBad, norm, grammarTips, speechFeedback };
+})();

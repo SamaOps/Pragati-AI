@@ -1,0 +1,15 @@
+# Pragya AI pilot (Windows 10/11, Python 3.10-3.12)
+pywebview>=5.1        # the window (uses Edge WebView2, built into Windows 10/11)
+vosk>=0.3.45          # offline literal speech recognition (B1 read-aloud, wake word, fallback)
+faster-whisper>=1.0.0 # offline Whisper STT (int8 CPU) for Hinglish/Indian-accented voice commands & B2/B3
+sounddevice>=0.4.6    # microphone
+numpy>=1.24
+onnxruntime>=1.17   # Silero speech detector (models/stt/silero_vad.onnx) and the Kokoro voice
+uiautomation>=2.0.18  # finds Start/search buttons so Pragya can point at them (Windows)
+# optional: Pragya didi's live voice (Kokoro-82M, Apache-2.0). Needs models/tts/kokoro/kokoro-v1.0.int8.onnx + voices-v1.0.bin.
+# Without it Pragya uses her recorded sentences, then Piper, then the Windows voice.
+# kokoro-onnx>=0.4
+# optional: in-process GGUF LLM if not using bin/llama/llama-server
+# llama-cpp-python>=0.2.90
+# build only
+pyinstaller>=6.3

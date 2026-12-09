@@ -1,0 +1,35 @@
+/* Pragati didi's face (ui/js/mascot.js). The holder element carries the state class and data-mood. */
+.pm{width:100%;height:100%;display:block;overflow:visible}
+.pm-head{transform-origin:60px 70px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pm-eyes{transform:translate(calc(var(--px,0)*3.2px),calc(var(--py,0)*2.4px));transition:transform .12s}
+.pm-open{transform-origin:60px 65px;transition:transform .08s}
+.blink .pm-open{transform:scaleY(.1)}
+.pm-joy,.pm-sad,.pm-talk,.pm-oh{opacity:0}
+.pm-brows path{transition:transform .25s;transform-box:fill-box;transform-origin:center}
+/* doing */
+.speaking .pm-smile{opacity:0}
+.speaking .pm-talk{opacity:1;transform-origin:60px 83px;animation:pm-talk .26s infinite alternate ease-in-out}
+.speaking .pm-head{animation:pm-nod 1.6s infinite ease-in-out}
+.listening .pm-smile{opacity:0}
+.listening .pm-oh{opacity:1}
+.listening .pm-brows path{transform:translateY(-2.5px)}
+.listening .pm-head{transform:rotate(-6deg)}
+.thinking .pm-eyes{transform:translate(3px,-3px)}
+.thinking .pm-br{transform:translateY(-3px) rotate(-8deg)}
+.thinking .pm-head{animation:pm-sway 2s infinite ease-in-out}
+/* feelings (win over what she is doing) */
+[data-mood=happy] .pm-open{opacity:0}
+[data-mood=happy] .pm-joy{opacity:1}
+[data-mood=happy] .pm-head{animation:pm-hop .5s 2 ease-out}
+[data-mood=oops] .pm-smile,[data-mood=oops] .pm-talk{opacity:0!important;animation:none}
+[data-mood=oops] .pm-sad{opacity:1}
+[data-mood=oops] .pm-bl{transform:rotate(12deg)}
+[data-mood=oops] .pm-br{transform:rotate(-12deg)}
+[data-mood=oops] .pm-head{animation:pm-shake .45s}
+[data-mood=think] .pm-br{transform:translateY(-3px)}
+@keyframes pm-talk{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
+@keyframes pm-nod{0%,100%{transform:rotate(0)}30%{transform:rotate(3deg) translateY(-1px)}70%{transform:rotate(-2deg)}}
+@keyframes pm-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes pm-hop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-7px) scale(1.04,.97)}}
+@keyframes pm-shake{20%,60%{transform:rotate(-7deg)}40%,80%{transform:rotate(7deg)}}
+@media (prefers-reduced-motion:reduce){.pm *{animation:none!important;transition:none!important}}

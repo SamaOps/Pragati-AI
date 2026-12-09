@@ -1,0 +1,61 @@
+# Build Pragati for the pilot laptops. Run from the pragya-app folder in PowerShell:
+#   powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1             -> dist\Pragati\ (folder, models included)
+#   powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer  -> also dist\PragatiSetup.exe + dist\usb\
+#   add -Sign to sign Pragati.exe and the installer (needs PRAGATI_SIGN_PFX and PRAGATI_SIGN_PASSWORD;
+#   without a code-signing certificate Windows shows "Unknown publisher" the first time).
+param([switch]$Installer, [switch]$Sign)
+$ErrorActionPreference = "Stop"
+Set-Location (Split-Path $PSScriptRoot -Parent)
+
+if (-not (Test-Path .venv)) { py -3.11 -m venv .venv }
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+
+.\.venv\Scripts\python -m unittest discover -s tests
+if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
+
+$version = (.\.venv\Scripts\python -c "import pragya; print(pragya.__version__)").Trim()
+$env:PRAGATI_VERSION = $version
+
+.\.venv\Scripts\pyinstaller --noconfirm --clean --windowed --name Pragati `
+  --add-data "ui;ui" `
+  --collect-all vosk `
+  --collect-all uiautomation `
+  --collect-all onnxruntime `
+  --hidden-import tkinter `
+  --hidden-import webview.platforms.edgechromium `
+  pragya\__main__.py
+
+function Sign-File($path) {
+  if (-not $env:PRAGATI_SIGN_PFX) { throw "-Sign needs PRAGATI_SIGN_PFX (path to the .pfx) and PRAGATI_SIGN_PASSWORD" }
+  signtool sign /f $env:PRAGATI_SIGN_PFX /p $env:PRAGATI_SIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $path
+  if ($LASTEXITCODE -ne 0) { throw "Signing failed: $path" }
+}
+if ($Sign) { Sign-File "dist\Pragati\Pragati.exe" }
+
+# Big files stay outside the exe so they can be updated without a rebuild.
+foreach ($d in "models", "bin") {
+  if (Test-Path $d) { Copy-Item $d "dist\Pragati\$d" -Recurse -Force }
+  else { Write-Warning "$d\ not found: Pragati will run without it (see README, 'Models')" }
+}
+if (Test-Path pragya.config.json) { Copy-Item pragya.config.json dist\Pragati\ }
+Write-Host "Done: dist\Pragati\Pragati.exe (version $version)"
+
+if ($Installer) {
+  $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if (-not $iscc) { throw "Inno Setup 6 not found. Install it from jrsoftware.org, then run again." }
+  & $iscc tools\installer\pragati.iss
+  if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+  if ($Sign) { Sign-File "dist\PragatiSetup.exe" }
+
+  # A ready-to-copy USB folder: setup + models + settings (+ offline WebView2 if you put it in bin\).
+  $usb = "dist\usb"
+  if (Test-Path $usb) { Remove-Item $usb -Recurse -Force }
+  New-Item -ItemType Directory $usb | Out-Null
+  Copy-Item dist\PragatiSetup.exe $usb
+  if (Test-Path models) { Copy-Item models "$usb\models" -Recurse }
+  if (Test-Path pragya.config.json) { Copy-Item pragya.config.json $usb }
+  if (Test-Path bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe) { Copy-Item bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe $usb }
+  Write-Host "Done: $usb  -> copy this folder to a USB stick and run PragatiSetup.exe on each laptop."
+}
+Write-Host "Before the pilot, on one real laptop: Pragati.exe --pilot-check  (or: python -m pragya --pilot-check)"

@@ -1,0 +1,16 @@
+/* Voice lab page (ui/voice-lab.html): a tool for the team, not for students. */
+body.lab main{padding-bottom:40px}
+.lab .card{margin:16px 0}
+.lab-head{display:flex;align-items:center;gap:20px}
+.lab-face{width:110px;height:110px;flex:none}
+.lab .muted{color:var(--muted);font-size:16px;font-weight:600}
+.vrow{display:grid;grid-template-columns:minmax(180px,240px) 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:2px solid var(--line)}
+.vrow:last-child{border-bottom:0}
+.vrow .nm{font-weight:800;font-size:18px}.vrow .nm small{display:block;color:var(--muted);font-weight:600;font-size:14px}
+.plays{display:flex;flex-wrap:wrap;gap:8px}
+.plays button,.like{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:16px;font-weight:700;min-height:44px}
+.plays button:hover{border-color:var(--brand)}
+.plays button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.like[aria-pressed=true]{background:#FFE4E6;border-color:#FB7185}
+.sliders label{display:flex;align-items:center;gap:8px;font-weight:700}
+.sliders input{width:180px}

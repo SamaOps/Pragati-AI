@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pragati</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'">
+<link rel="stylesheet" href="css/mascot.css?v=6">
+<link rel="stylesheet" href="css/orb.css?v=16">
+</head>
+<body>
+<div class="orb-app" id="app">
+  <div class="bar">
+    <button class="orb" id="orb" aria-label="Talk to Pragati">
+      <span class="ring"></span>
+      <span class="halo"></span>
+      <span class="face-holder" data-pragya-face></span>
+      <span class="wave"><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    <div class="text pywebview-drag-region">
+      <div class="status-row">
+        <span class="dot"></span>
+        <div class="status" id="status"></div>
+      </div>
+      <div class="cap" id="cap"></div>
+      <div class="you" id="you"></div>
+    </div>
+    <div class="side">
+      <button class="mini" id="more" aria-label="Expand or collapse" title="Expand">▴</button>
+      <button class="mini" id="lang" title="हिंदी / English">अ/A</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel">
+    <!-- interactive conversation stream -->
+    <div class="feed" id="feed" aria-live="polite"></div>
+
+    <!-- interactive student welcome intro -->
+    <section id="intro" class="card intro-card hidden">
+      <div class="intro-head">
+        <span class="intro-badge">👋</span>
+        <div>
+          <div class="g-title" id="inTitle"></div>
+          <div class="intro-sub" id="inSub"></div>
+        </div>
+      </div>
+      <div class="intro-grid">
+        <button class="intro-tile" data-btn="terms"><span>💡</span><b data-t="inTerms"></b></button>
+        <button class="intro-tile" id="inKeysBtn"><span>⌨️</span><b data-t="inKeys"></b></button>
+        <button class="intro-tile" data-btn="task"><span>🎯</span><b data-t="inTask"></b></button>
+        <button class="intro-tile primary" data-btn="lessons"><span>📚</span><b data-t="inLessons"></b></button>
+      </div>
+      <div class="row">
+        <button class="b ghost" id="inHearBtn">🔊 <span data-t="hearIntro"></span></button>
+        <button class="b" id="inMenuBtn">✨ <span data-t="allTools"></span></button>
+      </div>
+    </section>
+
+    <!-- step-by-step desktop guide -->
+    <section id="guide" class="card hidden">
+      <div class="g-head"><span class="g-title" id="gTitle"></span><span class="g-step" id="gStep"></span></div>
+      <div class="g-dots" id="gDots"></div>
+      <p class="g-text" id="gText"></p>
+      <div class="row">
+        <button class="b" data-btn="repeat">🔁 <span data-t="repeat"></span></button>
+        <button class="b do" data-btn="do" id="doBtn">🪄 <span data-t="doit"></span></button>
+        <button class="b ok" data-btn="next" id="nextBtn">✅ <span data-t="done"></span></button>
+        <button class="b ghost" data-btn="stop">✖</button>
+      </div>
+    </section>
+
+    <!-- yes / no interactive offer -->
+    <section id="offer" class="card hidden">
+      <div class="row big">
+        <button class="b ok" data-btn="yes" id="yesBtn"></button>
+        <button class="b ghost" data-btn="no" id="noBtn"></button>
+      </div>
+    </section>
+
+    <!-- live desktop task -->
+    <section id="task" class="card hidden">
+      <div class="g-head"><span class="g-title" id="tTitle"></span><span class="g-step" id="tStep"></span></div>
+      <p class="g-text" id="tText"></p>
+      <p class="g-watch" id="tWatch">👀 <span data-t="watching"></span></p>
+      <div class="row">
+        <button class="b ok" data-btn="check_task">✅ <span data-t="check"></span></button>
+        <button class="b" id="tGuide" data-btn="task_guide">👆 <span data-t="showMe"></span></button>
+        <button class="b ghost" data-btn="stop_task">✖</button>
+      </div>
+    </section>
+
+    <!-- tech terms walkthrough -->
+    <section id="terms" class="card hidden">
+      <div class="g-head"><span class="g-title" id="tmTitle"></span><span class="g-step" id="tmStep"></span></div>
+      <div class="visual-box" id="tmVisual"></div>
+      <p class="g-text" id="tmText"></p>
+      <div class="row">
+        <button class="b ghost" data-btn="repeat_term">🔊</button>
+        <button class="b" data-btn="next_term">➡️ <span data-t="next"></span></button>
+        <button class="b ghost" data-btn="stop_task">✖</button>
+      </div>
+    </section>
+
+    <!-- interactive keyboard & shortcuts practice -->
+    <section id="keys" class="card hidden">
+      <div class="g-head"><span class="g-title" id="kTitle"></span><span class="g-step" id="kStep"></span></div>
+      <div class="kbd-stage" id="kVisual"></div>
+      <p class="k-use" id="kUse"></p>
+      <p class="g-text" id="kText"></p>
+      <div class="kbd-hint" id="kHint"></div>
+      <div class="row">
+        <button class="b" id="kNextBtn">➡️ <span data-t="nextKey"></span></button>
+        <button class="b ghost" id="kCloseBtn">✖</button>
+      </div>
+    </section>
+
+    <!-- dynamic quick actions + AI prompt -->
+    <section id="menu">
+      <div class="chips">
+        <button class="chip primary" data-btn="lessons">📚 <span data-t="lessons"></span></button>
+        <button class="chip" data-btn="task">🎯 <span data-t="task"></span></button>
+        <button class="chip" data-btn="terms">💡 <span data-t="terms"></span></button>
+        <button class="chip" id="keysChip">⌨️ <span data-t="keys"></span></button>
+        <button class="chip" data-btn="tour">🗺️ <span data-t="tour"></span></button>
+        <button class="chip" data-btn="help">💬 <span data-t="help"></span></button>
+      </div>
+    </section>
+
+    <!-- always-visible voice + text input -->
+    <form class="ask" id="ask">
+      <button type="button" class="mic-btn" id="micBtn" title="Speak">🎙️</button>
+      <input id="askIn" autocomplete="off">
+      <button class="send-btn" type="submit" title="Send">➤</button>
+    </form>
+  </div>
+</div>
+<script src="js/mascot.js?v=6"></script>
+<script src="js/voice.js?v=6"></script>
+<script src="js/orb.js?v=16"></script>
+</body>
+</html>

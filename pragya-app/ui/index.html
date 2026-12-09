@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pragati AI</title>
+<meta name="claude:search" content="Pragati AI is a voice-first learning companion that teaches school children how to use a laptop, in Hindi and English. Children follow a talking guide through a learning map: laptop parts, mouse and keyboard games, the Windows screen, files and folders, everyday tools, the internet, safe app installs and daily work skills. A friendly round mascot at the bottom listens and speaks, like a Siri-style tutor.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'">
+<link rel="stylesheet" href="css/mascot.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">प्र</div><span>Pragati</span></div>
+  <div class="spacer"></div>
+  <div class="stats hidden" id="stats" aria-live="polite">
+    <span class="stat" title="Stars"><span class="si">⭐</span><b id="starN">0</b></span>
+    <span class="stat fire" title="Days in a row"><span class="si">🔥</span><b id="streakN">0</b></span>
+  </div>
+  <div class="me hidden" id="me"></div>
+  <div class="langs" role="group" aria-label="Language">
+    <button id="lang-hi" aria-pressed="true">हिंदी</button>
+    <button id="lang-en" aria-pressed="false">English</button>
+  </div>
+  <button class="back hidden" id="exitToOrb" title="Back to Pragati Assistant">🤖</button>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<section class="dock" aria-label="Pragati">
+  <div class="chips" id="chips"></div>
+  <div class="ask" id="ask">
+    <input class="inp" id="askInput" autocomplete="off">
+    <button class="btn" id="askSend" data-t="send"></button>
+  </div>
+  <div class="dock-in">
+    <button class="mascot" id="mascot" aria-label="Talk to Pragati">
+      <span class="halo"></span>
+      <span class="face-holder" data-pragya-face></span>
+      <span class="talk-hint" data-t="tapToTalk"></span>
+    </button>
+    <div class="speech">
+      <div class="cap" id="cap" role="status"></div>
+      <div class="you" id="you"></div>
+    </div>
+    <div class="tools">
+      <button class="tool" data-cmd="repeat"><span class="i">🔁</span><span data-t="again"></span></button>
+      <button class="tool" data-cmd="slower" id="slowBtn" aria-pressed="false"><span class="i">🐢</span><span data-t="slow"></span></button>
+      <button class="tool" data-cmd="whatcanisay"><span class="i">💬</span><span data-t="whatSay"></span></button>
+      <button class="tool" data-cmd="home"><span class="i">🏠</span><span data-t="home"></span></button>
+    </div>
+  </div>
+</section>
+
+<div id="overlay"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/mascot.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/qa.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pics.js"></script>
+<script src="js/games.js"></script>
+<script src="js/sims.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/screens.js"></script>
+</body>
+</html>

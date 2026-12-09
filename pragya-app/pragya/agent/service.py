@@ -1,0 +1,210 @@
+"""
+Glue for the desktop agent: the floating orb window, the global hotkey, the wake word,
+and the link to the lessons window. Methods of OrbApi are callable from ui/orb.html.
+"""
+from __future__ import annotations
+
+import json
+import threading
+
+from .. import paths
+from . import winos
+from .brain import Agent
+from .overlay import Pointer
+
+COLLAPSED = (440, 118)
+EXPANDED = (440, 540)
+
+
+class OrbApi:
+    def __init__(self, main_api, open_lessons, log=print):
+        self._main = main_api  # the lessons Api: shares speech, voice, AI helper, database
+        self._open_lessons = open_lessons
+        self._log = log
+        self._win = None
+        self._size = COLLAPSED
+        self._os = winos.make_os(log)
+        self._pointer = Pointer(log)
+        self._agent = Agent(paths.CONTENT_DIR, self._os, self._pointer, self._push_say, self._push_ui,
+                            ask=self._ask, safety=main_api._safety, store=main_api._store,
+                            student=main_api._current_student, open_lessons=self._lessons,
+                            route_ai=main_api._helper.route_command,
+                            explain_term=main_api._helper.explain_term,
+                            explain=main_api._helper.explain, log=log)
+        main_api._agent = self._agent
+        main_api._stop_other = lambda: self._js("window.PragyaVoice && PragyaVoice.stop()")
+        self._stop_other = None
+        self._busy = False
+        self._events: list[tuple[str, object]] = []
+        self._ev_lock = threading.Lock()
+
+    # ------------------------------------------------------------ python -> orb
+    def _attach(self, window):
+        self._win = window
+
+    def _js(self, code):
+        if self._win:
+            try:
+                self._win.evaluate_js(code)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _push_say(self, msg, lang):
+        with self._ev_lock:
+            self._events.append(("say", {"msg": msg, "lang": lang}))
+        self._js(f"Orb.say({json.dumps(msg, ensure_ascii=False)}, {json.dumps(lang)})")
+
+    def _push_ui(self, state):
+        with self._ev_lock:
+            self._events.append(("ui", state))
+        self._js(f"Orb.ui({json.dumps(state, ensure_ascii=False)})")
+
+    def poll(self) -> list:
+        """Drain pending say/ui events for HTTP-bridge clients."""
+        with self._ev_lock:
+            out = list(self._events)
+            self._events.clear()
+            return out
+
+    def _ask(self, question, lang, context, on_think=None):
+        return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think)
+
+    def _lessons(self):
+        threading.Thread(target=self._open_lessons, daemon=True).start()
+
+    # ------------------------------------------------------------ hotkey / wake word
+    def _activate(self):
+        """Ctrl+Space or the wake word: talk to the lessons screen if it is in front, else to the orb."""
+        fg = self._os.foreground()
+        lw = self._main._window
+        if lw and fg.get("title") == "Pragati AI" and fg.get("process") and self._os.real:
+            self._main._js("window.Pragya && Pragya.listen()")
+        else:
+            self._js("Orb.listen()")
+
+    # ------------------------------------------------------------ orb -> python
+    def boot(self) -> dict:
+        s = self._main._current_student()
+        first = self._main._store.get_setting("agent_greeted") != "1"
+        self._main._store.set_setting("agent_greeted", "1")
+        if s:
+            self._agent.lang = s.get("lang") or "hi"
+        intro = self._agent.intro_message(first)
+        return {"lang": self._agent.lang, "hotkey": self._main._cfg.get("hotkey", "ctrl+space"),
+                "stt": self._main._stt.capabilities(), "tts": self._main._tts.capabilities(),
+                "pointer": self._pointer.ok, "real_os": self._os.real, "intro": intro}
+
+    def listen(self) -> dict:
+        if self._busy:
+            self._main._stt.cancel()
+            return {"ok": False}
+        self._busy = True
+        try:
+            def partial(t):
+                self._js(f"Orb.partial({json.dumps(t, ensure_ascii=False)})")
+            lang = self._agent.lang
+            r = self._main._stt.listen(lang, None, 8.0, on_partial=partial, mode="agent",
+                                       commands=self._commands(lang))
+        finally:
+            self._stop_other = None
+        self._busy = False
+        self._events: list[tuple[str, object]] = []
+        self._ev_lock = threading.Lock()
+        if r.get("ok") and r.get("text"):
+            threading.Thread(target=self._agent.handle, args=(r["text"],), daemon=True).start()
+        return r
+
+    def _commands(self, lang: str) -> list[str]:
+        """Short things a student says to the helper, so they are heard exactly (see STT.hear_commands)."""
+        from .brain import W
+        from ..qa import clean
+        deva = lambda p: any("\u0900" <= c <= "\u097f" for c in p)  # noqa: E731
+        extra = ["अगला शब्द", "कंप्यूटर शब्द", "लाइव टास्क", "काम जाँचो", "काम जांचो", "next word", "tech terms",
+                 "live task", "check my work", "नोटपैड खोलो", "पेंट खोलो", "कैलकुलेटर खोलो", "open paint", "open calculator"]
+        words = {clean(x).strip() for ws in W.values() for x in ws} | {clean(x).strip() for x in extra}
+        words |= set(self._main._command_phrases(lang))
+        return sorted(w for w in words if w and (deva(w) if lang == "hi" else not deva(w)))
+
+    def send_text(self, text: str) -> str:
+        threading.Thread(target=self._agent.handle, args=(str(text)[:200],), daemon=True).start()
+        return "ok"
+
+    def button(self, name: str) -> str:
+        a, g = self._agent, self._agent.guide
+        if name == "lessons":
+            self._lessons()
+            return "lessons"
+        def run():
+            if name == "tour":
+                a.start_guide("desktop_tour")
+            elif name == "what":
+                a.explain_screen()
+            elif name == "help":
+                a.handle("what can you do")
+            elif name == "lang":
+                a.handle("english" if a.lang == "hi" else "hindi")
+            elif name == "yes":
+                a.handle("yes")
+            elif name == "terms":
+                a.start_tech_terms(0)
+            elif name == "next_term":
+                a.next_tech_term()
+            elif name == "repeat_term":
+                a.start_tech_terms(max(0, a.term_idx))
+            elif name == "task":
+                a.start_live_task()
+            elif name == "check_task":
+                a.verify_live_task()
+            elif name == "task_guide":
+                with a._lock:
+                    a.task_guide()
+            elif name == "stop_task":
+                a.live_task = None
+                self._push_ui({"mode": "idle"})
+            elif name == "no":
+                a.pending = None
+                a.handle("no")
+            elif g and g.active:
+                with a._lock:
+                    {"repeat": g.repeat, "do": g.do_step, "next": g.confirm, "stop": lambda: g.stop(None)}.get(name, lambda: None)()
+        if name in ("tour", "what", "help", "lang", "yes", "no", "terms", "next_term", "repeat_term", "task", "check_task", "task_guide", "stop_task") or (g and g.active):
+            threading.Thread(target=run, daemon=True).start()
+            return name
+        return "none"
+
+    def voice_start(self) -> None:
+        """The helper started talking: the lessons window stops, so only one voice is heard."""
+        self._main._js("window.PragyaVoice && PragyaVoice.stop()")
+
+    def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
+        return self._main._tts.synth(text, lang, float(rate))
+
+    def resize(self, expanded: bool) -> None:
+        if not self._win:
+            return
+        w, h = EXPANDED if expanded else COLLAPSED
+        try:
+            import webview
+
+            scr = webview.screens[0]
+            x = max(8, min(self._win.x or 0, scr.width - w - 8))
+            y = max(24, scr.height - h - 72)
+            self._win.resize(w, h)
+            self._win.move(x, y)
+        except Exception as e:  # noqa: BLE001
+            self._log(f"orb resize: {e}")
+
+
+def place_orb():
+    """Bottom-right corner, just above the taskbar/dock."""
+    try:
+        import webview
+
+        scr = webview.screens[0]
+        return max(8, scr.width - EXPANDED[0] - 20), max(24, scr.height - EXPANDED[1] - 72)
+    except Exception:  # noqa: BLE001
+        return None, None
+
+
+def start_hotkey(orb: OrbApi, combo: str, log=print) -> bool:
+    return winos.start_hotkey(combo, orb._activate, log)

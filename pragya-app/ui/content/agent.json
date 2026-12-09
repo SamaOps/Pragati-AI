@@ -1,0 +1,1340 @@
+{
+ "version": 1,
+ "apps": {
+  "notepad": {
+   "names": [
+    "notepad",
+    "note pad",
+    "notes",
+    "नोटपैड",
+    "notepad"
+   ],
+   "label": {
+    "en": "Notepad",
+    "hi": "नोटपैड"
+   },
+   "how": {
+    "en": "Next time you can do it yourself: press the Windows key, type notepad, and press Enter.",
+    "hi": "अगली बार तुम खुद कर सकते हो: Windows बटन दबाओ, notepad लिखो, और Enter दबाओ।"
+   }
+  },
+  "paint": {
+   "names": [
+    "paint",
+    "ms paint",
+    "drawing",
+    "पेंट",
+    "ड्राइंग"
+   ],
+   "label": {
+    "en": "Paint",
+    "hi": "पेंट"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type paint, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, paint लिखो, और Enter दबाओ।"
+   }
+  },
+  "calculator": {
+   "names": [
+    "calculator",
+    "calc",
+    "कैलकुलेटर",
+    "hisab"
+   ],
+   "label": {
+    "en": "Calculator",
+    "hi": "कैलकुलेटर"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type calc, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, calc लिखो, और Enter दबाओ।"
+   }
+  },
+  "files": {
+   "names": [
+    "file explorer",
+    "explorer",
+    "my files",
+    "files",
+    "file",
+    "folders",
+    "फ़ाइल",
+    "फाइल",
+    "फ़ोल्डर"
+   ],
+   "label": {
+    "en": "File Explorer",
+    "hi": "फ़ाइल एक्सप्लोरर"
+   },
+   "how": {
+    "en": "Shortcut: hold the Windows key and press E.",
+    "hi": "शॉर्टकट: Windows बटन दबाकर रखो और E दबाओ।"
+   }
+  },
+  "browser": {
+   "names": [
+    "browser",
+    "edge",
+    "chrome",
+    "internet",
+    "ब्राउज़र",
+    "इंटरनेट"
+   ],
+   "label": {
+    "en": "the browser",
+    "hi": "ब्राउज़र"
+   },
+   "how": {
+    "en": "This laptop has no internet now, so websites will not open. You can still practise in my lessons.",
+    "hi": "अभी इस लैपटॉप पर इंटरनेट नहीं है, इसलिए वेबसाइट नहीं खुलेंगी। तुम मेरे पाठों में अभ्यास कर सकते हो।"
+   }
+  },
+  "settings": {
+   "names": [
+    "settings",
+    "setting",
+    "सेटिंग",
+    "सेटिंग्स"
+   ],
+   "label": {
+    "en": "Settings",
+    "hi": "सेटिंग"
+   },
+   "how": {
+    "en": "Shortcut: hold the Windows key and press I.",
+    "hi": "शॉर्टकट: Windows बटन दबाकर रखो और I दबाओ।"
+   }
+  },
+  "camera": {
+   "names": [
+    "camera",
+    "कैमरा"
+   ],
+   "label": {
+    "en": "Camera",
+    "hi": "कैमरा"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type camera, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, camera लिखो, और Enter दबाओ।"
+   }
+  },
+  "word": {
+   "names": [
+    "word",
+    "ms word",
+    "microsoft word",
+    "वर्ड"
+   ],
+   "label": {
+    "en": "Word",
+    "hi": "वर्ड"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type word, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, word लिखो, और Enter दबाओ।"
+   }
+  },
+  "excel": {
+   "names": [
+    "excel",
+    "एक्सेल",
+    "spreadsheet"
+   ],
+   "label": {
+    "en": "Excel",
+    "hi": "एक्सेल"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type excel, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, excel लिखो, और Enter दबाओ।"
+   }
+  },
+  "powerpoint": {
+   "names": [
+    "powerpoint",
+    "power point",
+    "ppt",
+    "पावरपॉइंट"
+   ],
+   "label": {
+    "en": "PowerPoint",
+    "hi": "पावरपॉइंट"
+   },
+   "how": {
+    "en": "Next time: press the Windows key, type powerpoint, and press Enter.",
+    "hi": "अगली बार: Windows बटन दबाओ, powerpoint लिखो, और Enter दबाओ।"
+   }
+  },
+  "lessons": {
+   "names": [
+    "lessons",
+    "lesson",
+    "learning",
+    "padhai",
+    "पढ़ाई",
+    "पाठ",
+    "class",
+    "practice",
+    "abhyas",
+    "अभ्यास"
+   ],
+   "label": {
+    "en": "my lessons",
+    "hi": "मेरे पाठ"
+   },
+   "how": {
+    "en": "",
+    "hi": ""
+   }
+  }
+ },
+ "app_tips": {
+  "notepad": {
+   "en": "This is Notepad. It is for typing simple text. To save, press Control and S together.",
+   "hi": "यह नोटपैड है। इसमें सादा लिखा जाता है। सेव करने के लिए Control और S एक साथ दबाओ।"
+  },
+  "paint": {
+   "en": "This is Paint. You can draw here. Pick a colour at the top, then drag the mouse on the white page.",
+   "hi": "यह पेंट है। यहाँ चित्र बनाते हैं। ऊपर से रंग चुनो, फिर सफ़ेद पन्ने पर माउस खींचो।"
+  },
+  "calculator": {
+   "en": "This is Calculator. Click the numbers, or type them on the keyboard.",
+   "hi": "यह कैलकुलेटर है। नंबर पर क्लिक करो, या कीबोर्ड से लिखो।"
+  },
+  "files": {
+   "en": "This is File Explorer. It shows your folders and files. Double-click a folder to open it.",
+   "hi": "यह फ़ाइल एक्सप्लोरर है। इसमें तुम्हारे फ़ोल्डर और फ़ाइलें दिखती हैं। फ़ोल्डर खोलने के लिए उस पर डबल-क्लिक करो।"
+  },
+  "browser": {
+   "en": "This is a web browser. It opens websites from the internet. Type an address at the top.",
+   "hi": "यह वेब ब्राउज़र है। यह इंटरनेट से वेबसाइट खोलता है। ऊपर पता लिखते हैं।"
+  },
+  "settings": {
+   "en": "This is Settings. Here you can change sound, screen brightness and more.",
+   "hi": "यह सेटिंग है। यहाँ से आवाज़, स्क्रीन की रोशनी और बहुत कुछ बदल सकते हो।"
+  },
+  "word": {
+   "en": "This is Word. It is for writing letters and documents, with nice fonts.",
+   "hi": "यह वर्ड है। इसमें चिट्ठी और दस्तावेज़ सुंदर अक्षरों में लिखते हैं।"
+  },
+  "excel": {
+   "en": "This is Excel. It has boxes called cells, for numbers and lists.",
+   "hi": "यह एक्सेल है। इसमें खाने होते हैं जिन्हें सेल कहते हैं, नंबर और सूची के लिए।"
+  },
+  "powerpoint": {
+   "en": "This is PowerPoint. It is for making slides to present.",
+   "hi": "यह पावरपॉइंट है। इसमें दिखाने के लिए स्लाइड बनाते हैं।"
+  },
+  "camera": {
+   "en": "This is the Camera app. Click the round button to take a photo.",
+   "hi": "यह कैमरा ऐप है। फ़ोटो लेने के लिए गोल बटन दबाओ।"
+  },
+  "desktop": {
+   "en": "This is the desktop, the main screen. At the bottom is the taskbar. The Start button opens all apps.",
+   "hi": "यह डेस्कटॉप है, मुख्य स्क्रीन। नीचे टास्कबार है। स्टार्ट बटन से सारे ऐप खुलते हैं।"
+  },
+  "start": {
+   "en": "This is the Start menu. Type the name of any app to find it.",
+   "hi": "यह स्टार्ट मेनू है। किसी भी ऐप का नाम लिखो, वह मिल जाएगा।"
+  },
+  "unknown": {
+   "en": "This window is called {title}. Ask me how to do something here, or say: show me my laptop.",
+   "hi": "इस विंडो का नाम {title} है। मुझसे पूछो कि यहाँ कोई काम कैसे करें, या बोलो: मेरा लैपटॉप दिखाओ।"
+  }
+ },
+ "guides": [
+  {
+   "id": "desktop_tour",
+   "title": {
+    "en": "Tour of your laptop screen",
+    "hi": "लैपटॉप स्क्रीन की सैर"
+   },
+   "keys": [
+    "tour",
+    "show me my laptop",
+    "show me around",
+    "laptop dikhao",
+    "screen dikhao",
+    "लैपटॉप दिखाओ",
+    "स्क्रीन दिखाओ",
+    "ghumao",
+    "desktop"
+   ],
+   "steps": [
+    {
+     "say": {
+      "en": "This big screen is called the desktop. Everything on a computer starts here.",
+      "hi": "इस बड़ी स्क्रीन को डेस्कटॉप कहते हैं। कंप्यूटर पर हर काम यहीं से शुरू होता है।"
+     },
+     "point": "screen",
+     "wait": {
+      "type": "seconds",
+      "n": 5
+     }
+    },
+    {
+     "say": {
+      "en": "This strip at the bottom is the taskbar. Open apps show here.",
+      "hi": "नीचे की यह पट्टी टास्कबार है। खुले हुए ऐप यहाँ दिखते हैं।"
+     },
+     "point": "taskbar",
+     "wait": {
+      "type": "seconds",
+      "n": 6
+     }
+    },
+    {
+     "say": {
+      "en": "This is the Start button. Click it now.",
+      "hi": "यह स्टार्ट बटन है। अभी इस पर क्लिक करो।"
+     },
+     "point": "start_button",
+     "wait": {
+      "type": "start_open"
+     },
+     "do": [
+      {
+       "keys": [
+        "win"
+       ]
+      }
+     ],
+     "hint": {
+      "en": "Move the arrow to the glowing circle and press the left button once.",
+      "hi": "तीर को चमकते गोले पर ले जाओ और बायाँ बटन एक बार दबाओ।"
+     }
+    },
+    {
+     "say": {
+      "en": "Well done! This is the Start menu. All apps live here. Press the Escape key, at the top left of the keyboard, to close it.",
+      "hi": "शाबाश! यह स्टार्ट मेनू है। सारे ऐप यहीं रहते हैं। इसे बंद करने के लिए कीबोर्ड पर ऊपर बाएँ Esc बटन दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "start_closed"
+     },
+     "do": [
+      {
+       "keys": [
+        "esc"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Here, on the right, are the clock, sound, and battery.",
+      "hi": "यहाँ दाईं ओर घड़ी, आवाज़ और बैटरी हैं।"
+     },
+     "point": "tray",
+     "wait": {
+      "type": "seconds",
+      "n": 6
+     }
+    },
+    {
+     "say": {
+      "en": "This is the Recycle Bin. Deleted files go here, so you can get them back.",
+      "hi": "यह रीसायकल बिन है। मिटाई हुई फ़ाइलें यहाँ जाती हैं, ताकि वापस ला सको।"
+     },
+     "point": "recycle_bin",
+     "wait": {
+      "type": "seconds",
+      "n": 6
+     },
+     "skip_if_no_point": true
+    },
+    {
+     "say": {
+      "en": "That is your laptop screen! Ask me anything. For example, say: how do I make a folder?",
+      "hi": "यह था तुम्हारा लैपटॉप स्क्रीन! मुझसे कुछ भी पूछो। जैसे बोलो: फ़ोल्डर कैसे बनाते हैं?"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "open_app",
+   "title": {
+    "en": "Open {app} from Start",
+    "hi": "स्टार्ट से {app} खोलो"
+   },
+   "keys": [
+    "how do i open",
+    "how to open",
+    "kaise kholte",
+    "kaise kholu",
+    "कैसे खोलते",
+    "कैसे खोलूँ",
+    "khol ke dikhao",
+    "open karna sikhao"
+   ],
+   "slot": "app",
+   "default_app": "notepad",
+   "steps": [
+    {
+     "say": {
+      "en": "Let us open {app} together. First, click the Start button.",
+      "hi": "चलो साथ में {app} खोलते हैं। पहले स्टार्ट बटन पर क्लिक करो।"
+     },
+     "point": "start_button",
+     "wait": {
+      "type": "start_open"
+     },
+     "do": [
+      {
+       "keys": [
+        "win"
+       ]
+      }
+     ],
+     "hint": {
+      "en": "Or press the Windows key on the keyboard. It has the window picture on it.",
+      "hi": "या कीबोर्ड पर Windows बटन दबाओ। उस पर खिड़की की तस्वीर बनी है।"
+     }
+    },
+    {
+     "say": {
+      "en": "Good. Now type: {typed}. The letters appear in the search box.",
+      "hi": "बढ़िया। अब लिखो: {typed}। अक्षर खोज के डिब्बे में दिखेंगे।"
+     },
+     "point": "search_box",
+     "wait": {
+      "type": "confirm_or_app",
+      "seconds": 25
+     },
+     "do": [
+      {
+       "type": "{typed}"
+      }
+     ],
+     "hint": {
+      "en": "Just start typing on the keyboard. You do not need to click anywhere.",
+      "hi": "बस कीबोर्ड पर लिखना शुरू करो। कहीं क्लिक करने की ज़रूरत नहीं।"
+     }
+    },
+    {
+     "say": {
+      "en": "Now press Enter, the big key on the right.",
+      "hi": "अब Enter दबाओ, दाईं ओर का बड़ा बटन।"
+     },
+     "point": null,
+     "wait": {
+      "type": "app_open"
+     },
+     "do": [
+      {
+       "keys": [
+        "enter"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "You opened {app} by yourself! Start, type the name, Enter. That works for every app.",
+      "hi": "तुमने खुद {app} खोल लिया! स्टार्ट, नाम लिखो, Enter। यह हर ऐप के लिए काम करता है।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "search_computer",
+   "title": {
+    "en": "Search the computer for {query}",
+    "hi": "कंप्यूटर में {query} ढूँढो"
+   },
+   "keys": [],
+   "slot": "query",
+   "steps": [
+    {
+     "say": {
+      "en": "To search the computer, press the Windows key, or click Start.",
+      "hi": "कंप्यूटर में ढूँढने के लिए Windows बटन दबाओ, या स्टार्ट पर क्लिक करो।"
+     },
+     "point": "start_button",
+     "wait": {
+      "type": "start_open"
+     },
+     "do": [
+      {
+       "keys": [
+        "win"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Now type: {query}.",
+      "hi": "अब लिखो: {query}।"
+     },
+     "point": "search_box",
+     "wait": {
+      "type": "confirm",
+      "seconds": 30
+     },
+     "do": [
+      {
+       "type": "{query}"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Look at the results. The best match is at the top. Click it, or press Enter to open it.",
+      "hi": "नतीजे देखो। सबसे सही नतीजा सबसे ऊपर है। उस पर क्लिक करो, या खोलने के लिए Enter दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "start_closed"
+     },
+     "do": [
+      {
+       "keys": [
+        "enter"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "That is how you search on a computer: Start, then type.",
+      "hi": "कंप्यूटर में ऐसे ही ढूँढते हैं: स्टार्ट, फिर लिखो।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "make_folder",
+   "title": {
+    "en": "Make a new folder",
+    "hi": "नया फ़ोल्डर बनाओ"
+   },
+   "keys": [
+    "folder",
+    "फ़ोल्डर",
+    "फोल्डर",
+    "new folder",
+    "folder banana",
+    "folder kaise"
+   ],
+   "setup": {
+    "open_folder": true
+   },
+   "steps": [
+    {
+     "say": {
+      "en": "I opened your own folder. Right-click on an empty white space inside it.",
+      "hi": "मैंने तुम्हारा फ़ोल्डर खोल दिया है। उसके अंदर खाली सफ़ेद जगह पर राइट-क्लिक करो।"
+     },
+     "point": "window_center",
+     "wait": {
+      "type": "confirm",
+      "seconds": 25
+     },
+     "hint": {
+      "en": "Right-click means pressing the right mouse button once.",
+      "hi": "राइट-क्लिक मतलब माउस का दायाँ बटन एक बार दबाना।"
+     }
+    },
+    {
+     "say": {
+      "en": "Now move to New, then click Folder.",
+      "hi": "अब New पर जाओ, फिर Folder पर क्लिक करो।"
+     },
+     "point": null,
+     "wait": {
+      "type": "folder_changed"
+     },
+     "do": [
+      {
+       "mkdir": "New folder"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "A new folder appeared with a blue name. Type a name, like My Work, and press Enter.",
+      "hi": "नीले नाम के साथ नया फ़ोल्डर आ गया। एक नाम लिखो, जैसे My Work, और Enter दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "folder_named"
+     },
+     "do": [
+      {
+       "rename_new": "My Work"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Your folder is ready! Folders keep your files tidy, like a school bag.",
+      "hi": "तुम्हारा फ़ोल्डर तैयार है! फ़ोल्डर फ़ाइलों को संभालकर रखते हैं, स्कूल बैग की तरह।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "save_file",
+   "title": {
+    "en": "Write and save a file",
+    "hi": "फ़ाइल लिखो और सेव करो"
+   },
+   "keys": [
+    "save",
+    "सेव",
+    "save a file",
+    "file save",
+    "file kaise",
+    "फ़ाइल कैसे",
+    "file banana",
+    "write a file"
+   ],
+   "setup": {
+    "open_app": "notepad"
+   },
+   "steps": [
+    {
+     "say": {
+      "en": "I opened Notepad. Type one line, like: My name is {name}.",
+      "hi": "मैंने नोटपैड खोल दिया। एक लाइन लिखो, जैसे: My name is {name}."
+     },
+     "point": "window_center",
+     "wait": {
+      "type": "title_dirty",
+      "seconds": 40
+     },
+     "do": [
+      {
+       "type": "My name is {name}."
+      }
+     ],
+     "hint": {
+      "en": "Click inside the white page first, then type.",
+      "hi": "पहले सफ़ेद पन्ने के अंदर क्लिक करो, फिर लिखो।"
+     }
+    },
+    {
+     "say": {
+      "en": "Now save it. Hold the Control key and press S.",
+      "hi": "अब सेव करो। Control बटन दबाकर रखो और S दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "save_dialog"
+     },
+     "do": [
+      {
+       "keys": [
+        "ctrl",
+        "s"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "A save box opened. Type the name hello in the File name box, and click Save.",
+      "hi": "सेव करने का डिब्बा खुल गया। File name वाले डिब्बे में hello लिखो, और Save दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "title_saved"
+     },
+     "do": [
+      {
+       "type": "hello"
+      },
+      {
+       "keys": [
+        "enter"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Saved! Look at the top: the window now shows the file name. Your work is safe.",
+      "hi": "सेव हो गया! ऊपर देखो: अब विंडो पर फ़ाइल का नाम दिख रहा है। तुम्हारा काम सुरक्षित है।"
+     },
+     "point": "window_title",
+     "wait": {
+      "type": "seconds",
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "copy_paste",
+   "title": {
+    "en": "Copy and paste",
+    "hi": "कॉपी और पेस्ट"
+   },
+   "keys": [
+    "copy",
+    "paste",
+    "कॉपी",
+    "पेस्ट",
+    "copy paste"
+   ],
+   "setup": {
+    "open_app": "notepad"
+   },
+   "steps": [
+    {
+     "say": {
+      "en": "Type a word in Notepad, like India.",
+      "hi": "नोटपैड में एक शब्द लिखो, जैसे India."
+     },
+     "point": "window_center",
+     "wait": {
+      "type": "title_dirty",
+      "seconds": 40
+     },
+     "do": [
+      {
+       "type": "India "
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Select it: hold Control and press A. The text turns blue.",
+      "hi": "इसे चुनो: Control दबाकर रखो और A दबाओ। लिखा हुआ नीला हो जाएगा।"
+     },
+     "point": null,
+     "wait": {
+      "type": "confirm",
+      "seconds": 20
+     },
+     "do": [
+      {
+       "keys": [
+        "ctrl",
+        "a"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Copy it: hold Control and press C.",
+      "hi": "कॉपी करो: Control दबाकर रखो और C दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "clipboard_changed"
+     },
+     "do": [
+      {
+       "keys": [
+        "ctrl",
+        "c"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Press the right arrow key, then paste: hold Control and press V.",
+      "hi": "दायाँ तीर बटन दबाओ, फिर पेस्ट करो: Control दबाकर रखो और V दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "confirm",
+      "seconds": 25
+     },
+     "do": [
+      {
+       "keys": [
+        "right"
+       ]
+      },
+      {
+       "keys": [
+        "ctrl",
+        "v"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Now the word is there twice! Control C copies, Control V pastes.",
+      "hi": "अब शब्द दो बार है! Control C से कॉपी, Control V से पेस्ट।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "switch_windows",
+   "title": {
+    "en": "Switch between windows",
+    "hi": "विंडो बदलना"
+   },
+   "keys": [
+    "switch",
+    "alt tab",
+    "dusri window",
+    "दूसरी विंडो",
+    "window badlo",
+    "विंडो बदलो"
+   ],
+   "steps": [
+    {
+     "say": {
+      "en": "To jump between open windows, hold the Alt key and press Tab.",
+      "hi": "खुली विंडो के बीच जाने के लिए Alt बटन दबाकर रखो और Tab दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "foreground_changed"
+     },
+     "do": [
+      {
+       "keys": [
+        "alt",
+        "tab"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "You switched windows! Alt and Tab, remember it.",
+      "hi": "तुमने विंडो बदल दी! Alt और Tab, याद रखना।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "window_buttons",
+   "title": {
+    "en": "Minimise, maximise and close",
+    "hi": "छोटा, बड़ा और बंद करना"
+   },
+   "keys": [
+    "minimize",
+    "minimise",
+    "maximize",
+    "close window",
+    "window band",
+    "chhota",
+    "छोटा",
+    "बड़ा",
+    "बंद कैसे"
+   ],
+   "setup": {
+    "open_app": "notepad"
+   },
+   "steps": [
+    {
+     "say": {
+      "en": "See the three buttons at the top right. The line hides the window. Click it.",
+      "hi": "ऊपर दाईं ओर तीन बटन देखो। लाइन वाला बटन विंडो छुपा देता है। उस पर क्लिक करो।"
+     },
+     "point": "btn_minimize",
+     "wait": {
+      "type": "target_minimized"
+     },
+     "do": [
+      {
+       "window": "minimize"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "It went down to the taskbar. Click its picture on the taskbar to bring it back.",
+      "hi": "वह नीचे टास्कबार में चली गई। वापस लाने के लिए टास्कबार पर उसकी तस्वीर पर क्लिक करो।"
+     },
+     "point": "taskbar",
+     "wait": {
+      "type": "target_restored"
+     },
+     "do": [
+      {
+       "window": "restore"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "The square makes it full screen. Click it.",
+      "hi": "चौकोर बटन से विंडो पूरी स्क्रीन पर आती है। उस पर क्लिक करो।"
+     },
+     "point": "btn_maximize",
+     "wait": {
+      "type": "target_maximized"
+     },
+     "do": [
+      {
+       "window": "maximize"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "The cross closes the window. Click the cross. If it asks to save, click Don't save.",
+      "hi": "क्रॉस से विंडो बंद होती है। क्रॉस पर क्लिक करो। अगर सेव का पूछे, तो Don't save दबाओ।"
+     },
+     "point": "btn_close",
+     "wait": {
+      "type": "target_closed"
+     },
+     "do": [
+      {
+       "window": "close"
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Line hides, square makes it big, cross closes. Well done!",
+      "hi": "लाइन छुपाती है, चौकोर बड़ा करता है, क्रॉस बंद करता है। शाबाश!"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "screenshot",
+   "title": {
+    "en": "Take a screenshot",
+    "hi": "स्क्रीनशॉट लो"
+   },
+   "keys": [
+    "screenshot",
+    "screen shot",
+    "स्क्रीनशॉट",
+    "screen ki photo",
+    "स्क्रीन की फ़ोटो"
+   ],
+   "steps": [
+    {
+     "say": {
+      "en": "Hold the Windows key and Shift together, then press S.",
+      "hi": "Windows और Shift एक साथ दबाकर रखो, फिर S दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "confirm",
+      "seconds": 25
+     },
+     "do": [
+      {
+       "keys": [
+        "win",
+        "shift",
+        "s"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "The screen goes dim. Drag a box around what you want.",
+      "hi": "स्क्रीन धुंधली हो जाएगी। जो चाहिए उसके चारों ओर माउस से डिब्बा खींचो।"
+     },
+     "point": null,
+     "wait": {
+      "type": "clipboard_image"
+     }
+    },
+    {
+     "say": {
+      "en": "Got it! The picture is copied. Open Paint and press Control V to see it.",
+      "hi": "हो गया! तस्वीर कॉपी हो गई। पेंट खोलो और देखने के लिए Control V दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "volume",
+   "title": {
+    "en": "Change the sound",
+    "hi": "आवाज़ बदलो"
+   },
+   "keys": [
+    "volume kaise",
+    "sound kaise",
+    "awaz kaise",
+    "आवाज़ कैसे",
+    "volume change"
+   ],
+   "steps": [
+    {
+     "say": {
+      "en": "Click the speaker picture here, near the clock.",
+      "hi": "घड़ी के पास इस स्पीकर वाली तस्वीर पर क्लिक करो।"
+     },
+     "point": "tray",
+     "wait": {
+      "type": "confirm",
+      "seconds": 25
+     }
+    },
+    {
+     "say": {
+      "en": "Drag the slider: right is louder, left is softer.",
+      "hi": "स्लाइडर खिसकाओ: दाईं ओर ज़्यादा आवाज़, बाईं ओर कम।"
+     },
+     "point": null,
+     "wait": {
+      "type": "confirm",
+      "seconds": 25
+     }
+    },
+    {
+     "say": {
+      "en": "Good! You can also just tell me: volume up, or volume down.",
+      "hi": "बढ़िया! तुम मुझसे बोल भी सकते हो: आवाज़ बढ़ाओ, या आवाज़ कम करो।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "title": {
+    "en": "Shut down the laptop the right way",
+    "hi": "लैपटॉप सही तरीके से बंद करो"
+   },
+   "keys": [
+    "shut down",
+    "shutdown",
+    "switch off",
+    "band kaise",
+    "laptop band",
+    "लैपटॉप बंद",
+    "बंद करना"
+   ],
+   "steps": [
+    {
+     "say": {
+      "en": "Never just close the lid or pull the plug. First click Start.",
+      "hi": "सीधे ढक्कन बंद मत करो या तार मत खींचो। पहले स्टार्ट पर क्लिक करो।"
+     },
+     "point": "start_button",
+     "wait": {
+      "type": "start_open"
+     },
+     "do": [
+      {
+       "keys": [
+        "win"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Find the power button, the circle with a line. Clicking it shows Shut down. Do not click it now: we are practising! Press Escape.",
+      "hi": "पावर बटन ढूँढो, लाइन वाला गोला। उस पर क्लिक करने से Shut down दिखता है। अभी मत दबाना: हम अभ्यास कर रहे हैं! Esc दबाओ।"
+     },
+     "point": null,
+     "wait": {
+      "type": "start_closed"
+     },
+     "do": [
+      {
+       "keys": [
+        "esc"
+       ]
+      }
+     ]
+    },
+    {
+     "say": {
+      "en": "Remember: Start, power, Shut down. Wait till the screen is black before closing the lid.",
+      "hi": "याद रखो: स्टार्ट, पावर, Shut down। ढक्कन बंद करने से पहले स्क्रीन काली होने तक रुको।"
+     },
+     "point": null,
+     "wait": {
+      "type": "seconds",
+      "n": 3
+     }
+    }
+   ]
+  }
+ ],
+ "missions": [
+  {
+   "id": "open_notepad",
+   "level": 1,
+   "guide": "open_app",
+   "guide_app": "notepad",
+   "title": {
+    "en": "Open Notepad yourself",
+    "hi": "नोटपैड खुद खोलो"
+   },
+   "goal": {
+    "en": "Open Notepad by yourself. Click Start at the bottom left, type notepad, and press Enter.",
+    "hi": "नोटपैड खुद खोलो। नीचे बाएँ Start दबाओ, notepad लिखो, और Enter दबाओ।"
+   },
+   "hints": [
+    {
+     "en": "Start is the Windows button at the bottom left of the screen.",
+     "hi": "Start स्क्रीन पर नीचे बाईं ओर Windows वाला बटन है।"
+    },
+    {
+     "en": "After clicking Start, just type n o t e p a d. A list appears. Press Enter.",
+     "hi": "Start दबाने के बाद बस n o t e p a d लिखो। सूची आएगी। Enter दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "app_open",
+    "app": "notepad"
+   }
+  },
+  {
+   "id": "folder_work",
+   "level": 1,
+   "guide": "make_folder",
+   "setup": {
+    "open_folder": true
+   },
+   "title": {
+    "en": "Make a 'My Work' folder",
+    "hi": "'My Work' फ़ोल्डर बनाओ"
+   },
+   "goal": {
+    "en": "I opened your folder. Make a new folder in it and name it My Work.",
+    "hi": "मैंने तुम्हारा फ़ोल्डर खोल दिया है। इसमें एक नया फ़ोल्डर बनाओ और उसका नाम My Work रखो।"
+   },
+   "hints": [
+    {
+     "en": "Right-click on the empty white space. Then go to New, then Folder.",
+     "hi": "खाली सफ़ेद जगह पर राइट-क्लिक करो। फिर New, फिर Folder।"
+    },
+    {
+     "en": "When the blue name appears, type My Work and press Enter.",
+     "hi": "जब नीला नाम आए, My Work लिखो और Enter दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "folder_exists",
+    "path": "My Work"
+   }
+  },
+  {
+   "id": "notepad_note",
+   "level": 1,
+   "guide": "save_file",
+   "setup": {
+    "open_folder": true,
+    "open_app": "notepad"
+   },
+   "title": {
+    "en": "Write and save a note",
+    "hi": "एक नोट लिखो और सेव करो"
+   },
+   "goal": {
+    "en": "In Notepad, write one line about yourself. Then save it in your folder with the name my note.",
+    "hi": "नोटपैड में अपने बारे में एक लाइन लिखो। फिर उसे अपने फ़ोल्डर में my note नाम से सेव करो।"
+   },
+   "hints": [
+    {
+     "en": "Press Control and S together. A box opens. Type my note and press Enter.",
+     "hi": "Control और S एक साथ दबाओ। एक डिब्बा खुलेगा। my note लिखो और Enter दबाओ।"
+    },
+    {
+     "en": "In the save box, check that your own folder is chosen on the left.",
+     "hi": "सेव वाले डिब्बे में देखो कि बाईं ओर तुम्हारा फ़ोल्डर चुना हो।"
+    }
+   ],
+   "check": {
+    "type": "file_exists",
+    "path": "my note.txt",
+    "min_bytes": 4
+   }
+  },
+  {
+   "id": "rename_file",
+   "level": 2,
+   "setup": {
+    "open_folder": true,
+    "make_file": "rename me.txt"
+   },
+   "title": {
+    "en": "Rename a file",
+    "hi": "फ़ाइल का नाम बदलो"
+   },
+   "goal": {
+    "en": "In your folder there is a file called rename me. Change its name to my file.",
+    "hi": "तुम्हारे फ़ोल्डर में rename me नाम की फ़ाइल है। उसका नाम बदलकर my file कर दो।"
+   },
+   "hints": [
+    {
+     "en": "Click the file once. Then press F2 on the keyboard. Now type the new name.",
+     "hi": "फ़ाइल पर एक बार क्लिक करो। फिर कीबोर्ड पर F2 दबाओ। अब नया नाम लिखो।"
+    },
+    {
+     "en": "Or right-click the file and choose Rename. Press Enter when done.",
+     "hi": "या फ़ाइल पर राइट-क्लिक करके Rename चुनो। लिखकर Enter दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "renamed",
+    "from": "rename me.txt",
+    "path": "my file.txt"
+   }
+  },
+  {
+   "id": "move_file",
+   "level": 2,
+   "setup": {
+    "open_folder": true,
+    "make_folder": "My Work",
+    "make_file": "homework.txt"
+   },
+   "title": {
+    "en": "Put a file inside a folder",
+    "hi": "फ़ाइल को फ़ोल्डर में रखो"
+   },
+   "goal": {
+    "en": "Drag the file homework into the My Work folder.",
+    "hi": "homework फ़ाइल को खींचकर My Work फ़ोल्डर में डालो।"
+   },
+   "hints": [
+    {
+     "en": "Press and hold on the homework file. Keep holding and move it onto the My Work folder. Then let go.",
+     "hi": "homework फ़ाइल पर दबाकर रखो। दबाए हुए ही उसे My Work फ़ोल्डर पर ले जाओ। फिर छोड़ दो।"
+    },
+    {
+     "en": "If it is hard: right-click homework, choose Cut. Open My Work, right-click, choose Paste.",
+     "hi": "मुश्किल लगे तो: homework पर राइट-क्लिक करके Cut चुनो। My Work खोलो, राइट-क्लिक करके Paste चुनो।"
+    }
+   ],
+   "check": {
+    "type": "moved",
+    "from": "homework.txt",
+    "path": "My Work/homework.txt"
+   }
+  },
+  {
+   "id": "open_calc",
+   "level": 1,
+   "guide": "open_app",
+   "guide_app": "calc",
+   "title": {
+    "en": "Open the Calculator",
+    "hi": "कैलकुलेटर खोलो"
+   },
+   "goal": {
+    "en": "Open the Calculator yourself. Then work out 25 plus 17.",
+    "hi": "कैलकुलेटर खुद खोलो। फिर 25 और 17 जोड़कर देखो।"
+   },
+   "hints": [
+    {
+     "en": "Click Start, type calc, and press Enter.",
+     "hi": "Start दबाओ, calc लिखो, और Enter दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "app_open",
+    "app": "calc"
+   }
+  },
+  {
+   "id": "name_file",
+   "level": 2,
+   "setup": {
+    "open_folder": true
+   },
+   "title": {
+    "en": "Write your name in a file",
+    "hi": "अपना नाम फ़ाइल में लिखो"
+   },
+   "goal": {
+    "en": "Open Notepad. Write your full name and your class. Save it in your folder as about me.",
+    "hi": "नोटपैड खोलो। अपना पूरा नाम और कक्षा लिखो। उसे अपने फ़ोल्डर में about me नाम से सेव करो।"
+   },
+   "hints": [
+    {
+     "en": "First open Notepad from Start. Write two lines. Then press Control and S.",
+     "hi": "पहले Start से नोटपैड खोलो। दो लाइन लिखो। फिर Control और S दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "file_exists",
+    "path": "about me.txt",
+    "min_bytes": 8
+   }
+  },
+  {
+   "id": "paint_save",
+   "level": 3,
+   "setup": {
+    "open_folder": true,
+    "open_app": "paint"
+   },
+   "title": {
+    "en": "Draw and save a picture",
+    "hi": "चित्र बनाओ और सेव करो"
+   },
+   "goal": {
+    "en": "In Paint, draw a house or a tree. Save it in your folder with the name my drawing.",
+    "hi": "Paint में एक घर या पेड़ बनाओ। उसे अपने फ़ोल्डर में my drawing नाम से सेव करो।"
+   },
+   "hints": [
+    {
+     "en": "Hold the left button and move the mouse to draw. Then press Control and S.",
+     "hi": "बायाँ बटन दबाकर रखो और माउस चलाओ, लाइन बनेगी। फिर Control और S दबाओ।"
+    }
+   ],
+   "check": {
+    "type": "file_exists",
+    "path": "my drawing.png",
+    "min_bytes": 100
+   }
+  }
+ ]
+}

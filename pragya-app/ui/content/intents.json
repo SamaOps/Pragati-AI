@@ -1,0 +1,795 @@
+{
+ "_comment": "Voice commands Pragati understands instantly, without AI. Used by the UI matcher and as the Vosk grammar for fast, accurate command recognition. 'show' marks commands listed on the 'Things you can say' card. Longest phrase wins, so 'phir se samjhao' (explain_simpler) beats 'phir se' (repeat).",
+ "intents": [
+  {
+   "id": "repeat",
+   "show": true,
+   "icon": "🔁",
+   "label": {
+    "en": "Say again",
+    "hi": "फिर से बोलो"
+   },
+   "en": [
+    "repeat",
+    "say again",
+    "again",
+    "once more",
+    "what did you say"
+   ],
+   "roman": [
+    "dobara",
+    "phir se",
+    "fir se",
+    "dubara",
+    "dobara bolo",
+    "phir se bolo"
+   ],
+   "hi": [
+    "दोबारा",
+    "फिर से",
+    "फिर से बोलो",
+    "दोबारा बोलो"
+   ]
+  },
+  {
+   "id": "next",
+   "show": true,
+   "icon": "➡️",
+   "label": {
+    "en": "Next",
+    "hi": "आगे"
+   },
+   "en": [
+    "next",
+    "done",
+    "i am done",
+    "finished",
+    "go ahead",
+    "continue",
+    "okay next"
+   ],
+   "roman": [
+    "aage",
+    "aage chalo",
+    "ho gaya",
+    "hogaya",
+    "agla"
+   ],
+   "hi": [
+    "आगे",
+    "आगे चलो",
+    "हो गया",
+    "अगला"
+   ]
+  },
+  {
+   "id": "back",
+   "show": false,
+   "icon": "⬅️",
+   "label": {
+    "en": "Go back",
+    "hi": "पीछे"
+   },
+   "en": [
+    "back",
+    "go back"
+   ],
+   "roman": [
+    "peeche",
+    "piche",
+    "wapas"
+   ],
+   "hi": [
+    "पीछे",
+    "वापस"
+   ]
+  },
+  {
+   "id": "home",
+   "show": true,
+   "icon": "🏠",
+   "label": {
+    "en": "Home",
+    "hi": "होम"
+   },
+   "en": [
+    "home",
+    "go home",
+    "main menu",
+    "menu"
+   ],
+   "roman": [
+    "ghar",
+    "home par jao"
+   ],
+   "hi": [
+    "होम",
+    "मेनू",
+    "घर"
+   ]
+  },
+  {
+   "id": "help",
+   "show": true,
+   "icon": "🙋",
+   "label": {
+    "en": "Help me",
+    "hi": "मदद करो"
+   },
+   "en": [
+    "help",
+    "help me",
+    "i am stuck",
+    "i need help"
+   ],
+   "roman": [
+    "madad",
+    "madad karo",
+    "help karo"
+   ],
+   "hi": [
+    "मदद",
+    "मदद करो",
+    "हेल्प"
+   ]
+  },
+  {
+   "id": "explain_simpler",
+   "show": true,
+   "icon": "🤔",
+   "label": {
+    "en": "I didn't understand",
+    "hi": "समझ नहीं आया"
+   },
+   "en": [
+    "i don't understand",
+    "i did not understand",
+    "i didn't understand",
+    "don't understand",
+    "explain again",
+    "explain simply",
+    "easy words",
+    "simpler",
+    "say it simply",
+    "not clear"
+   ],
+   "roman": [
+    "samajh nahi aaya",
+    "samajh nahi aya",
+    "samajh nahi",
+    "samjha nahi",
+    "samjhi nahi",
+    "nahi samjha",
+    "nahi samjhi",
+    "phir se samjhao",
+    "fir se samjhao",
+    "dobara samjhao",
+    "aasan bhasha",
+    "asaan bhasha",
+    "aasan shabdon",
+    "simple mein batao",
+    "aaram se samjhao"
+   ],
+   "hi": [
+    "समझ नहीं आया",
+    "समझ नहीं",
+    "समझा नहीं",
+    "समझी नहीं",
+    "नहीं समझा",
+    "नहीं समझी",
+    "फिर से समझाओ",
+    "दोबारा समझाओ",
+    "आसान भाषा",
+    "आसान शब्दों",
+    "आराम से समझाओ"
+   ]
+  },
+  {
+   "id": "example",
+   "show": true,
+   "icon": "💡",
+   "label": {
+    "en": "Give an example",
+    "hi": "उदाहरण दो"
+   },
+   "en": [
+    "example",
+    "give an example",
+    "give me an example",
+    "for example",
+    "like what",
+    "show example"
+   ],
+   "roman": [
+    "example do",
+    "example batao",
+    "udaharan",
+    "udaharan do",
+    "jaise kya",
+    "misaal"
+   ],
+   "hi": [
+    "उदाहरण",
+    "उदाहरण दो",
+    "एग्ज़ाम्पल",
+    "एग्जांपल",
+    "जैसे क्या",
+    "मिसाल"
+   ]
+  },
+  {
+   "id": "dont_know",
+   "show": false,
+   "icon": "🤷",
+   "label": {
+    "en": "I don't know",
+    "hi": "मुझे नहीं पता"
+   },
+   "en": [
+    "i don't know",
+    "i do not know",
+    "no idea",
+    "don't know"
+   ],
+   "roman": [
+    "mujhe nahi pata",
+    "pata nahi",
+    "nahi pata",
+    "maloom nahi",
+    "malum nahi"
+   ],
+   "hi": [
+    "मुझे नहीं पता",
+    "पता नहीं",
+    "नहीं पता",
+    "मालूम नहीं"
+   ]
+  },
+  {
+   "id": "tired",
+   "show": false,
+   "icon": "😴",
+   "label": {
+    "en": "I am tired",
+    "hi": "मैं थक गया"
+   },
+   "en": [
+    "i am tired",
+    "tired",
+    "i am bored",
+    "bored",
+    "take a break",
+    "break"
+   ],
+   "roman": [
+    "thak gaya",
+    "thak gayi",
+    "thak gai",
+    "bore ho gaya",
+    "bore ho gayi",
+    "aaram",
+    "break chahiye"
+   ],
+   "hi": [
+    "थक गया",
+    "थक गई",
+    "थक गयी",
+    "बोर हो गया",
+    "बोर हो गई",
+    "आराम करना है"
+   ]
+  },
+  {
+   "id": "what_now",
+   "show": true,
+   "icon": "🧭",
+   "label": {
+    "en": "What do I do now?",
+    "hi": "अब क्या करूँ?"
+   },
+   "en": [
+    "what do i do",
+    "what do i do now",
+    "what now",
+    "what should i do",
+    "what next"
+   ],
+   "roman": [
+    "ab kya karu",
+    "ab kya karun",
+    "ab kya kare",
+    "kya karna hai",
+    "aage kya"
+   ],
+   "hi": [
+    "अब क्या करूँ",
+    "अब क्या करूं",
+    "क्या करना है",
+    "अब क्या करना है",
+    "आगे क्या"
+   ]
+  },
+  {
+   "id": "previous_lesson",
+   "show": false,
+   "icon": "⏮️",
+   "label": {
+    "en": "Previous lesson",
+    "hi": "पिछला पाठ"
+   },
+   "en": [
+    "previous lesson",
+    "last lesson",
+    "lesson before"
+   ],
+   "roman": [
+    "pichla lesson",
+    "pichla paath",
+    "pichhla lesson"
+   ],
+   "hi": [
+    "पिछला पाठ",
+    "पिछला लेसन",
+    "पिछली क्लास"
+   ]
+  },
+  {
+   "id": "what_to_ask",
+   "show": false,
+   "icon": "❓",
+   "label": {
+    "en": "What can I ask?",
+    "hi": "मैं क्या पूछूँ?"
+   },
+   "en": [
+    "what can i ask",
+    "what should i ask"
+   ],
+   "roman": [
+    "kya puchu",
+    "kya poochun",
+    "kya puchna chahiye"
+   ],
+   "hi": [
+    "क्या पूछूँ",
+    "क्या पूछूं",
+    "मुझे क्या पूछना चाहिए"
+   ]
+  },
+  {
+   "id": "hindi",
+   "show": true,
+   "icon": "🇮🇳",
+   "label": {
+    "en": "Speak Hindi",
+    "hi": "हिंदी में बोलो"
+   },
+   "en": [
+    "hindi",
+    "speak hindi",
+    "in hindi",
+    "explain in hindi"
+   ],
+   "roman": [
+    "hindi mein",
+    "hindi me",
+    "hindi mein batao",
+    "hindi mein bolo"
+   ],
+   "hi": [
+    "हिंदी",
+    "हिंदी में",
+    "हिंदी में बताओ",
+    "हिंदी में बोलो"
+   ]
+  },
+  {
+   "id": "english",
+   "show": true,
+   "icon": "🔤",
+   "label": {
+    "en": "Speak English",
+    "hi": "English में बोलो"
+   },
+   "en": [
+    "english",
+    "speak english",
+    "in english"
+   ],
+   "roman": [
+    "english mein",
+    "angrezi",
+    "angrezi mein"
+   ],
+   "hi": [
+    "इंग्लिश",
+    "अंग्रेज़ी",
+    "अंग्रेजी",
+    "इंग्लिश में"
+   ]
+  },
+  {
+   "id": "slower",
+   "show": true,
+   "icon": "🐢",
+   "label": {
+    "en": "Speak slowly",
+    "hi": "धीरे बोलो"
+   },
+   "en": [
+    "slow",
+    "slowly",
+    "speak slowly",
+    "slower"
+   ],
+   "roman": [
+    "dheere",
+    "dheere bolo",
+    "dhire"
+   ],
+   "hi": [
+    "धीरे",
+    "धीरे बोलो"
+   ]
+  },
+  {
+   "id": "faster",
+   "show": false,
+   "icon": "🐇",
+   "label": {
+    "en": "Speak faster",
+    "hi": "जल्दी बोलो"
+   },
+   "en": [
+    "fast",
+    "faster",
+    "speak faster"
+   ],
+   "roman": [
+    "jaldi",
+    "jaldi bolo",
+    "tez"
+   ],
+   "hi": [
+    "जल्दी",
+    "जल्दी बोलो",
+    "तेज़"
+   ]
+  },
+  {
+   "id": "stop",
+   "show": true,
+   "icon": "✋",
+   "label": {
+    "en": "Stop",
+    "hi": "रुको"
+   },
+   "en": [
+    "stop",
+    "quiet",
+    "be quiet",
+    "wait"
+   ],
+   "roman": [
+    "ruko",
+    "bas",
+    "chup"
+   ],
+   "hi": [
+    "रुको",
+    "बस",
+    "चुप"
+   ]
+  },
+  {
+   "id": "progress",
+   "show": true,
+   "icon": "⭐",
+   "label": {
+    "en": "My stars",
+    "hi": "मेरे स्टार"
+   },
+   "en": [
+    "my stars",
+    "my progress",
+    "show progress",
+    "badges"
+   ],
+   "roman": [
+    "mere star",
+    "meri pragati"
+   ],
+   "hi": [
+    "मेरे स्टार",
+    "मेरी प्रगति"
+   ]
+  },
+  {
+   "id": "whatcanisay",
+   "show": false,
+   "icon": "💬",
+   "label": {
+    "en": "What can I say?",
+    "hi": "मैं क्या बोल सकता हूँ?"
+   },
+   "en": [
+    "what can i say",
+    "what can you do",
+    "commands"
+   ],
+   "roman": [
+    "kya bol sakta",
+    "kya kar sakti ho"
+   ],
+   "hi": [
+    "क्या बोल सकता हूँ",
+    "क्या कर सकती हो"
+   ]
+  },
+  {
+   "id": "continue_learning",
+   "show": true,
+   "icon": "▶️",
+   "label": {
+    "en": "Start learning",
+    "hi": "सीखना शुरू करो"
+   },
+   "en": [
+    "start learning",
+    "continue learning",
+    "teach me",
+    "let's learn",
+    "start"
+   ],
+   "roman": [
+    "seekhna hai",
+    "sikhao",
+    "shuru karo"
+   ],
+   "hi": [
+    "सीखना है",
+    "सिखाओ",
+    "शुरू करो"
+   ]
+  },
+  {
+   "id": "games",
+   "show": true,
+   "icon": "🎮",
+   "label": {
+    "en": "Play a game",
+    "hi": "खेल खेलो"
+   },
+   "en": [
+    "game",
+    "play a game",
+    "games",
+    "play"
+   ],
+   "roman": [
+    "khel",
+    "khelna hai",
+    "game khelna"
+   ],
+   "hi": [
+    "खेल",
+    "खेलना है",
+    "गेम"
+   ]
+  },
+  {
+   "id": "open_notepad",
+   "show": true,
+   "icon": "📝",
+   "label": {
+    "en": "Open Notepad",
+    "hi": "Notepad खोलो"
+   },
+   "en": [
+    "open notepad",
+    "notepad"
+   ],
+   "roman": [
+    "notepad kholo"
+   ],
+   "hi": [
+    "नोटपैड",
+    "नोटपैड खोलो"
+   ]
+  },
+  {
+   "id": "open_paint",
+   "show": true,
+   "icon": "🎨",
+   "label": {
+    "en": "Open Paint",
+    "hi": "Paint खोलो"
+   },
+   "en": [
+    "open paint",
+    "paint"
+   ],
+   "roman": [
+    "paint kholo"
+   ],
+   "hi": [
+    "पेंट",
+    "पेंट खोलो"
+   ]
+  },
+  {
+   "id": "open_calculator",
+   "show": false,
+   "icon": "🧮",
+   "label": {
+    "en": "Open Calculator",
+    "hi": "Calculator खोलो"
+   },
+   "en": [
+    "open calculator",
+    "calculator"
+   ],
+   "roman": [
+    "calculator kholo"
+   ],
+   "hi": [
+    "कैलकुलेटर",
+    "कैलकुलेटर खोलो"
+   ]
+  },
+  {
+   "id": "open_files",
+   "show": true,
+   "icon": "📁",
+   "label": {
+    "en": "Open my files",
+    "hi": "मेरी फ़ाइलें खोलो"
+   },
+   "en": [
+    "open my files",
+    "my files",
+    "open folder",
+    "files"
+   ],
+   "roman": [
+    "meri file kholo",
+    "folder kholo"
+   ],
+   "hi": [
+    "मेरी फ़ाइलें",
+    "फ़ोल्डर खोलो"
+   ]
+  },
+  {
+   "id": "yes",
+   "show": false,
+   "icon": "👍",
+   "label": {
+    "en": "Yes",
+    "hi": "हाँ"
+   },
+   "en": [
+    "yes",
+    "yeah",
+    "yes please",
+    "correct",
+    "right",
+    "ok",
+    "okay"
+   ],
+   "roman": [
+    "haan",
+    "ha",
+    "ji",
+    "haan ji",
+    "theek hai"
+   ],
+   "hi": [
+    "हाँ",
+    "हां",
+    "जी",
+    "हाँ जी",
+    "ठीक है"
+   ]
+  },
+  {
+   "id": "no",
+   "show": false,
+   "icon": "👎",
+   "label": {
+    "en": "No",
+    "hi": "नहीं"
+   },
+   "en": [
+    "no",
+    "nope",
+    "not now",
+    "wrong"
+   ],
+   "roman": [
+    "nahi",
+    "nahin",
+    "na"
+   ],
+   "hi": [
+    "नहीं",
+    "ना"
+   ]
+  },
+  {
+   "id": "placement",
+   "en": [
+    "i already know",
+    "i know computers",
+    "test me",
+    "skip basics"
+   ],
+   "roman": [
+    "mujhe pehle se aata hai",
+    "mujhe aata hai",
+    "pehle se aata",
+    "test lo"
+   ],
+   "hi": [
+    "मुझे पहले से आता है",
+    "पहले से आता है",
+    "मुझे आता है",
+    "टेस्ट लो"
+   ]
+  }
+ ],
+ "numbers": {
+  "5": [
+   "5",
+   "five",
+   "paanch",
+   "panch",
+   "पांच",
+   "पाँच"
+  ],
+  "6": [
+   "6",
+   "six",
+   "chhe",
+   "chah",
+   "छह",
+   "छः"
+  ],
+  "7": [
+   "7",
+   "seven",
+   "saat",
+   "सात"
+  ],
+  "8": [
+   "8",
+   "eight",
+   "aath",
+   "आठ"
+  ],
+  "9": [
+   "9",
+   "nine",
+   "nau",
+   "नौ"
+  ],
+  "10": [
+   "10",
+   "ten",
+   "das",
+   "दस"
+  ],
+  "11": [
+   "11",
+   "eleven",
+   "gyarah",
+   "ग्यारह"
+  ],
+  "12": [
+   "12",
+   "twelve",
+   "barah",
+   "बारह"
+  ]
+ }
+}

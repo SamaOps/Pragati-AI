@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.devdata/
+models/
+bin/
+dist/
+build/
+*.spec
+pragya-app/ui/voice-lab/
+pragya-app/pragya.config.json

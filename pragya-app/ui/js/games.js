@@ -1,0 +1,164 @@
+/* Mouse and keyboard games. Each game: (el, step, done) and calls done({mistakes}) when finished. */
+"use strict";
+(function () {
+  const P = window.Pragya, S = P.S;
+  const praise = [{ en: "Great!", hi: "बहुत बढ़िया!" }, { en: "Well done!", hi: "शाबाश!" }, { en: "Super!", hi: "सुपर!" }, { en: "Yes!", hi: "हाँ, सही!" }];
+  const cheer = () => P.say(praise[Math.floor(Math.random() * praise.length)], { remember: false });
+  const counter = (n, total) => `<div class="row" style="justify-content:center;font-size:28px;font-weight:800">${"⭐".repeat(n)}<span style="opacity:.25">${"⭐".repeat(Math.max(total - n, 0))}</span></div>`;
+
+  const G = (P.games = {});
+
+  /* ---------- click: pop balloons that float up */
+  G.balloons = function (el, step, done) {
+    const total = step.count || 8; let popped = 0, misses = 0;
+    el.innerHTML = `<div id="gcount">${counter(0, total)}</div>
+      <div id="sky" style="position:relative;height:380px;border-radius:22px;background:linear-gradient(#DBEAFE,#F0F9FF);overflow:hidden;cursor:crosshair"></div>`;
+    const sky = P.$("#sky", el); const colors = ["🎈", "🎈", "🎈"]; const hues = [0, 120, 200, 280, 40];
+    sky.addEventListener("click", (e) => { if (e.target === sky) misses++; });
+    function spawn() {
+      if (popped >= total || !document.body.contains(sky)) return;
+      const b = document.createElement("button");
+      b.textContent = colors[0]; b.setAttribute("aria-label", "balloon");
+      const x = 8 + Math.random() * 80, dur = 7 + Math.random() * 3;
+      b.style.cssText = `position:absolute;left:${x}%;bottom:-90px;font-size:72px;background:none;border:0;filter:hue-rotate(${hues[Math.floor(Math.random() * 5)]}deg);transition:bottom ${dur}s linear`;
+      sky.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => (b.style.bottom = "420px")));
+      b.addEventListener("click", (e) => {
+        e.stopPropagation(); P.sound("pop"); popped++; b.textContent = "💥"; b.style.transition = "none";
+        setTimeout(() => b.remove(), 250);
+        P.$("#gcount", el).innerHTML = counter(popped, total);
+        if (popped === total) { P.sound("ok"); done({ mistakes: misses > 6 ? 2 : misses > 2 ? 1 : 0 }); }
+        else if (popped % 3 === 0) cheer();
+      });
+      setTimeout(() => b.remove(), dur * 1000 + 200);
+    }
+    for (let i = 0; i < 3; i++) setTimeout(spawn, i * 700);
+    const iv = setInterval(() => { if (popped >= total || !document.body.contains(sky)) return clearInterval(iv); if (sky.children.length < 4) spawn(); }, 900);
+  };
+
+  /* ---------- double-click: open gift boxes */
+  G.gifts = function (el, step, done) {
+    const total = step.count || 4; let opened = 0, singles = 0;
+    const prizes = ["🧸", "🚲", "📚", "🏏", "🎨", "⚽"];
+    el.innerHTML = `<div id="gcount">${counter(0, total)}</div><div class="grid g4" style="margin-top:14px">${Array.from({ length: total }, (_, i) => `<button class="tile center" data-g="${i}" style="min-height:190px"><span class="ic" style="font-size:96px">🎁</span></button>`).join("")}</div>`;
+    el.querySelectorAll("[data-g]").forEach((b) => {
+      b.addEventListener("click", () => { if (b.dataset.open) return; singles++; b.animate([{ transform: "rotate(-6deg)" }, { transform: "rotate(6deg)" }, { transform: "none" }], 300); if (singles === 3) P.say({ en: "Click two times, quickly: click-click!", hi: "दो बार जल्दी-जल्दी क्लिक करो: क्लिक-क्लिक!" }, { remember: false }); });
+      b.addEventListener("dblclick", () => {
+        if (b.dataset.open) return; b.dataset.open = 1; opened++; P.sound("star");
+        b.querySelector(".ic").textContent = prizes[opened % prizes.length]; b.setAttribute("aria-pressed", "true");
+        P.$("#gcount", el).innerHTML = counter(opened, total);
+        if (opened === total) { P.sound("ok"); done({ mistakes: singles > 10 ? 2 : singles > 5 ? 1 : 0 }); } else cheer();
+      });
+    });
+  };
+
+  /* ---------- drag and drop: fruits into the basket (pointer events: mouse and touchpad) */
+  G.drag = function (el, step, done) {
+    const fruits = ["🍎", "🍌", "🍇", "🥭", "🍊"].slice(0, step.count || 5); let inBasket = 0, drops = 0;
+    el.innerHTML = `<div id="gcount">${counter(0, fruits.length)}</div>
+      <div id="field" style="position:relative;height:380px;border-radius:22px;background:#F0FDF4;overflow:hidden;touch-action:none">
+        <div id="basket" style="position:absolute;right:40px;bottom:30px;width:200px;height:170px;border:4px dashed #15803D;border-radius:30px;display:grid;place-items:center;font-size:110px">🧺</div>
+        ${fruits.map((f, i) => `<div class="fruit" style="position:absolute;left:${30 + (i % 3) * 110}px;top:${40 + Math.floor(i / 3) * 140}px;font-size:76px;cursor:grab;user-select:none">${f}</div>`).join("")}
+      </div>`;
+    const field = P.$("#field", el), basket = P.$("#basket", el);
+    field.querySelectorAll(".fruit").forEach((f) => {
+      let sx, sy, ox, oy, dragging = false;
+      f.addEventListener("pointerdown", (e) => { dragging = true; f.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = f.offsetLeft; oy = f.offsetTop; f.style.cursor = "grabbing"; f.style.transform = "scale(1.15)"; });
+      f.addEventListener("pointermove", (e) => { if (!dragging) return; f.style.left = ox + e.clientX - sx + "px"; f.style.top = oy + e.clientY - sy + "px"; });
+      f.addEventListener("pointerup", () => {
+        if (!dragging) return; dragging = false; drops++; f.style.transform = ""; f.style.cursor = "grab";
+        const a = f.getBoundingClientRect(), b = basket.getBoundingClientRect();
+        const cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+        if (cx > b.left && cx < b.right && cy > b.top && cy < b.bottom) {
+          inBasket++; P.sound("pop"); f.remove(); P.$("#gcount", el).innerHTML = counter(inBasket, fruits.length);
+          if (inBasket === fruits.length) { P.sound("ok"); done({ mistakes: drops - fruits.length > 5 ? 2 : drops - fruits.length > 2 ? 1 : 0 }); } else cheer();
+        }
+      });
+    });
+  };
+
+  /* ---------- right-click: a magic menu */
+  G.rightclick = function (el, step, done) {
+    let lefts = 0;
+    el.innerHTML = `<div style="position:relative;height:380px;display:grid;place-items:center">
+      <div id="magic" style="width:240px;height:240px;border-radius:30px;background:#CBD5E1;display:grid;place-items:center;font-size:90px;transition:background .3s">🪄</div>
+      <div id="menu" class="hidden" style="position:absolute;background:#fff;border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:200px"></div></div>`;
+    const magic = P.$("#magic", el), menu = P.$("#menu", el);
+    const colors = [["Red", "#F87171"], ["Green", "#4ADE80"], ["Blue", "#60A5FA"], ["Yellow", "#FACC15"]];
+    menu.innerHTML = colors.map(([n, c]) => `<button data-c="${n}" style="display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 14px;font-size:21px;font-weight:700;border-radius:10px"><span style="width:22px;height:22px;border-radius:6px;background:${c}"></span>${n}</button>`).join("");
+    magic.addEventListener("click", () => { lefts++; P.say({ en: "That was a left click. Use the right button, or two fingers on the touchpad.", hi: "यह बायाँ क्लिक था। दायाँ बटन दबाओ, या टचपैड पर दो उंगलियों से टैप करो।" }, { remember: false }); });
+    magic.addEventListener("contextmenu", (e) => {
+      e.preventDefault(); P.sound("tap");
+      const r = el.getBoundingClientRect(); menu.style.left = e.clientX - r.left + "px"; menu.style.top = e.clientY - r.top + "px"; menu.classList.remove("hidden");
+      P.say({ en: "A menu opened! Now click Green.", hi: "मेन्यू खुल गया! अब Green पर क्लिक करो।" }, { remember: false });
+    });
+    menu.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      const c = colors.find((x) => x[0] === b.dataset.c); magic.style.background = c[1]; menu.classList.add("hidden");
+      if (c[0] === "Green") { P.sound("ok"); magic.textContent = "🌳"; done({ mistakes: lefts > 3 ? 1 : 0 }); }
+      else P.say({ en: `That is ${c[0]}. Right-click again and choose Green.`, hi: `यह ${c[0]} है। फिर से राइट-क्लिक करो और Green चुनो।` }, { remember: false });
+    }));
+  };
+
+  /* ---------- scroll: find the hidden star */
+  G.scroll = function (el, step, done) {
+    const things = ["🌳", "🏠", "🐄", "🌼", "🚌", "🐦", "🌻", "🏫", "🐐", "🌈", "🐟", "🚲"];
+    el.innerHTML = `<div id="scr" style="height:380px;overflow-y:auto;border-radius:22px;background:#FEF9C3;padding:20px;border:3px solid var(--line)">
+      ${things.map((t) => `<div style="font-size:64px;padding:24px 0;text-align:${Math.random() > 0.5 ? "left" : "right"}">${t}</div>`).join("")}
+      <div style="text-align:center;padding:30px"><button id="star" style="font-size:110px;background:none;border:0">⭐</button></div></div>`;
+    const sc = P.$("#scr", el); let told = false;
+    sc.addEventListener("scroll", () => { if (!told && sc.scrollTop > 200) { told = true; P.say({ en: "Keep going down!", hi: "और नीचे जाओ!" }, { remember: false }); } });
+    P.$("#star", el).addEventListener("click", () => { P.sound("ok"); done({ mistakes: 0 }); });
+  };
+
+  /* ---------- keyboard: find the letter */
+  G.keyfind = function (el, step, done) {
+    const pool = "ASDFGHJKLQWERTYUIOPZXCVBNM".split(""); const total = step.count || 8;
+    let n = 0, wrong = 0, target = "";
+    const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+    el.innerHTML = `<div id="gcount">${counter(0, total)}</div>
+      <div class="center"><div id="big" style="font-size:150px;font-weight:900;color:var(--lv);line-height:1.1"></div></div>
+      <div id="kb" style="display:grid;gap:8px;justify-items:center">${rows.map((r, i) => `<div style="display:flex;gap:8px;margin-left:${i * 26}px">${[...r].map((c) => `<span data-k="${c}" style="width:54px;height:54px;border-radius:10px;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-weight:800;font-size:22px">${c}</span>`).join("")}</div>`).join("")}</div>`;
+    const next = () => {
+      target = pool[Math.floor(Math.random() * pool.length)];
+      P.$("#big", el).textContent = target;
+      el.querySelectorAll("[data-k]").forEach((k) => (k.style.background = "#fff"));
+      if (wrong >= 2) { const k = el.querySelector(`[data-k="${target}"]`); if (k) k.style.background = "#FDE68A"; }
+      P.say({ en: `Press ${target}`, hi: `${target} दबाओ` }, { remember: true });
+    };
+    const onKey = (e) => {
+      if (!document.body.contains(el)) return document.removeEventListener("keydown", onKey);
+      if (e.key.length !== 1) return;
+      const k = e.key.toUpperCase();
+      const cell = el.querySelector(`[data-k="${k}"]`);
+      if (k === target) {
+        n++; wrong = 0; P.sound("pop"); if (cell) cell.style.background = "#BBF7D0"; P.$("#gcount", el).innerHTML = counter(n, total);
+        if (n === total) { document.removeEventListener("keydown", onKey); P.sound("ok"); done({ mistakes: 0 }); } else setTimeout(next, 450);
+      } else { wrong++; P.sound("bad"); if (cell) cell.style.background = "#FECACA"; if (wrong === 2) next(); }
+    };
+    document.addEventListener("keydown", onKey); next();
+  };
+
+  /* ---------- special keys: Space, Enter, Backspace, Shift */
+  G.specialkeys = function (el, step, done) {
+    const tasks = [
+      { key: " ", name: "Space", say: { en: "Press the long Space bar.", hi: "लंबा Space बटन दबाओ।" } },
+      { key: "Enter", name: "Enter ↵", say: { en: "Press Enter.", hi: "Enter दबाओ।" } },
+      { key: "Backspace", name: "⌫ Backspace", say: { en: "Press Backspace. It is at the top right.", hi: "Backspace दबाओ। यह ऊपर दाईं ओर है।" } },
+      { key: "A", shift: true, name: "Shift + a", say: { en: "Hold Shift and press A, to make a capital A.", hi: "Shift दबाकर रखो और A दबाओ, बड़ा A बनेगा।" } },
+    ];
+    let i = 0, wrong = 0;
+    const show = () => {
+      el.innerHTML = `${counter(i, tasks.length)}<div class="center" style="margin:30px 0"><div style="display:inline-block;padding:30px 60px;border-radius:24px;background:#fff;border:4px solid var(--lv);font-size:64px;font-weight:900;box-shadow:0 8px 0 var(--line)">${tasks[i].name}</div></div>${P.pic("keyboard")}`;
+      P.say(tasks[i].say);
+    };
+    const onKey = (e) => {
+      if (!document.body.contains(el)) return document.removeEventListener("keydown", onKey);
+      if (["Shift", "Control", "Alt"].includes(e.key)) return;
+      e.preventDefault();
+      const t = tasks[i];
+      const ok = t.shift ? e.key === "A" : e.key === t.key;
+      if (ok) { i++; P.sound("pop"); if (i === tasks.length) { document.removeEventListener("keydown", onKey); P.sound("ok"); el.innerHTML = counter(i, tasks.length); done({ mistakes: wrong > 4 ? 1 : 0 }); } else show(); }
+      else { wrong++; P.sound("bad"); if (t.shift && e.key === "a") P.say({ en: "That is a small a. Hold Shift first, then press A.", hi: "यह छोटा a है। पहले Shift दबाकर रखो, फिर A दबाओ।" }, { remember: false }); }
+    };
+    document.addEventListener("keydown", onKey); show();
+  };
+})();

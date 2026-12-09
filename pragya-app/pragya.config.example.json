@@ -1,0 +1,16 @@
+{
+  "_help": "Copy to pragya.config.json next to Pragati.exe. All keys are optional.",
+  "sync_url": "",
+  "sync_token": "",
+  "update_manifest_url": "",
+  "ai_teaching": false,
+  "wake_word_allowed": false,
+  "_wake_help": "Pilot: false keeps the 'Pragati' wake word off (a class of children talking wakes her by mistake). Students tap the orb or press Ctrl+Space.",
+  "whisper_model": "",
+  "_whisper_help": "Empty = automatic: whisper-small on 8 GB laptops, whisper-base on 4 GB if installed. Or name a folder in models/stt.",
+  "tts_command": {
+    "_help": "Optional: a command that turns {text_file} into a WAV at {out}, e.g. the AI Labs / AI4Bharat Indic voice. Leave empty to use Kokoro / Piper / Windows voices.",
+    "hi": "",
+    "en": ""
+  }
+}

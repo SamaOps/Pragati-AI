@@ -1,0 +1,388 @@
+"""
+The bridge between the screens (ui/) and the laptop. Every public method here can be called
+from JavaScript as `await window.pywebview.api.<name>(...)`.
+
+Keep internal objects in underscore attributes: pywebview exposes public attributes to JS.
+"""
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+from . import __version__, actions, paths
+from .llm import Helper, detect_hardware_tier
+from .qa import clean
+from .safety import Safety
+from .store import Store
+from .stt import STT
+from .sync import SyncManager
+from .tts import TTS, load_config, load_voice
+from .updater import AutoUpdater
+
+
+class Api:
+    def __init__(self, store: Store, log=print):
+        self._log = log
+        self._store = store
+        self._window = None
+        self._coach_prev = None
+        self._current = None  # the student using the laptop now (shared with the desktop agent)
+        self._agent = None
+        self._exit_to_orb = None
+        self._stop_other = None  # set by the floating helper: stops its voice
+        self._on_wake = lambda: self._js("window.Pragya && Pragya.onWake()")
+        cfg = load_config(paths.install_dir() / "pragya.config.json")
+        self._cfg = cfg
+        self._safety = Safety(paths.CONTENT_DIR)
+        self._stt = STT(paths.MODELS_DIR, paths.BIN_DIR, log=log, ram_gb=detect_hardware_tier().get("ram_gb"),
+                        whisper_model=str(cfg.get("whisper_model", "")))
+        self._tts = TTS(paths.MODELS_DIR, paths.BIN_DIR, cfg, log=log, voice=load_voice(paths.CONTENT_DIR))
+        self._helper = Helper(paths.CONTENT_DIR, paths.MODELS_DIR, paths.BIN_DIR, self._safety, log=log)
+        if cfg.get("llm_model"):  # a teacher/IT person picked the model file by name
+            from .llm import choose_model
+            self._helper.model = choose_model(paths.MODELS_DIR / "llm", self._helper.hw.get("ram_gb", 4.0),
+                                              str(cfg["llm_model"]))
+        self._helper.may_teach = bool(cfg.get("ai_teaching", False))  # see docs/IMPROVEMENT_PLAN.md
+        # New questions ("what is Bluetooth?") are answered by the offline AI, checked for safety and language,
+        # saved, and listed for the teacher to keep or remove. "ai_answers": false turns this off.
+        from .ai_memory import AiMemory
+        self._helper.may_answer = bool(cfg.get("ai_answers", True))
+        self._helper.memory = AiMemory(paths.data_dir() / "ai_answers.json")
+        self._sync = SyncManager(store, cfg, log=log)
+        self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
+        curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
+        self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
+
+    # ------------------------------------------------------------ lifecycle
+    def _attach(self, window) -> None:
+        self._window = window
+
+    def _start_background(self) -> None:
+        """Load slow things after the window is visible (the 'waking up' screen covers this)."""
+        def work():
+            self._stt.warm_up()
+            self._helper.start()
+            self._sync.start()
+            self._updater.start()
+        threading.Thread(target=work, daemon=True).start()
+
+    def _shutdown(self) -> None:
+        self._sync.stop()
+        self._updater.stop()
+        self._helper.stop()
+
+    def _current_student(self):
+        """{"id", "name", "lang", "dir"} of the student logged in on the lessons screen, or None."""
+        s = self._current
+        if not s:
+            return None
+        return {"id": s["id"], "name": s["name"], "lang": s.get("lang", "hi"),
+                "dir": str(paths.student_folder(s["name"], s["id"]))}
+
+    def _js(self, code: str) -> None:
+        if self._window:
+            try:
+                self._window.evaluate_js(code)
+            except Exception:  # noqa: BLE001
+                pass
+
+    # ------------------------------------------------------------ boot
+    def boot(self) -> dict:
+        return {
+            "version": __version__,
+            "os": "windows" if actions.IS_WIN else "other",
+            "stt": self._stt.capabilities(),
+            "tts": self._tts.capabilities(),
+            "ai": {
+                "installed": bool(self._helper.model and (self._helper.server_exe or self._helper._llama_cpp is not None)),
+                "ready": self._helper.ready,
+                "teaching": self._helper.may_teach,
+                "hw": self._helper.hw,
+            },
+            "laptop_id": self._store.get_setting("laptop_id"),
+            "wake_word": self._store.get_setting("wake_word") == "1" and bool(self._cfg.get("wake_word_allowed", False)),
+            "wake_word_allowed": bool(self._cfg.get("wake_word_allowed", False)),
+            "school": self._store.get_setting("school_name") or "",
+            "autostart": self._autostart(),
+            "agent": self._agent is not None,
+        }
+
+    @staticmethod
+    def _autostart() -> bool:
+        from .agent import winos
+
+        return winos.autostart_enabled()
+
+    def status(self) -> dict:
+        return {"ai_ready": self._helper.ready}
+
+    # ------------------------------------------------------------ students and progress
+    def students(self) -> list:
+        return self._store.students()
+
+    def create_student(self, data: dict) -> dict:
+        s = self._store.create_student(data.get("name", ""), data.get("cls", 0), data.get("lang", "hi"),
+                                       data.get("avatar", ""), data.get("experience", "never"))
+        paths.student_folder(s["name"], s["id"])
+        self._store.log(s["id"], "profile_created")
+        return s
+
+    def update_student(self, sid: str, data: dict) -> dict:
+        return self._store.update_student(sid, **(data or {}))
+
+    def start_session(self, sid: str) -> int:
+        self._current = self._store.student(sid)
+        if self._agent and self._current:
+            self._agent.lang = self._current.get("lang") or self._agent.lang
+        return self._store.start_session(sid)
+
+    def end_session(self, session_id: int) -> None:
+        self._current = None
+        if session_id:
+            self._store.end_session(session_id)
+
+    def progress(self, sid: str) -> dict:
+        return self._store.progress(sid)
+
+    def record(self, sid: str, lesson_id: str, passed: bool, stars: int, detail: dict | None = None) -> dict:
+        return self._store.record_attempt(sid, lesson_id, passed, stars, detail)
+
+    def rate(self, sid: str, lesson_id: str, face: int) -> None:
+        self._store.rate(sid, lesson_id, face)
+
+    def log_event(self, sid: str | None, kind: str, detail=None) -> None:
+        self._store.log(sid, kind, detail)
+
+    # ------------------------------------------------------------ voice
+    def explain(self, sid, said: str, lang: str, mode: str = "simpler", topic: str = "") -> dict:
+        """The child said "समझ नहीं आया" / "example दो" and no simpler line is written: ask the AI."""
+        r = self._helper.explain(str(said or ""), lang, mode, topic)
+        if r.get("ok"):
+            self._store.log(sid, "explain_ai", {"mode": mode, "topic": topic})
+        return r
+
+    def listen(self, lang: str, phrases: list | None = None, max_seconds: float = 8.0, mode: str = "auto") -> dict:
+        def partial(text):
+            self._js(f"window.Pragya && Pragya.onPartial({json.dumps(text, ensure_ascii=False)})")
+        r = self._stt.listen(lang, phrases or None, float(max_seconds), on_partial=partial, mode=mode,
+                             commands=None if phrases else self._command_phrases(lang))
+        if phrases or not r.get("ok") or self._understood(r.get("text", "")):
+            return r
+        # The words made no sense to us: hear the same recording again with only words we know.
+        again = self._stt.rehear(self._vocab(lang))
+        if again and again.get("text") and self._understood(again["text"]):
+            again["first"] = r.get("text", "")
+            self._log(f"stt: second pass {r.get('text')!r} -> {again['text']!r}")
+            return again
+        return r
+
+    def _command_phrases(self, lang: str) -> list[str]:
+        """Command phrases in the recogniser's script: Devanagari for Hindi, English words for English."""
+        deva = lambda p: any("\u0900" <= c <= "\u097f" for c in p)  # noqa: E731
+        return [p for p in self._intent_phrases() if (deva(p) if lang == "hi" else not deva(p))]
+
+    def _understood(self, text: str) -> bool:
+        """True if the text is a command we know or a question we can answer."""
+        if not text.strip():
+            return False
+        t = clean(text)
+        if any(f" {p} " in t for p in self._intent_phrases()):
+            return True
+        return bool(self._helper.qa.match(text).get("found"))
+
+    def _intent_phrases(self) -> list[str]:
+        if not hasattr(self, "_intents_cache"):
+            d = json.loads((paths.CONTENT_DIR / "intents.json").read_text(encoding="utf-8"))
+            self._intents_cache = sorted({clean(p).strip() for it in d["intents"]
+                                          for k in ("en", "roman", "hi") for p in it.get(k, [])} - {""})
+        return self._intents_cache
+
+    def _vocab(self, lang: str) -> list[str]:
+        """Every word Pragati knows in this language: answer-bank words and command words."""
+        cache = self.__dict__.setdefault("_vocab_cache", {})
+        if lang not in cache:
+            kb = self._helper.faq
+            texts = [p for v in kb.get("syn", {}).values() for p in v]
+            for it in kb.get("items", []):
+                texts += it.get("k", []) + [it.get("t", {}).get(lang, "")]
+            texts += self._intent_phrases()
+            words = {w for t in texts for w in clean(t).split()}
+            deva = lambda w: any("\u0900" <= c <= "\u097f" for c in w)  # noqa: E731
+            cache[lang] = sorted(w for w in words if not w.isdigit() and (deva(w) if lang == "hi" else not deva(w)))
+        return cache[lang]
+
+    def cancel_listen(self) -> None:
+        self._stt.cancel()
+
+    def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
+        return self._tts.synth(text, lang, float(rate))
+
+    def voice_start(self) -> None:
+        """The lessons window started talking: the floating helper stops, so only one voice is heard."""
+        if self._stop_other:
+            self._stop_other()
+
+    def set_wake(self, enabled: bool, lang: str = "hi") -> dict:
+        if enabled and not self._cfg.get("wake_word_allowed", False):
+            # Pilot setting: in a classroom of children talking, she wakes by mistake. Tap the orb instead.
+            self._store.set_setting("wake_word", "0")
+            return {"ok": False, "reason": "wake word is switched off in pragya.config.json"}
+        self._store.set_setting("wake_word", "1" if enabled else "0")
+        self._stt.set_wake(bool(enabled), lang, on_wake=lambda: self._on_wake())
+        return {"ok": self._stt.capabilities()["available"]}
+
+    def ask(self, sid: str | None, question: str, lang: str, level_id: str | None = None,
+            lesson_title: str = "") -> dict:
+        res = self._helper.ask(question, lang, level_id, lesson_title)
+        self._store.log(sid, "help", {"source": res["source"], "flag": res.get("flag", "")})
+        return res
+
+    def start_guide(self, gid: str) -> dict:
+        """'Show me on my laptop' from an answer: the desktop helper walks the student through it."""
+        if not self._agent:
+            return {"ok": False}
+        threading.Thread(target=self._agent.start_guide, args=(gid,), daemon=True).start()
+        return {"ok": True}
+
+    def coach_tip(self, kind: str, text: str, lang: str = "en") -> dict:
+        kind = {"email": "email", "interview": "interview answer"}.get(kind, "answer")
+        return self._helper.tip(kind, str(text), lang)
+
+    def evaluate_speech(self, sid: str | None, lesson_id: str, prompt: str, transcript: str,
+                        seconds: float = 10.0, lang: str = "en") -> dict:
+        """Evaluate B2/B3 spoken English answer and record it."""
+        res = self._helper.evaluate_speech(prompt, transcript, float(seconds), lang)
+        if sid:
+            self._store.log(sid, "speaking", {
+                "lesson_id": lesson_id,
+                "wpm": res["wpm"],
+                "grammar_stars": res["grammar_stars"],
+                "fluency_stars": res["fluency_stars"],
+                "source": res["source"],
+            })
+        return res
+
+    def agent_command(self, text: str, lang: str = "hi") -> dict:
+        """Route a voice/text command through the Siri/Jarvis AI agent (also works in dev_server)."""
+        if self._agent:
+            self._agent.lang = lang
+            kind = self._agent.handle(text)
+            return {"ok": True, "kind": kind}
+        routed = self._helper.route_command(text, lang, "Lessons")
+        if routed:
+            return {"ok": True, **routed}
+        ans = self._helper.ask(text, lang, None, "using a laptop")
+        return {"ok": True, "action": "answer_question", "reply": ans.get("text"), "source": ans.get("source")}
+
+    def exit_to_orb(self) -> dict:
+        if self._exit_to_orb:
+            self._exit_to_orb()
+            return {"ok": True}
+        return {"ok": False}
+
+    # ------------------------------------------------------------ real laptop actions
+    def open_app(self, name: str) -> dict:
+        return actions.open_app(name)
+
+    def open_student_folder(self, sid: str) -> dict:
+        s = self._store.student(sid)
+        if not s:
+            return {"ok": False}
+        return actions.open_folder(paths.student_folder(s["name"], s["id"]))
+
+    def check(self, sid: str, spec: dict) -> dict:
+        s = self._store.student(sid)
+        if not s:
+            return {"ok": False, "detail": "no student"}
+        return actions.check(spec or {}, paths.student_folder(s["name"], s["id"]))
+
+    def coach(self, on: bool) -> None:
+        """Shrink Pragati to a small always-on-top helper while the student uses a real app."""
+        w = self._window
+        if not w:
+            return
+        try:
+            if on and self._coach_prev is None:
+                self._coach_prev = (w.width, w.height, w.x, w.y)
+                import webview
+
+                scr = webview.screens[0] if webview.screens else None
+                cw, ch = 440, 330
+                w.restore() if getattr(w, "maximized", False) else None
+                w.resize(cw, ch)
+                if scr:
+                    w.move(scr.width - cw - 16, scr.height - ch - 64)
+                w.on_top = True
+            elif not on and self._coach_prev is not None:
+                width, height, x, y = self._coach_prev
+                self._coach_prev = None
+                w.on_top = False
+                w.resize(width, height)
+                w.move(x, y)
+        except Exception as e:  # noqa: BLE001
+            self._log(f"coach: {e}")
+
+    # ------------------------------------------------------------ teacher
+    def teacher_login(self, pin: str) -> dict:
+        return self._store.check_teacher_pin(str(pin))
+
+    def teacher_set_pin(self, pin: str) -> dict:
+        try:
+            self._store.set_teacher_pin(str(pin))
+            return {"ok": True}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+
+    def teacher_overview(self) -> dict:
+        return self._store.overview(len(self._lesson_ids))
+
+    def teacher_ai_answers(self) -> list:
+        """Answers the AI gave to new questions, for the teacher to keep (✓) or remove (✗)."""
+        return self._helper.memory.to_check() if self._helper.memory else []
+
+    def teacher_review_ai(self, item_id: str, ok: bool) -> dict:
+        return {"ok": bool(self._helper.memory and self._helper.memory.review(str(item_id), bool(ok)))}
+
+    def teacher_history(self, sid: str) -> list:
+        return self._store.attempts(sid)
+
+    def teacher_settings(self, data: dict) -> dict:
+        if "school" in data:
+            self._store.set_setting("school_name", str(data["school"])[:80])
+        if "autostart" in data:
+            from .agent import winos
+
+            winos.set_autostart(bool(data["autostart"]), paths.launch_command("--agent"))
+        if "wake_word" in data:
+            self.set_wake(bool(data["wake_word"]), str(data.get("lang", "hi")))
+        return {"ok": True}
+
+    def export_csv(self) -> dict:
+        csv_text = self._store.export_csv(self._lesson_ids)
+        name = f"pragya_{self._store.get_setting('laptop_id')}.csv"
+        target = None
+        if self._window:
+            try:
+                import webview
+
+                res = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name,
+                                                      directory=str(paths.documents_dir()))
+                target = res if isinstance(res, str) else (res[0] if res else None)
+            except Exception as e:  # noqa: BLE001
+                self._log(f"export dialog: {e}")
+        if not target:
+            target = str(paths.documents_dir() / "Pragati" / name)
+        Path(target).parent.mkdir(parents=True, exist_ok=True)
+        Path(target).write_text(csv_text, encoding="utf-8-sig")
+        return {"ok": True, "path": target, "rows": csv_text.count("\n") - 1}
+
+    # ------------------------------------------------------------ sync & auto-update
+    def sync_status(self) -> dict:
+        return self._sync.status()
+
+    def trigger_sync(self) -> dict:
+        return self._sync.sync_once()
+
+    def check_update(self) -> dict:
+        return self._updater.check_and_apply()

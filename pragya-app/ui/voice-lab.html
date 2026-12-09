@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pragati voice lab</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
+<link rel="stylesheet" href="css/mascot.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/voice-lab.css">
+</head>
+<body class="lab">
+<main>
+  <div class="lab-head"><span class="lab-face" data-pragya-face></span>
+    <div><h1>Pragati didi's voice lab</h1>
+    <p class="lead">Play the same sentences in every voice and pick the friendliest one with a few students. Tap ❤️ on the ones they like.</p></div></div>
+  <section class="card"><h2>🎙️ Recorded voices <small class="muted">(made by tools/voice_lab.py)</small></h2><div id="rec"></div></section>
+  <section class="card"><h2>💻 Voices on this laptop <small class="muted">(Windows voices, live)</small></h2>
+    <div class="row sliders"><label>Speed <input type="range" id="rate" min="0.7" max="1.2" step="0.02"><b id="rateV"></b></label>
+    <label>Pitch <input type="range" id="pitch" min="0.8" max="1.4" step="0.02"><b id="pitchV"></b></label></div>
+    <div id="live"></div></section>
+  <section class="card"><h2>❤️ Liked</h2><div id="liked" class="lead">Nothing yet.</div>
+    <p class="muted">Put the winner in <code>ui/content/voice.json</code>, then run <code>tools/prerender_audio.py</code>.</p></section>
+</main>
+<script src="js/mascot.js"></script>
+<script src="js/voice-lab.js"></script>
+</body>
+</html>
