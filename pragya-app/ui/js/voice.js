@@ -115,9 +115,11 @@
     try { O.claim(); } catch (e) {}
     try {
       if (swara && (lang === "hi" || lang === "en")) {
-        await swara.speak(t, lang);
-        if (tk === token) karaoke(1);
-        return;
+        try {
+          await swara.speak(t, lang);
+          if (tk === token) karaoke(1);
+          return;
+        } catch (e) {}
       }
       if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
       const r = await Promise.resolve(O.api().speak(t, lang, O.rate())).catch(() => null);
