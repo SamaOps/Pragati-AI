@@ -1,6 +1,6 @@
 """
 Production auto-updater: checks a remote release manifest when online, verifies SHA-256,
-and atomically applies content-pack updates (or stages binary updates).
+and atomically applies content-pack updates or stages/launches a Windows installer (.exe).
 
 Completely silent and non-blocking when the laptop is offline.
 """
@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import threading
 import urllib.request
@@ -35,6 +36,7 @@ class AutoUpdater:
         self.cfg = config or {}
         self.log = log
         self.manifest_url = (os.environ.get("PRAGYA_UPDATE_URL") or self.cfg.get("update_manifest_url") or "").strip()
+        self.token = (os.environ.get("PRAGYA_UPDATE_TOKEN") or self.cfg.get("update_token") or "").strip()
         self._stop = threading.Event()
         self.state = {
             "configured": bool(self.manifest_url),
@@ -42,6 +44,7 @@ class AutoUpdater:
             "latest": __version__,
             "available": False,
             "applied": False,
+            "installer_path": "",
             "status": "idle",
             "error": "",
         }
@@ -61,13 +64,19 @@ class AutoUpdater:
     def stop(self) -> None:
         self._stop.set()
 
-    def check_and_apply(self) -> dict:
-        """Check manifest URL; if newer version exists and SHA-256 matches, apply content update."""
+    def _request(self, url: str) -> urllib.request.Request:
+        headers = {"User-Agent": f"PragatiAI/{__version__}"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        return urllib.request.Request(url, headers=headers)
+
+    def check_and_apply(self, launch_installer: bool = False) -> dict:
+        """Check manifest URL; verify SHA-256; apply content zip or stage/run Windows installer."""
         if not self.manifest_url:
             return dict(self.state)
         try:
             self.state["status"] = "checking"
-            with urllib.request.urlopen(self.manifest_url, timeout=5.0) as r:
+            with urllib.request.urlopen(self._request(self.manifest_url), timeout=5.0) as r:
                 manifest = json.loads(r.read().decode("utf-8"))
             latest = str(manifest.get("version") or __version__)
             self.state["latest"] = latest
@@ -77,20 +86,43 @@ class AutoUpdater:
                 return dict(self.state)
 
             self.state["available"] = True
-            bundle_url = str(manifest.get("content_url") or manifest.get("url") or "").strip()
+            bundle_url = str(
+                manifest.get("installer_url") or manifest.get("content_url") or manifest.get("url") or ""
+            ).strip()
             expected_sha = str(manifest.get("sha256") or "").strip().lower()
             if not bundle_url or not expected_sha:
                 self.state["status"] = "available_manual"
                 return dict(self.state)
 
             self.state["status"] = "downloading"
+            with urllib.request.urlopen(self._request(bundle_url), timeout=60.0) as br:
+                data = br.read()
+            actual_sha = hashlib.sha256(data).hexdigest().lower()
+            if actual_sha != expected_sha:
+                raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")
+
+            is_exe = bundle_url.lower().split("?")[0].endswith(".exe") or manifest.get("type") == "installer"
+            if is_exe:
+                updates_dir = self.install_dir / "updates"
+                updates_dir.mkdir(parents=True, exist_ok=True)
+                exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
+                exe_path.write_bytes(data)
+                self.state["installer_path"] = str(exe_path)
+                self.state["status"] = "installer_ready"
+                self.state["error"] = ""
+                if launch_installer and os.name == "nt":
+                    subprocess.Popen(
+                        [str(exe_path), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+                        creationflags=0x08000000,
+                        close_fds=True,
+                    )
+                    self.state["applied"] = True
+                    self.state["status"] = "installer_launched"
+                self.log(f"updater: staged installer {exe_path.name}")
+                return dict(self.state)
+
             with tempfile.TemporaryDirectory() as tmp:
                 zip_path = Path(tmp) / "update.zip"
-                with urllib.request.urlopen(bundle_url, timeout=30.0) as br:
-                    data = br.read()
-                actual_sha = hashlib.sha256(data).hexdigest().lower()
-                if actual_sha != expected_sha:
-                    raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")
                 zip_path.write_bytes(data)
                 self._apply_zip(zip_path, Path(tmp) / "stage")
 
@@ -132,6 +164,5 @@ class AutoUpdater:
             if backup.exists():
                 shutil.rmtree(backup, ignore_errors=True)
         else:
-            # Binary/full-app update staged for next restart
             staged_zip = self.install_dir / "pending_update.zip"
             shutil.copy2(str(zip_path), str(staged_zip))

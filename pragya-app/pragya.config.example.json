@@ -3,6 +3,7 @@
   "sync_url": "",
   "sync_token": "",
   "update_manifest_url": "",
+  "update_token": "",
   "ai_teaching": false,
   "wake_word_allowed": false,
   "_wake_help": "Pilot: false keeps the 'Pragati' wake word off (a class of children talking wakes her by mistake). Students tap the orb or press Ctrl+Space.",

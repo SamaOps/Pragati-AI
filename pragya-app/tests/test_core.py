@@ -330,6 +330,23 @@ class ProductionAITests(unittest.TestCase):
         self.assertEqual((ui_dir / "content" / "new.txt").read_text(encoding="utf-8"), "v2")
         self.assertFalse((ui_dir / "content" / "old.txt").exists())
 
+        # Private repo token + .exe installer staging
+        exe_bytes = b"MZ-fake-installer"
+        exe_sha = hashlib.sha256(exe_bytes).hexdigest()
+        exe_manifest = json.dumps({"version": "10.0.0", "installer_url": "http://127.0.0.1/Pragati-Setup.exe", "sha256": exe_sha}).encode()
+        seen_headers = []
+
+        def fake_open(req, timeout=0):
+            seen_headers.append(dict(req.header_items()))
+            return FakeResp(exe_manifest if len(seen_headers) == 1 else exe_bytes)
+
+        up2 = AutoUpdater(base, ui_dir, {"update_manifest_url": "http://127.0.0.1/v.json", "update_token": "tok123"}, log=lambda *_: None)
+        with patch("urllib.request.urlopen", side_effect=fake_open):
+            res2 = up2.check_and_apply(launch_installer=False)
+        self.assertEqual(res2["status"], "installer_ready")
+        self.assertTrue(Path(res2["installer_path"]).is_file())
+        self.assertEqual(seen_headers[0].get("Authorization"), "Bearer tok123")
+
 
 if __name__ == "__main__":
     unittest.main()
