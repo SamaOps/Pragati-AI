@@ -7,13 +7,23 @@ param([switch]$Installer, [switch]$Sign)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-if (-not (Test-Path .venv)) { py -3.11 -m venv .venv }
+#   CI: set PRAGATI_PYTHON to the Python to use, and PRAGATI_VERSION to stamp the version (e.g. from the release tag).
+if (-not (Test-Path .venv)) {
+  if ($env:PRAGATI_PYTHON) { & $env:PRAGATI_PYTHON -m venv .venv } else { py -3.11 -m venv .venv }
+}
 .\.venv\Scripts\python -m pip install --upgrade pip
 .\.venv\Scripts\python -m pip install -r requirements.txt
 
-.\.venv\Scripts\python -m unittest discover -s tests
-if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
+if (Test-Path tests) {  # tests/ is kept out of git, so a fresh checkout (CI) has none
+  .\.venv\Scripts\python -m unittest discover -s tests
+  if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
+}
 
+if ($env:PRAGATI_VERSION) {
+  # Stamp the release version into the app, so the updater compares the right number.
+  $init = "pragya\__init__.py"
+  (Get-Content $init) -replace '^__version__ = .*$', "__version__ = `"$($env:PRAGATI_VERSION)`"" | Set-Content $init -Encoding utf8
+}
 $version = (.\.venv\Scripts\python -c "import pragya; print(pragya.__version__)").Trim()
 $env:PRAGATI_VERSION = $version
 

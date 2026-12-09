@@ -1,6 +1,11 @@
 """
-Production auto-updater: checks a remote release manifest when online, verifies SHA-256,
+Production auto-updater: when online, finds the newest release, verifies SHA-256,
 and atomically applies content-pack updates or stages/launches a Windows installer (.exe).
+
+Two sources (pragya.config.json):
+  "update_github_repo": "owner/repo"  -> the latest GitHub release (its PragatiSetup.exe asset).
+                                          Private repo: set "update_token" to a read-only token.
+  "update_manifest_url": "https://..." -> a JSON manifest {version, installer_url|content_url, sha256}.
 
 Completely silent and non-blocking when the laptop is offline.
 """
@@ -13,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -29,6 +35,25 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
+GITHUB_API = "https://api.github.com"
+
+
+class _DropAuthOnHostChange(urllib.request.HTTPRedirectHandler):
+    """GitHub sends asset downloads to a signed storage URL on another host: never forward the token there
+    (it would leak, and the storage host rejects a request carrying two kinds of credentials)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
+            for k in [h for h in new.headers if h.lower() == "authorization"]:
+                del new.headers[k]
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
+
+_OPENER = urllib.request.build_opener(_DropAuthOnHostChange)
+
+
 class AutoUpdater:
     def __init__(self, install_dir: Path, ui_dir: Path, config: dict | None = None, log: Callable[[str], None] = print):
         self.install_dir = Path(install_dir)
@@ -36,10 +61,13 @@ class AutoUpdater:
         self.cfg = config or {}
         self.log = log
         self.manifest_url = (os.environ.get("PRAGYA_UPDATE_URL") or self.cfg.get("update_manifest_url") or "").strip()
+        self.github_repo = (os.environ.get("PRAGYA_UPDATE_REPO") or self.cfg.get("update_github_repo") or "").strip().strip("/")
+        self.github_api = (os.environ.get("PRAGYA_GITHUB_API") or GITHUB_API).rstrip("/")  # tests point this elsewhere
         self.token = (os.environ.get("PRAGYA_UPDATE_TOKEN") or self.cfg.get("update_token") or "").strip()
         self._stop = threading.Event()
         self.state = {
-            "configured": bool(self.manifest_url),
+            "configured": bool(self.manifest_url or self.github_repo),
+            "source": f"github:{self.github_repo}" if self.github_repo else self.manifest_url,
             "current": __version__,
             "latest": __version__,
             "available": False,
@@ -50,8 +78,8 @@ class AutoUpdater:
         }
 
     def start(self) -> None:
-        if not self.manifest_url:
-            self.log("updater: disabled (no update_manifest_url configured)")
+        if not (self.manifest_url or self.github_repo):
+            self.log("updater: disabled (no update_github_repo or update_manifest_url configured)")
             return
 
         def run():
@@ -85,20 +113,54 @@ class AutoUpdater:
         self.log(f"updater: launched installer {os.path.basename(exe_str)}")
         return True
 
-    def _request(self, url: str) -> urllib.request.Request:
+    def _request(self, url: str, accept: str = "") -> urllib.request.Request:
         headers = {"User-Agent": f"PragatiAI/{__version__}"}
+        if accept:
+            headers["Accept"] = accept
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         return urllib.request.Request(url, headers=headers)
 
+    def _get(self, url: str, timeout: float, accept: str = "") -> bytes:
+        with _OPENER.open(self._request(url, accept), timeout=timeout) as r:
+            return r.read()
+
+    def _github_manifest(self) -> dict:
+        """Turn the latest GitHub release into the same shape as a manifest file."""
+        api = f"{self.github_api}/repos/{self.github_repo}/releases/latest"
+        rel = json.loads(self._get(api, 10.0, "application/vnd.github+json").decode("utf-8"))
+        assets = rel.get("assets") or []
+        by_name = {str(a.get("name") or ""): a for a in assets}
+        exes = [a for a in assets if str(a.get("name", "")).lower().endswith(".exe")]
+        exes.sort(key=lambda a: not str(a.get("name", "")).lower().startswith("pragatisetup"))
+        zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
+        asset = (exes or zips or [None])[0]
+        out = {"version": str(rel.get("tag_name") or "").lstrip("vV")}
+        if not asset:
+            return out
+        sha = str(asset.get("digest") or "")  # GitHub fills this in: "sha256:<hex>"
+        sha = sha.split(":", 1)[1] if sha.lower().startswith("sha256:") else ""
+        side = by_name.get(f"{asset.get('name')}.sha256")
+        if not sha and side:  # fallback: a "<asset>.sha256" file next to it
+            raw = self._get(side["url"], 10.0, "application/octet-stream").decode("utf-8", "replace")
+            sha = (raw.split() or [""])[0]
+        # The API asset URL works for private repos too (with the token); the browser URL does not.
+        out["url"] = str(asset.get("url") or "")
+        out["type"] = "installer" if asset in exes else "content"
+        out["sha256"] = sha
+        out["_accept"] = "application/octet-stream"
+        return out
+
     def check_and_apply(self, launch_installer: bool = False) -> dict:
-        """Check manifest URL; verify SHA-256; apply content zip or stage/run Windows installer."""
-        if not self.manifest_url:
+        """Find the latest release; verify SHA-256; apply content zip or stage/run Windows installer."""
+        if not (self.manifest_url or self.github_repo):
             return dict(self.state)
         try:
             self.state["status"] = "checking"
-            with urllib.request.urlopen(self._request(self.manifest_url), timeout=5.0) as r:
-                manifest = json.loads(r.read().decode("utf-8"))
+            if self.github_repo:
+                manifest = self._github_manifest()
+            else:
+                manifest = json.loads(self._get(self.manifest_url, 5.0).decode("utf-8"))
             latest = str(manifest.get("version") or __version__)
             self.state["latest"] = latest
             if _ver_tuple(latest) <= _ver_tuple(__version__):
@@ -115,7 +177,8 @@ class AutoUpdater:
                 self.state["status"] = "available_manual"
                 return dict(self.state)
 
-            is_exe = bundle_url.lower().split("?")[0].endswith(".exe") or manifest.get("type") == "installer"
+            is_exe = manifest.get("type") == "installer" or (
+                manifest.get("type") != "content" and bundle_url.lower().split("?")[0].endswith(".exe"))
             updates_dir = self.install_dir / "updates"
             exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
             if is_exe and exe_path.is_file():
@@ -129,8 +192,7 @@ class AutoUpdater:
                     return dict(self.state)
 
             self.state["status"] = "downloading"
-            with urllib.request.urlopen(self._request(bundle_url), timeout=60.0) as br:
-                data = br.read()
+            data = self._get(bundle_url, 300.0, str(manifest.get("_accept") or ""))
             actual_sha = hashlib.sha256(data).hexdigest().lower()
             if actual_sha != expected_sha:
                 raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")

@@ -4,6 +4,7 @@ Start Pragya. Fully offline.
   Pragati.exe                 floating Pragati helper on the desktop (Jarvis mode)
   Pragati.exe --with-lessons  floating helper + lessons window
   Pragati.exe --lessons-only  only the lessons window (no desktop helper)
+  Pragati.exe --update-now    install the newest release now (silent), then exit
   add --debug for developer tools
   Pragati.exe restarts itself after a crash (see guard.py); `python -m pragya --guard` does the same.
 """
@@ -99,11 +100,30 @@ def _start_local_server(ui_dir: Path, api: Api, orb_getter) -> int:
     return port
 
 
+def update_now() -> int:
+    """`Pragati.exe --update-now`: check for an update and install it silently now (for IT staff and CI).
+    Writes update.json in the data folder (the windowed exe has no console). 0 = installing or up to date."""
+    from . import __version__
+    from .tts import load_config
+    from .updater import AutoUpdater
+
+    data = paths.data_dir()
+    logger = guard.setup_logging(data)
+    cfg = load_config(paths.install_dir() / "pragya.config.json")
+    state = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=logger.info).check_and_apply(launch_installer=True)
+    state["running_version"] = __version__
+    logger.info(f"update-now: {state}")
+    (data / "update.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    return 0 if state.get("status") in ("up_to_date", "installer_launched", "updated") else 1
+
+
 def main() -> None:
     if "--pilot-check" in sys.argv:
         from . import pilot_check
 
         return pilot_check.main(sys.argv[1:])
+    if "--update-now" in sys.argv:
+        return sys.exit(update_now())
     data = paths.data_dir()
     logger = guard.setup_logging(data)
     guard.install_crash_logging(logger)

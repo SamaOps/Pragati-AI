@@ -169,6 +169,16 @@ never grows past about 6 MB. The wake word is off unless `pragya.config.json` sa
 `"wake_word_allowed": true`, because a class of children talking wakes her by mistake: students tap the
 orb or press Ctrl+Space.
 
+**Releases and auto-update.** Push a tag such as `v0.1.2` and GitHub Actions (`.github/workflows/release.yml`)
+builds `PragatiSetup.exe` on Windows with the tag as its version, and publishes it as a GitHub release
+with a `.sha256` file. It then tests the update for real: it installs the previous release, runs
+`Pragati.exe --update-now` and checks that the laptop ends up on the new version. When a laptop is online,
+Pragati checks the latest release of `update_github_repo` 15 seconds after it starts. It refuses a file
+whose SHA-256 doesn't match, and installs the update silently when Pragati is closed. The repo is private,
+so each laptop's `pragya.config.json` needs `update_token`: a fine-grained token with read-only
+"Contents" access to this one repo. Models and `pragya.config.json` are not in the release and are
+kept as they are. `Pragati.exe --update-now` installs the latest release straight away.
+
 ## Models and engines (not included: download them once, with permission)
 
 Nothing below is downloaded automatically. Each piece is optional, and Pragati works without it:

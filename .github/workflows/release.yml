@@ -1,0 +1,130 @@
+# Push a tag like v0.1.2 -> builds PragatiSetup.exe on Windows, publishes it as a GitHub release,
+# then tests auto-update for real: installs the previous release, runs `Pragati.exe --update-now`,
+# and checks that the laptop ends up on the new version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}" -replace '^[vV]', ''
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build installer
+        shell: powershell
+        working-directory: pragya-app
+        env:
+          PRAGATI_PYTHON: python
+          PRAGATI_VERSION: ${{ steps.ver.outputs.version }}
+        run: powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer
+
+      - name: Checksum
+        shell: pwsh
+        working-directory: pragya-app/dist
+        run: |
+          $h = (Get-FileHash PragatiSetup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  PragatiSetup.exe" | Set-Content PragatiSetup.exe.sha256 -NoNewline
+          Write-Host "PragatiSetup.exe sha256 $h ($((Get-Item PragatiSetup.exe).Length) bytes)"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Pragati ${{ steps.ver.outputs.version }}
+          make_latest: "true"
+          generate_release_notes: true
+          files: |
+            pragya-app/dist/PragatiSetup.exe
+            pragya-app/dist/PragatiSetup.exe.sha256
+
+  update-test:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NEW: ${{ needs.build.outputs.version }}
+      UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}_is1
+    steps:
+      - name: Find the previous release
+        id: prev
+        shell: pwsh
+        run: |
+          $rels = gh release list -R ${{ github.repository }} --exclude-drafts --exclude-pre-releases --json tagName --limit 20 | ConvertFrom-Json
+          $prev = $rels | Where-Object { $_.tagName -ne "${{ github.ref_name }}" } | Select-Object -First 1
+          if (-not $prev) { Write-Host "First release: nothing to update from, skipping."; "tag=" >> $env:GITHUB_OUTPUT; exit 0 }
+          Write-Host "Updating from $($prev.tagName) to ${{ github.ref_name }}"
+          "tag=$($prev.tagName)" >> $env:GITHUB_OUTPUT
+
+      - name: Install the previous release (silent)
+        if: steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: |
+          gh release download ${{ steps.prev.outputs.tag }} -R ${{ github.repository }} -p PragatiSetup.exe -D old
+          $p = Start-Process old\PragatiSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/MERGETASKS=!autostart' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "old installer exit $($p.ExitCode)" }
+          $installed = (Get-ItemProperty $env:UNINSTALL_KEY).DisplayVersion
+          Write-Host "Installed: $installed"
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Pragati\Pragati.exe")) { throw "Pragati.exe not installed in $env:LOCALAPPDATA\Programs\Pragati" }
+
+      - name: Point the updater at this repo
+        if: steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: |
+          @{ update_github_repo = "${{ github.repository }}"; update_token = "${{ github.token }}" } |
+            ConvertTo-Json | Set-Content "$env:LOCALAPPDATA\Programs\Pragati\pragya.config.json" -Encoding utf8
+
+      - name: Pragati.exe --update-now
+        if: steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Pragati\Pragati.exe" -ArgumentList '--update-now' -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\Pragya\update.json"
+          if ($p.ExitCode -ne 0) { throw "--update-now exit $($p.ExitCode)" }
+
+      - name: Wait for the silent installer and check the version
+        if: steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: |
+          $deadline = (Get-Date).AddMinutes(10)
+          do {
+            Start-Sleep 5
+            $v = (Get-ItemProperty $env:UNINSTALL_KEY).DisplayVersion
+            $busy = Get-Process | Where-Object { $_.ProcessName -like 'Pragati-Setup*' }
+            Write-Host "installed=$v installer_running=$([bool]$busy)"
+          } until (($v -eq $env:NEW -and -not $busy) -or (Get-Date) -gt $deadline)
+          if ($v -ne $env:NEW) { throw "still on $v, expected $env:NEW" }
+
+          # The updated exe itself must now report the new version and find nothing newer.
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Pragati\Pragati.exe" -ArgumentList '--update-now' -Wait -PassThru
+          $s = Get-Content "$env:LOCALAPPDATA\Pragya\update.json" | ConvertFrom-Json
+          $s | Format-List running_version, latest, status, error
+          if ($s.running_version -ne $env:NEW -or $s.status -ne 'up_to_date') { throw "updated app is not on $env:NEW" }
+          Write-Host "Auto-update OK: ${{ steps.prev.outputs.tag }} -> $env:NEW"
+
+      - name: Logs
+        if: always() && steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA\Pragya\pragya.log" -ErrorAction SilentlyContinue
