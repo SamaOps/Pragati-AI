@@ -62,6 +62,11 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan)
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": "Pragati Sync Backend", "status": "ok", "health": "/health", "sync": "POST /sync"}
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
