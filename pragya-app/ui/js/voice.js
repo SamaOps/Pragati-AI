@@ -12,6 +12,7 @@
   let VOICES = [];
   const VOICE = { rate: 0.92, pitch: 1.12, prefer: { hi: ["Swara", "Kalpana", "hi-IN"], en: ["Neerja", "Heera", "en-IN"] } };
   let audioEl = null, token = 0, manifest = null, capWords = [];
+  let swara = null;
   function loadVoices() { if ("speechSynthesis" in window) VOICES = speechSynthesis.getVoices().filter((v) => v.localService); }
   if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 
@@ -100,6 +101,7 @@
   function stop() {
     token++;
     if (speaking) { speaking = false; O.state("idle"); }
+    if (swara) { try { swara.stopSpeaking(); } catch (e) {} }
     if (audioEl) { audioEl.pause(); audioEl = null; }
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     karaoke(1);
@@ -112,25 +114,18 @@
     speaking = true; O.state("speaking");
     try { O.claim(); } catch (e) {}
     try {
-      if (!live(lang)) { await browserSpeak(t, lang, tk); return; } // one Windows voice for the whole message
-      const parts = plan(t, lang);
-      // live parts are made one step ahead, so there is no gap between sentences
-      const make = (p) => (p.rec ? null : Promise.resolve(O.api().speak(p.text, lang, O.rate())).catch(() => null));
-      let next = parts.length ? make(parts[0]) : null;
-      for (let i = 0; i < parts.length && tk === token; i++) {
-        const p = parts[i], ready = next;
-        next = i + 1 < parts.length ? make(parts[i + 1]) : null;
-        if (p.rec) await playSrc(`audio/${lang}/${textKey(p.text)}.${manifest.format || "wav"}`, tk, p.from, p.to);
-        else {
-          let r = ready ? await ready : null;
-          if (!(r && r.ok) && tk === token) r = await Promise.resolve(O.api().speak(p.text, lang, O.rate())).catch(() => null); // one retry
-          if (r && r.ok) {
-            const played = await playSrc(r.audio, tk, p.from, p.to);
-            if (!played && tk === token) await browserSpeak(p.text, lang, tk, p.from, p.to);
-          } else if (tk === token) {
-            await browserSpeak(p.text, lang, tk, p.from, p.to);
-          }
-        }
+      if (swara && (lang === "hi" || lang === "en")) {
+        await swara.speak(t, lang);
+        if (tk === token) karaoke(1);
+        return;
+      }
+      if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
+      const r = await Promise.resolve(O.api().speak(t, lang, O.rate())).catch(() => null);
+      if (r && r.ok) {
+        const played = await playSrc(r.audio, tk, 0, 1);
+        if (!played && tk === token) await browserSpeak(t, lang, tk, 0, 1);
+      } else if (tk === token) {
+        await browserSpeak(t, lang, tk, 0, 1);
       }
     } finally {
       if (tk === token) { karaoke(1); speaking = false; O.state("idle"); }
@@ -139,8 +134,13 @@
   async function init(opts) {
     Object.assign(O, opts);
     const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(u); return r.json(); };
-    try { manifest = await get("audio/manifest.json"); } catch (e) { manifest = null; }
     try { Object.assign(VOICE, (await get("content/voice.json")).browser || {}); } catch (e) {}
+    try {
+      swara = await import("../swara-voice/swaraVoice.js");
+      swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/" });
+      swara.preloadVoice("hi").catch(() => {});
+      swara.preloadVoice("en").catch(() => {});
+    } catch (e) { swara = null; }
   }
   window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE };
 })();
