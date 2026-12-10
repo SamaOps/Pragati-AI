@@ -16,7 +16,7 @@ from typing import Any
 
 import psycopg
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -90,7 +90,14 @@ app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan)
 @app.get("/")
 def root() -> dict[str, str]:
     return {"service": "Pragati Sync Backend", "status": "ok", "health": "/health", "sync": "POST /sync",
-            "report": "GET /report (Authorization: Bearer <REPORT_TOKEN>)"}
+            "report": "GET /report (Authorization: Bearer <REPORT_TOKEN>)", "analytics": "GET /analytics"}
+
+
+@app.get("/analytics")
+@app.get("/dashboard")
+def analytics_page() -> FileResponse:
+    """Serve the live pilot analytics dashboard (reads /report with the team's token)."""
+    return FileResponse(os.path.join(os.path.dirname(__file__), "analytics.html"))
 
 
 @app.get("/health")

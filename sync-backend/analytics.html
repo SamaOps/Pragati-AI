@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pragati AI — Pilot Analytics</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #263348;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; transition: opacity .15s, background .15s; }
+    button:hover { opacity: .9; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.ghost { background: transparent; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .auth-box {
+      max-width: 440px; margin: 80px auto; padding: 24px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .auth-box h2 { margin: 0 0 6px; font-size: 18px; }
+    .auth-box p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    .auth-row { display: flex; gap: 8px; }
+    .auth-row input { flex: 1; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .err { color: #fca5a5; font-size: 13px; margin-top: 10px; }
+    .info { color: var(--accent-2); font-size: 13px; margin-top: 10px; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-head h2 { margin: 0; font-size: 15px; }
+    .chart-bars {
+      display: flex; align-items: flex-end; gap: 6px; height: 170px; padding: 10px 4px 0;
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .bar-col {
+      flex: 1 0 22px; max-width: 44px; display: flex; flex-direction: column; align-items: center;
+      height: 100%; justify-content: flex-end; gap: 4px;
+    }
+    .bar-fill {
+      width: 100%; min-height: 2px; border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      transition: height .2s;
+    }
+    .bar-lbl { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      position: sticky; top: 0; background: var(--panel-2); color: var(--muted);
+      font-size: 11px; text-transform: uppercase; letter-spacing: .04em; z-index: 1;
+    }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: rgba(99, 102, 241, 0.08); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--panel-2); color: var(--accent-2); border: 1px solid var(--border);
+    }
+    .pill.good { color: #86efac; border-color: rgba(34, 197, 94, .35); }
+    .muted { color: var(--muted); }
+    .drawer {
+      margin-top: 16px; border: 1px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="authView" class="auth-box hidden">
+      <h2>Pragati AI Analytics</h2>
+      <p>Enter your <code>REPORT_TOKEN</code> (or <code>SYNC_TOKEN</code>) to view live pilot records.</p>
+      <div class="auth-row">
+        <input id="tokenInput" type="password" placeholder="Paste token..." autocomplete="off" />
+        <button id="loginBtn" class="primary">Connect</button>
+      </div>
+      <label class="check-row">
+        <input id="rememberChk" type="checkbox" checked />
+        Remember token in this browser
+      </label>
+      <div id="authMsg"></div>
+    </div>
+
+    <div id="appView" class="hidden">
+      <header>
+        <div class="brand">
+          <div class="brand-badge">प्र</div>
+          <div>
+            <h1>Pragati AI — Pilot Analytics</h1>
+            <div class="sub" id="metaLine">Loading...</div>
+          </div>
+        </div>
+        <div class="controls">
+          <select id="schoolSelect"><option value="">All Schools</option></select>
+          <select id="daysSelect">
+            <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="365">Last 365 days</option>
+          </select>
+          <button id="refreshBtn" class="primary">Refresh</button>
+          <button id="csvBtn">Export CSV</button>
+          <button id="logoutBtn" class="ghost">Disconnect</button>
+        </div>
+      </header>
+
+      <div id="statusBanner" class="info hidden"></div>
+
+      <section class="kpis" id="kpiGrid"></section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>Daily Learning Activity</h2>
+            <select id="metricSelect">
+              <option value="minutes">Minutes</option>
+              <option value="lessons_passed">Lessons Passed</option>
+              <option value="students_active">Active Students</option>
+              <option value="sessions">Sessions</option>
+            </select>
+          </div>
+          <div id="chartBars" class="chart-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Day-by-Day Records (IST)</h2>
+            <span class="sub" id="dailyCount"></span>
+          </div>
+          <div class="table-wrap" style="max-height: 200px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Schools</th>
+                  <th>Students</th>
+                  <th>Sessions</th>
+                  <th>Minutes</th>
+                  <th>Lessons</th>
+                </tr>
+              </thead>
+              <tbody id="dailyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="schools">Schools (<span id="tabSchoolsCount">0</span>)</button>
+        <button class="tab" data-tab="students">Students (<span id="tabStudentsCount">0</span>)</button>
+        <button class="tab" data-tab="laptops">Laptops (<span id="tabLaptopsCount">0</span>)</button>
+      </div>
+
+      <section id="tab-schools" class="card">
+        <div class="section-head">
+          <h2>Schools Overview</h2>
+          <span class="sub">Click a school row to filter its students &amp; laptops</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>School</th>
+                <th>UDISE</th>
+                <th>District / State</th>
+                <th>Partner</th>
+                <th>Laptops</th>
+                <th>Students</th>
+                <th>Active 7d</th>
+                <th>Sessions</th>
+                <th>Minutes</th>
+                <th>Lessons Done</th>
+                <th>Avg/Student</th>
+                <th>Last Sync</th>
+              </tr>
+            </thead>
+            <tbody id="schoolsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-students" class="card hidden">
+        <div class="section-head">
+          <h2>Students Progress</h2>
+          <input id="studentSearch" type="search" placeholder="Search name, ID, class, school..." style="min-width: 240px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>School</th>
+                <th>Class</th>
+                <th>Lang</th>
+                <th>Stage</th>
+                <th>Sessions</th>
+                <th>Minutes</th>
+                <th>Lessons Done</th>
+                <th>Stars</th>
+                <th>Attempts</th>
+                <th>Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+        <div id="studentDrawer" class="drawer hidden"></div>
+      </section>
+
+      <section id="tab-laptops" class="card hidden">
+        <div class="section-head">
+          <h2>Registered Laptops</h2>
+          <span class="sub" id="unassignedNote"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>School</th>
+                <th>Laptop ID</th>
+                <th>Serial</th>
+                <th>Model</th>
+                <th>RAM (GB)</th>
+                <th>App Version</th>
+                <th>Last Sync</th>
+              </tr>
+            </thead>
+            <tbody id="laptopsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "pragati_report_token";
+    let reportData = null;
+    let activeTab = "schools";
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleString("en-IN", {
+          day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+        });
+      } catch {
+        return iso;
+      }
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
+    }
+
+    function saveToken(token, remember) {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      if (remember) localStorage.setItem(TOKEN_KEY, token);
+      else sessionStorage.setItem(TOKEN_KEY, token);
+    }
+
+    function clearToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+
+    function showAuth(msg = "", isErr = true) {
+      $("authView").classList.remove("hidden");
+      $("appView").classList.add("hidden");
+      $("authMsg").className = isErr ? "err" : "info";
+      $("authMsg").textContent = msg;
+    }
+
+    function showApp() {
+      $("authView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+    }
+
+    async function loadReport() {
+      const token = getToken();
+      if (!token) { showAuth(); return; }
+      const days = $("daysSelect").value || "30";
+      const udise = $("schoolSelect").value || "";
+      const params = new URLSearchParams({ days });
+      if (udise) params.set("udise", udise);
+
+      const banner = $("statusBanner");
+      banner.textContent = "Loading latest synced data (free Render server may take ~30s if sleeping)...";
+      banner.classList.remove("hidden");
+
+      try {
+        const res = await fetch(`/report?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401) {
+          clearToken();
+          showAuth("Invalid token (401 Unauthorized). Please enter a valid REPORT_TOKEN or SYNC_TOKEN.");
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        reportData = await res.json();
+        banner.classList.add("hidden");
+        showApp();
+        renderAll();
+      } catch (err) {
+        banner.classList.add("hidden");
+        showApp();
+        $("metaLine").textContent = `Error loading report: ${err.message}`;
+      }
+    }
+
+    function renderAll() {
+      if (!reportData) return;
+      const s = reportData.summary || {};
+      $("metaLine").textContent = `Updated ${fmtTime(reportData.generated_at)} (${reportData.timezone || "Asia/Kolkata"}) • Last laptop sync: ${fmtTime(s.last_sync_at)}`;
+
+      // Populate school dropdown (preserve current selection)
+      const currentUdise = $("schoolSelect").value;
+      if (!currentUdise) {
+        const opts = ['<option value="">All Schools</option>'].concat(
+          (reportData.schools || []).map((sc) =>
+            `<option value="${esc(sc.udise)}">${esc(sc.school)} (${esc(sc.udise)})</option>`
+          )
+        );
+        $("schoolSelect").innerHTML = opts.join("");
+      }
+
+      const kpis = [
+        ["Schools", s.schools ?? 0, "Registered schools"],
+        ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`],
+        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`],
+        ["Sessions", s.sessions ?? 0, "Total sittings"],
+        ["Learning Time", `${s.minutes ?? 0}m`, "Total minutes"],
+        ["Lessons Done", s.lessons_done ?? 0, "Passed lessons"]
+      ];
+      $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub]) => `
+        <div class="card">
+          <div class="kpi-label">${esc(lbl)}</div>
+          <div class="kpi-val">${esc(val)}</div>
+          <div class="kpi-sub">${esc(sub)}</div>
+        </div>
+      `).join("");
+
+      renderChartAndDaily();
+      renderSchools();
+      renderStudents();
+      renderLaptops();
+    }
+
+    function renderChartAndDaily() {
+      const daily = reportData.daily || [];
+      $("dailyCount").textContent = `${daily.length} day(s)`;
+      const metric = $("metricSelect").value || "minutes";
+      const asc = [...daily].reverse();
+      const maxVal = Math.max(1, ...asc.map((d) => Number(d[metric] || 0)));
+
+      $("chartBars").innerHTML = asc.length ? asc.map((d) => {
+        const val = Number(d[metric] || 0);
+        const pct = Math.max(2, Math.round((val / maxVal) * 100));
+        const label = String(d.day || "").slice(5);
+        return `
+          <div class="bar-col" title="${esc(d.day)}: ${esc(val)} ${esc(metric)}">
+            <div class="bar-fill" style="height:${pct}%"></div>
+            <div class="bar-lbl">${esc(label)}</div>
+          </div>
+        `;
+      }).join("") : `<div class="muted" style="padding:20px;">No daily records in this date range yet.</div>`;
+
+      $("dailyTableBody").innerHTML = daily.length ? daily.map((d) => `
+        <tr>
+          <td>${esc(d.day)}</td>
+          <td>${esc(d.schools_active)}</td>
+          <td>${esc(d.students_active)}</td>
+          <td>${esc(d.sessions)}</td>
+          <td>${esc(d.minutes)}</td>
+          <td>${esc(d.lessons_passed)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" class="muted">No records yet</td></tr>`;
+    }
+
+    function renderSchools() {
+      const schools = reportData.schools || [];
+      $("tabSchoolsCount").textContent = schools.length;
+      $("schoolsTableBody").innerHTML = schools.length ? schools.map((sc) => `
+        <tr class="clickable" data-udise="${esc(sc.udise)}">
+          <td><strong>${esc(sc.school)}</strong></td>
+          <td><code>${esc(sc.udise)}</code></td>
+          <td>${esc([sc.district, sc.state].filter(Boolean).join(", ") || "—")}</td>
+          <td>${esc(sc.partner_name || "—")}</td>
+          <td>${esc(sc.laptops_now ?? (sc.laptops || []).length)}</td>
+          <td>${esc(sc.student_count ?? (sc.students || []).length)}</td>
+          <td>${esc(sc.active_last_7_days ?? 0)}</td>
+          <td>${esc(sc.sessions ?? 0)}</td>
+          <td>${esc(sc.minutes ?? 0)}</td>
+          <td>${esc(sc.lessons_done ?? 0)}</td>
+          <td>${esc(sc.avg_lessons_per_student ?? 0)}</td>
+          <td>${esc(fmtTime(sc.last_sync_at))}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="12" class="muted">No schools synced yet.</td></tr>`;
+
+      document.querySelectorAll("#schoolsTableBody tr[data-udise]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          $("schoolSelect").value = tr.dataset.udise;
+          switchTab("students");
+          loadReport();
+        });
+      });
+    }
+
+    function allStudents() {
+      const list = [];
+      for (const sc of (reportData.schools || [])) {
+        for (const st of (sc.students || [])) {
+          list.push({ ...st, school: sc.school, udise: sc.udise });
+        }
+      }
+      return list;
+    }
+
+    function renderStudents() {
+      const q = ($("studentSearch").value || "").trim().toLowerCase();
+      const rows = allStudents().filter((st) => {
+        if (!q) return true;
+        return [st.name, st.student_id, st.school, st.cls, st.lang].some((v) =>
+          String(v || "").toLowerCase().includes(q)
+        );
+      });
+      $("tabStudentsCount").textContent = rows.length;
+      $("studentDrawer").classList.add("hidden");
+
+      $("studentsTableBody").innerHTML = rows.length ? rows.map((st, idx) => `
+        <tr class="clickable" data-sidx="${idx}">
+          <td><strong>${esc(st.name || st.student_id)}</strong> ${st.avatar ? esc(st.avatar) : ""}</td>
+          <td>${esc(st.school)}</td>
+          <td>${esc(st.cls ?? "—")}</td>
+          <td>${esc(st.lang || "—")}</td>
+          <td><span class="pill">Stage ${esc(st.stage ?? 1)}</span></td>
+          <td>${esc(st.sessions ?? 0)}</td>
+          <td>${esc(st.minutes ?? 0)}</td>
+          <td><span class="pill good">${esc(st.lessons_done ?? 0)}</span></td>
+          <td>⭐ ${esc(st.stars ?? 0)}</td>
+          <td>${esc(st.attempts ?? 0)}</td>
+          <td>${esc(fmtTime(st.last_session_at))}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="11" class="muted">No matching students found.</td></tr>`;
+
+      document.querySelectorAll("#studentsTableBody tr[data-sidx]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const st = rows[Number(tr.dataset.sidx)];
+          if (!st) return;
+          const dailyRows = (st.daily || []).map((d) => `
+            <tr>
+              <td>${esc(d.day)}</td>
+              <td>${esc(d.sessions)}</td>
+              <td>${esc(d.minutes)}</td>
+              <td>${esc(d.attempts)}</td>
+              <td>${esc(d.lessons_passed)}</td>
+              <td>⭐ ${esc(d.stars)}</td>
+            </tr>
+          `).join("");
+          const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(id)}</span>`).join("");
+          $("studentDrawer").innerHTML = `
+            <div class="section-head">
+              <h2>${esc(st.name || st.student_id)} — Daily Progress (${esc(st.school)})</h2>
+              <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">Close</button>
+            </div>
+            <div class="table-wrap" style="max-height:240px;">
+              <table>
+                <thead><tr><th>Date</th><th>Sessions</th><th>Minutes</th><th>Attempts</th><th>Lessons Passed</th><th>Stars</th></tr></thead>
+                <tbody>${dailyRows || '<tr><td colspan="6" class="muted">No daily rows in range</td></tr>'}</tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px;">
+              <div class="sub">Completed Lessons (${(st.lessons_done_list || []).length}):</div>
+              <div class="chips">${doneChips || '<span class="muted">None yet</span>'}</div>
+            </div>
+          `;
+          $("studentDrawer").classList.remove("hidden");
+        });
+      });
+    }
+
+    function renderLaptops() {
+      const rows = [];
+      for (const sc of (reportData.schools || [])) {
+        for (const l of (sc.laptops || [])) rows.push({ ...l, school: sc.school });
+      }
+      const unassigned = reportData.unassigned_laptops || [];
+      for (const l of unassigned) rows.push({ ...l, school: "(Unassigned)" });
+
+      $("tabLaptopsCount").textContent = rows.length;
+      $("unassignedNote").textContent = unassigned.length ? `${unassigned.length} unassigned laptop(s)` : "All laptops assigned";
+
+      $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => `
+        <tr>
+          <td>${esc(l.school)}</td>
+          <td><code>${esc(l.laptop_id)}</code></td>
+          <td>${esc(l.serial_number || "—")}</td>
+          <td>${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
+          <td>${esc(l.ram_gb ?? "—")}</td>
+          <td>${esc(l.app_version || "—")}</td>
+          <td>${esc(fmtTime(l.last_sync_at))}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" class="muted">No laptops synced yet.</td></tr>`;
+    }
+
+    function switchTab(name) {
+      activeTab = name;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      ["schools", "students", "laptops"].forEach((t) => {
+        $(`tab-${t}`).classList.toggle("hidden", t !== name);
+      });
+    }
+
+    async function downloadCsv() {
+      const token = getToken();
+      if (!token) return;
+      const days = $("daysSelect").value || "30";
+      const udise = $("schoolSelect").value || "";
+      const params = new URLSearchParams({ days, format: "csv" });
+      if (udise) params.set("udise", udise);
+      const res = await fetch(`/report?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pragati-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("loginBtn").addEventListener("click", () => {
+      const t = $("tokenInput").value.trim();
+      if (!t) { showAuth("Please enter a token."); return; }
+      saveToken(t, $("rememberChk").checked);
+      loadReport();
+    });
+    $("tokenInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
+    $("logoutBtn").addEventListener("click", () => { clearToken(); $("tokenInput").value = ""; showAuth("Disconnected.", false); });
+    $("refreshBtn").addEventListener("click", loadReport);
+    $("daysSelect").addEventListener("change", loadReport);
+    $("schoolSelect").addEventListener("change", loadReport);
+    $("metricSelect").addEventListener("change", renderChartAndDaily);
+    $("studentSearch").addEventListener("input", renderStudents);
+    $("csvBtn").addEventListener("click", downloadCsv);
+    document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    loadReport();
+  </script>
+</body>
+</html>
