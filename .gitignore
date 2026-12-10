@@ -8,7 +8,8 @@ venv/
 /models/
 /pragya-app/models/
 bin/
-dist/
+/dist/
+/pragya-app/dist/
 build/
 *.spec
 pragya-app/ui/voice-lab/

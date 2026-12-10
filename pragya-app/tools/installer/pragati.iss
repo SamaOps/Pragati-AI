@@ -41,7 +41,7 @@ Name: "desktopicon"; Description: "Desktop shortcut"
 
 [Files]
 ; The app itself (built by PyInstaller). Models are NOT inside the setup file: they come from the USB.
-Source: "..\..\dist\Pragati\*"; DestDir: "{app}"; Excludes: "models\*,pragya.config.json"; Flags: recursesubdirs ignoreversion
+Source: "..\..\dist\Pragati\*"; DestDir: "{app}"; Excludes: "\models\*,\pragya.config.json"; Flags: recursesubdirs ignoreversion
 Source: "{src}\models\*"; DestDir: "{app}\models"; Flags: external recursesubdirs skipifsourcedoesntexist ignoreversion
 Source: "{src}\pragya.config.json"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist ignoreversion
 
