@@ -565,6 +565,44 @@ def autostart_enabled() -> bool:
         return False
 
 
+def round_window(window, collapsed_max: int = 150, radius: int = 16, log=print) -> bool:
+    """Cut a pywebview window to its drawn shape on Windows: a circle while it is the small bubble, a
+    rounded card when it is open. WebView2 cannot make a window see-through there, so without this the
+    bubble sits on a dark square. Follows every size change. Sizes are CSS pixels (scaled by the DPI)."""
+    if not IS_WIN:
+        return False
+    try:
+        import ctypes
+
+        form = window.native
+        u32, gdi = ctypes.windll.user32, ctypes.windll.gdi32
+
+        def apply(*_):
+            try:
+                hwnd = form.Handle.ToInt32()
+                try:
+                    scale = (u32.GetDpiForWindow(hwnd) or 96) / 96
+                except Exception:  # noqa: BLE001  (older Windows 10)
+                    scale = 1.0
+                w, h = int(form.Width), int(form.Height)
+                if w <= collapsed_max * scale and h <= collapsed_max * scale:
+                    rgn = gdi.CreateEllipticRgn(0, 0, w + 1, h + 1)
+                else:
+                    d = int(2 * radius * scale)
+                    rgn = gdi.CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d)
+                if not u32.SetWindowRgn(hwnd, rgn, True):  # the window owns rgn once this succeeds
+                    gdi.DeleteObject(rgn)
+            except Exception as e:  # noqa: BLE001
+                log(f"round_window: {e}")
+
+        form.SizeChanged += apply
+        apply()
+        return True
+    except Exception as e:  # noqa: BLE001
+        log(f"round_window: {e}")
+        return False
+
+
 def make_dpi_aware():
     """Real pixel coordinates, so the pointer lands exactly on the button on scaled screens."""
     if IS_WIN:

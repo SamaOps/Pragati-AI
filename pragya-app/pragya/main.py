@@ -231,6 +231,8 @@ def main() -> None:
             transparent=True, background_color="#0F172A", text_select=False,
         )
         orb._attach(orb_win)
+        # Windows: no see-through windows with WebView2, so cut the window to the round bubble / rounded card
+        orb_win.events.shown += lambda: winos.round_window(orb_win, log=log)
         orb_win.events.closed += lambda: api._shutdown()
         api._on_wake = orb._activate
 
