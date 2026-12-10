@@ -156,6 +156,8 @@ def main() -> None:
     from .agent import winos
 
     winos.make_dpi_aware()
+    if os.name == "nt":
+        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
     import webview
 
     store = open_store(str(data))
@@ -242,8 +244,6 @@ def main() -> None:
             if store.get_setting("wake_word") == "1":
                 api.set_wake(True, "hi")
 
-    if os.name == "nt":
-        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
     webview.start(on_start, http_server=False, private_mode=True, debug="--debug" in sys.argv)
     api._shutdown()
 

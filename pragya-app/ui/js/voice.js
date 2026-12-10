@@ -150,8 +150,17 @@
         } catch (e) {
           // One voice only: once Swara works here, a failed line stays silent (the caption shows it).
           if (swaraState === "ok" || tk !== token) return;
-          try { await swara.preloadVoice(lang); swaraState = "ok"; await swara.speak(forVoice(t, lang), lang); return; }
-          catch (e2) { swaraState = "failed"; console.warn("Swara voice could not start:", e2); }
+          const msg = String(e && e.message || e || "");
+          if (/blocked audio|NotAllowedError/i.test(msg)) {
+            console.warn("Swara waiting for user interaction:", msg);
+          } else {
+            try { await swara.preloadVoice(lang); swaraState = "ok"; await swara.speak(forVoice(t, lang), lang); return; }
+            catch (e2) {
+              const msg2 = String(e2 && e2.message || e2 || "");
+              if (!/blocked audio|NotAllowedError/i.test(msg2)) swaraState = "failed";
+              console.warn("Swara voice could not start:", e2);
+            }
+          }
         }
       }
       if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
