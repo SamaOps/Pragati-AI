@@ -21,6 +21,9 @@ from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
+# Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
+# set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
+REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
 ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history"}
 
 
@@ -46,11 +49,20 @@ class SyncBatchIn(BaseModel):
     events: list[SyncEventIn] = Field(default_factory=list, max_length=200)
 
 
+def _token_ok(authorization: str | None, token: str) -> bool:
+    return bool(authorization) and hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode())
+
+
 def _check_auth(authorization: str | None) -> None:
-    if not SYNC_TOKEN:
-        return
-    expected = f"Bearer {SYNC_TOKEN}"
-    if not authorization or not hmac.compare_digest(authorization, expected):
+    """Laptops uploading (POST /sync)."""
+    if SYNC_TOKEN and not _token_ok(authorization, SYNC_TOKEN):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+def _check_read(authorization: str | None) -> None:
+    """The team reading reports: REPORT_TOKEN when it is set, else SYNC_TOKEN."""
+    token = REPORT_TOKEN or SYNC_TOKEN
+    if token and not _token_ok(authorization, token):
         raise HTTPException(status_code=401, detail="unauthorized")
 
 
@@ -78,7 +90,7 @@ app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan)
 @app.get("/")
 def root() -> dict[str, str]:
     return {"service": "Pragati Sync Backend", "status": "ok", "health": "/health", "sync": "POST /sync",
-            "report": "GET /report (Authorization: Bearer <SYNC_TOKEN>)"}
+            "report": "GET /report (Authorization: Bearer <REPORT_TOKEN>)"}
 
 
 @app.get("/health")
@@ -197,7 +209,8 @@ def _save_student(cur, laptop_id: str, student_id: str, p: dict[str, Any], at: s
              avatar = COALESCE(NULLIF(EXCLUDED.avatar, ''), students.avatar),
              cls = COALESCE(EXCLUDED.cls, students.cls), lang = COALESCE(NULLIF(EXCLUDED.lang, ''), students.lang),
              experience = COALESCE(NULLIF(EXCLUDED.experience, ''), students.experience),
-             archived = EXCLUDED.archived, updated_at = now()""",
+             archived = EXCLUDED.archived, updated_at = now(),
+             created_at = LEAST(students.created_at, EXCLUDED.created_at)""",
         (laptop_id, student_id, _school_or_none(cur, p.get("udise")), _txt(p.get("name"), 30),
          _txt(p.get("avatar"), 16), _int(p.get("cls"), None) or None, _txt(p.get("lang"), 5),
          _txt(p.get("experience"), 20), bool(p.get("archived")), _txt(p.get("created_at"), 40), at),
@@ -345,7 +358,7 @@ def ingest_sync(
 
 @app.get("/stats")
 def stats(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    _check_auth(authorization)
+    _check_read(authorization)
     with _connect() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM pilot_summary")
@@ -357,7 +370,7 @@ def stats(authorization: str | None = Header(default=None)) -> dict[str, Any]:
 @app.get("/schools")
 def schools_summary(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
     """Per-school usage (school_summary view)."""
-    _check_auth(authorization)
+    _check_read(authorization)
     with _connect() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM school_summary ORDER BY last_activity_at DESC NULLS LAST")
@@ -368,7 +381,7 @@ def schools_summary(authorization: str | None = Header(default=None)) -> list[di
 @app.get("/daily")
 def daily(udise: str = "", days: int = 30, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
     """Day-by-day use per school (or one school with ?udise=) for the last `days` days."""
-    _check_auth(authorization)
+    _check_read(authorization)
     sql = "SELECT * FROM daily_school_usage WHERE day >= (now() AT TIME ZONE 'Asia/Kolkata')::date - %s"
     args: list[Any] = [max(1, min(int(days), 366))]
     if udise:
@@ -384,7 +397,7 @@ def daily(udise: str = "", days: int = 30, authorization: str | None = Header(de
 @app.get("/schools/{udise}/students")
 def school_students(udise: str, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
     """Each child of one school: avatar, class, how often they used Pragati, lessons done."""
-    _check_auth(authorization)
+    _check_read(authorization)
     with _connect() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM student_summary WHERE udise = %s ORDER BY last_session_at DESC NULLS LAST",
@@ -447,7 +460,7 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
     ?since=2026-12-10   only schools with a laptop that synced at or after this time (new data)
     ?format=csv         one row per child, for Excel
     """
-    _check_auth(authorization)
+    _check_read(authorization)
     days = max(1, min(int(days), 366))
     after = _since(since)
     code = _udise(udise) if udise else ""

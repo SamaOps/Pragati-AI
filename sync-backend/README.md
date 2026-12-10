@@ -19,7 +19,9 @@ Receives pseudonymous offline usage batches (`attempt`, `turn`, `rating`) from `
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
 4. Under **Environment Variables**, add:
    - `DATABASE_URL` = your Supabase Postgres URI
-   - `SYNC_TOKEN` = a secret random token (e.g. `pragati-pilot-secret-2026`)
+   - `SYNC_TOKEN` = a secret random token the laptops use to upload (it is in every laptop's config)
+   - `REPORT_TOKEN` = a different secret, only for the team, to read reports (`/report`, `/stats`, `/schools`,
+     `/daily`). Never put it on a laptop. Until it is set, `SYNC_TOKEN` also reads reports.
 5. Click **Deploy Web Service** and copy your Render URL (e.g. `https://pragati-sync.onrender.com`).
 
 ### 3. Connect Pilot Laptops (`pragya.config.json`)
@@ -42,7 +44,7 @@ Add your deployed URL and token to `pragya.config.json` on the laptops:
     children active, times used (sessions), minutes, lesson tries, lessons passed
   - `SELECT * FROM daily_student_usage WHERE udise = '03170513903' ORDER BY day DESC;` the same per child
   - `SELECT * FROM laptop_directory;` every laptop with its serial number, MAC, model and current school
-- **One report API: `GET /report`** (header `Authorization: Bearer <SYNC_TOKEN>`). Everything up to the
+- **One report API: `GET /report`** (header `Authorization: Bearer <REPORT_TOKEN>`). Everything up to the
   laptops' latest sync, in one JSON, times in India time (`2026-12-10T12:29:00+05:30`):
 
   ```
@@ -52,7 +54,7 @@ Add your deployed URL and token to `pragya.config.json` on the laptops:
                      sessions, minutes, lessons_done, avg_lessons_per_student, last_activity_at, last_sync_at
     laptops[]        laptop_id, serial_number, model, ram_gb, app_version, last_sync_at, assigned_at
     daily[]          day, laptops_used, students_active, sessions, minutes, attempts, lessons_passed
-    students[]       student_id, name (only if names are shared), avatar, cls, lang, experience, sessions,
+    students[]       student_id, name (only from laptops with "sync_student_names": true), avatar, cls, lang, experience, sessions,
                      minutes, last_session_at, stage (1-9), lessons_done, lessons_already_known, stars,
                      attempts, lessons_done_list
       daily[]        day, sessions, minutes, attempts, lessons_passed, stars
@@ -64,7 +66,7 @@ Add your deployed URL and token to `pragya.config.json` on the laptops:
   `?format=csv` one row per child for Excel. Example:
 
   ```bash
-  curl -H "Authorization: Bearer $SYNC_TOKEN" "https://pragati-ai-ke14.onrender.com/report?days=7"
+  curl -H "Authorization: Bearer $REPORT_TOKEN" "https://pragati-ai-ke14.onrender.com/report?days=7"
   ```
 
   The smaller calls still work: `GET /stats`, `GET /schools`, `GET /schools/<udise>/students`,

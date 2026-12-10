@@ -286,6 +286,21 @@ class Store:
         self.set_setting("history_queued", self.HISTORY_VERSION)
         return n
 
+    def share_names(self, on: bool) -> int:
+        """Set from pragya.config.json "sync_student_names". When it is switched on, every child's profile
+        is sent again once, now with the name (their earlier uploads had none)."""
+        self.sync_names = bool(on)
+        if not on:
+            self.set_setting("names_sent", "0")
+            return 0
+        if self.get_setting("names_sent") == "1":
+            return 0
+        rows = self._all("SELECT id FROM students ORDER BY created_at")
+        for st in rows:
+            self._sync_profile(st["id"])
+        self.set_setting("names_sent", "1")
+        return len(rows)
+
     def log(self, sid: str | None, kind: str, detail: dict | str | None = None) -> None:
         d = detail if isinstance(detail, str) else json.dumps(detail or {}, ensure_ascii=False)
         self._exec("INSERT INTO events(student_id,kind,detail,created_at) VALUES(?,?,?,?)", (sid, kind, d[:500], now()))

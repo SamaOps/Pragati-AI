@@ -267,9 +267,17 @@ WITH s AS (
   FROM learning_sessions GROUP BY 1, 2, 3, 4
 ), a AS (
   SELECT laptop_id, student_id, udise, (attempted_at AT TIME ZONE 'Asia/Kolkata')::date AS day,
-         COUNT(*) AS attempts, COUNT(DISTINCT lesson_id) FILTER (WHERE passed AND NOT placed) AS lessons_passed,
-         COALESCE(SUM(stars) FILTER (WHERE passed), 0) AS stars
-  FROM lesson_attempts GROUP BY 1, 2, 3, 4
+         SUM(tries) AS attempts, COUNT(*) FILTER (WHERE passed AND NOT placed) AS lessons_passed,
+         COALESCE(SUM(best_stars), 0) AS stars
+  FROM (SELECT laptop_id, student_id, udise, attempted_at, lesson_id, COUNT(*) OVER w AS tries,
+               bool_or(passed) OVER w AS passed, bool_or(placed) OVER w AS placed,
+               MAX(stars) FILTER (WHERE passed) OVER w AS best_stars,
+               ROW_NUMBER() OVER (PARTITION BY laptop_id, student_id, lesson_id,
+                                  (attempted_at AT TIME ZONE 'Asia/Kolkata')::date ORDER BY attempted_at) AS n
+        FROM lesson_attempts
+        WINDOW w AS (PARTITION BY laptop_id, student_id, lesson_id, (attempted_at AT TIME ZONE 'Asia/Kolkata')::date)) x
+  WHERE n = 1   -- one row per child x lesson x day: a lesson passed twice in a day gives its best stars once
+  GROUP BY 1, 2, 3, 4
 )
 SELECT COALESCE(s.day, a.day) AS day, COALESCE(s.udise, a.udise) AS udise,
        COALESCE(s.laptop_id, a.laptop_id) AS laptop_id, COALESCE(s.student_id, a.student_id) AS student_id,

@@ -35,7 +35,7 @@ class Api:
         self._on_wake = lambda: self._js("window.Pragya && Pragya.onWake()")
         cfg = load_config(paths.install_dir() / "pragya.config.json")
         self._cfg = cfg
-        store.sync_names = bool(cfg.get("sync_student_names", False))
+        store.share_names(bool(cfg.get("sync_student_names", False)))
         self._safety = Safety(paths.CONTENT_DIR)
         self._stt = STT(paths.MODELS_DIR, paths.BIN_DIR, log=log, ram_gb=detect_hardware_tier().get("ram_gb"),
                         whisper_model=str(cfg.get("whisper_model", "")))
