@@ -388,6 +388,295 @@
        }
       }
      ]
+    },
+    {
+     "id": "l0_onoff",
+     "icon": "🔌",
+     "title": {
+      "en": "Turn on and turn off",
+      "hi": "चालू और बंद करना"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "To start the laptop, press the power button once. Then wait. The screen will light up.",
+        "hi": "लैपटॉप चालू करने के लिए पावर बटन एक बार दबाओ। फिर थोड़ा रुको। स्क्रीन जल उठेगी।"
+       },
+       "simple": {
+        "en": "Press the power button one time and wait.",
+        "hi": "पावर बटन एक बार दबाओ और रुको।"
+       },
+       "example": {
+        "en": "It is like switching on a fan. Press once, then it starts by itself.",
+        "hi": "जैसे पंखे का स्विच दबाते हो। एक बार दबाओ, फिर वह खुद चलने लगता है।"
+       },
+       "pic": "power"
+      },
+      {
+       "kind": "talk",
+       "say": {
+        "en": "To turn it off, do not pull the wire. Click Start, then Power, then Shut down.",
+        "hi": "बंद करने के लिए तार मत खींचो। Start दबाओ, फिर Power, फिर Shut down।"
+       },
+       "simple": {
+        "en": "Start, then Power, then Shut down.",
+        "hi": "Start, फिर Power, फिर Shut down।"
+       },
+       "example": {
+        "en": "We close a shop properly before going home. The laptop also needs to close its work first.",
+        "hi": "घर जाने से पहले दुकान ठीक से बंद करते हैं। लैपटॉप को भी पहले अपना काम बंद करना होता है।"
+       },
+       "pic": "shutdown"
+      },
+      {
+       "kind": "game",
+       "game": "order",
+       "say": {
+        "en": "Put the steps in order. How do we shut down the laptop?",
+        "hi": "कदम सही क्रम में लगाओ। लैपटॉप बंद कैसे करते हैं?"
+       },
+       "steps": [
+        {
+         "icon": "🪟",
+         "label": {
+          "en": "Click Start",
+          "hi": "Start दबाओ"
+         }
+        },
+        {
+         "icon": "⏻",
+         "label": {
+          "en": "Click Power",
+          "hi": "Power दबाओ"
+         }
+        },
+        {
+         "icon": "🌙",
+         "label": {
+          "en": "Click Shut down",
+          "hi": "Shut down दबाओ"
+         }
+        },
+        {
+         "icon": "⬛",
+         "label": {
+          "en": "Wait till the screen is dark",
+          "hi": "स्क्रीन काली होने तक रुको"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "What is the right way to turn off the laptop?",
+        "hi": "लैपटॉप बंद करने का सही तरीका क्या है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🔌",
+         "label": {
+          "en": "Pull out the charger",
+          "hi": "चार्जर खींच दो"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🪟",
+         "label": {
+          "en": "Start, Power, Shut down",
+          "hi": "Start, Power, Shut down"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "✊",
+         "label": {
+          "en": "Hit the laptop",
+          "hi": "लैपटॉप को मारो"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "Pulling the wire does not turn it off properly.",
+        "hi": "तार खींचने से लैपटॉप ठीक से बंद नहीं होता।"
+       },
+       "hint2": {
+        "en": "It starts with the Start button.",
+        "hi": "यह Start बटन से शुरू होता है।"
+       },
+       "simple": {
+        "en": "Shut down from the Start button.",
+        "hi": "Start बटन से Shut down करो।"
+       },
+       "example": {
+        "en": "Like saying bye before leaving, the laptop needs Shut down before it sleeps.",
+        "hi": "जैसे जाने से पहले बाय बोलते हैं, वैसे लैपटॉप को सोने से पहले Shut down चाहिए।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l0_match",
+     "icon": "🧩",
+     "title": {
+      "en": "Laptop parts game",
+      "hi": "लैपटॉप के हिस्सों का खेल"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Let us play a memory game. Find each picture and its name.",
+        "hi": "चलो याद रखने का खेल खेलते हैं। हर तस्वीर और उसका नाम ढूँढो।"
+       },
+       "simple": {
+        "en": "Turn two cards. If they match, they stay open.",
+        "hi": "दो कार्ड पलटो। जोड़ी बने तो खुले रहेंगे।"
+       },
+       "example": {
+        "en": "It is like finding two same socks in a pile of clothes.",
+        "hi": "जैसे कपड़ों के ढेर में एक जैसे दो मोज़े ढूँढते हो।"
+       },
+       "scene": [
+        "🃏",
+        "💻",
+        "🃏"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Tap a card to turn it. Find the pairs!",
+        "hi": "कार्ड दबाकर पलटो। जोड़ियाँ ढूँढो!"
+       },
+       "pairs": [
+        {
+         "icon": "🖥️",
+         "label": {
+          "en": "Screen",
+          "hi": "स्क्रीन"
+         }
+        },
+        {
+         "icon": "⌨️",
+         "label": {
+          "en": "Keyboard",
+          "hi": "कीबोर्ड"
+         }
+        },
+        {
+         "icon": "🖐️",
+         "label": {
+          "en": "Touchpad",
+          "hi": "टचपैड"
+         }
+        },
+        {
+         "icon": "🔌",
+         "label": {
+          "en": "Charger",
+          "hi": "चार्जर"
+         }
+        },
+        {
+         "icon": "⏻",
+         "label": {
+          "en": "Power button",
+          "hi": "पावर बटन"
+         }
+        },
+        {
+         "icon": "📷",
+         "label": {
+          "en": "Camera",
+          "hi": "कैमरा"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "pic": "laptop",
+       "hotspots": true,
+       "answer": "camera",
+       "say": {
+        "en": "Now tap the camera on the picture.",
+        "hi": "अब तस्वीर में कैमरा दबाओ।"
+       },
+       "hint": {
+        "en": "The camera is a small dot above the screen.",
+        "hi": "कैमरा स्क्रीन के ऊपर एक छोटा बिंदु है।"
+       },
+       "hint2": {
+        "en": "Look at the very top, in the middle.",
+        "hi": "बिल्कुल ऊपर, बीच में देखो।"
+       },
+       "simple": {
+        "en": "The camera is the small dot at the top.",
+        "hi": "कैमरा ऊपर वाला छोटा बिंदु है।"
+       },
+       "example": {
+        "en": "It is like the small eye on top of a phone.",
+        "hi": "यह फ़ोन के ऊपर वाली छोटी आँख जैसा है।"
+       }
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Where does a pen drive go?",
+        "hi": "पेन ड्राइव कहाँ लगती है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🖥️",
+         "label": {
+          "en": "In the screen",
+          "hi": "स्क्रीन में"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🔌",
+         "label": {
+          "en": "In the USB port",
+          "hi": "USB पोर्ट में"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🖐️",
+         "label": {
+          "en": "On the touchpad",
+          "hi": "टचपैड पर"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "It goes in a small hole on the side.",
+        "hi": "यह साइड के छोटे छेद में लगती है।"
+       },
+       "hint2": {
+        "en": "Its name starts with U.",
+        "hi": "उसका नाम U से शुरू होता है।"
+       },
+       "simple": {
+        "en": "A pen drive goes in the USB port.",
+        "hi": "पेन ड्राइव USB पोर्ट में लगती है।"
+       },
+       "example": {
+        "en": "Like a plug goes in a plug point, a pen drive goes in the USB port.",
+        "hi": "जैसे प्लग, प्लग पॉइंट में लगता है, वैसे पेन ड्राइव USB पोर्ट में।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -612,6 +901,200 @@
        }
       }
      ]
+    },
+    {
+     "id": "l1_hover",
+     "icon": "✨",
+     "title": {
+      "en": "Point without clicking",
+      "hi": "बिना क्लिक किए तीर ले जाना"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Sometimes we only move the arrow over something, without clicking. This is called pointing.",
+        "hi": "कभी-कभी हम बिना क्लिक किए बस तीर किसी चीज़ पर ले जाते हैं। इसे पॉइंट करना कहते हैं।"
+       },
+       "simple": {
+        "en": "Move the arrow. Do not press.",
+        "hi": "तीर ले जाओ। दबाना नहीं है।"
+       },
+       "example": {
+        "en": "It is like pointing your finger at a mango in a shop, without picking it up.",
+        "hi": "जैसे दुकान में आम की तरफ़ उंगली दिखाते हो, पर उठाते नहीं।"
+       },
+       "pic": "click"
+      },
+      {
+       "kind": "game",
+       "game": "hover",
+       "say": {
+        "en": "Move the arrow over each star to light it. Do not click!",
+        "hi": "हर तारे पर तीर ले जाओ, तारा चमकेगा। क्लिक मत करना!"
+       },
+       "count": 6
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "What does pointing mean?",
+        "hi": "पॉइंट करने का मतलब क्या है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "➡️",
+         "label": {
+          "en": "Moving the arrow over something",
+          "hi": "किसी चीज़ पर तीर ले जाना"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "👆👆",
+         "label": {
+          "en": "Pressing two times",
+          "hi": "दो बार दबाना"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🖱️",
+         "label": {
+          "en": "Pressing the right button",
+          "hi": "दायाँ बटन दबाना"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "In pointing, we do not press anything.",
+        "hi": "पॉइंट करने में कुछ भी दबाते नहीं।"
+       },
+       "hint2": {
+        "en": "You did it with the stars.",
+        "hi": "तारों वाले खेल में तुमने यही किया।"
+       },
+       "simple": {
+        "en": "Pointing is only moving the arrow.",
+        "hi": "पॉइंट करना मतलब बस तीर ले जाना।"
+       },
+       "example": {
+        "en": "Like showing with your finger, not touching.",
+        "hi": "जैसे उंगली से दिखाना, छूना नहीं।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l1_champion",
+     "icon": "🏆",
+     "title": {
+      "en": "Mouse champion",
+      "hi": "माउस चैंपियन"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "You know click, double-click and drag. Let us play all of them once more, a little faster!",
+        "hi": "तुम्हें क्लिक, डबल क्लिक और खींचना आता है। चलो सब एक बार फिर खेलते हैं, थोड़ा तेज़!"
+       },
+       "simple": {
+        "en": "Three games, one after the other.",
+        "hi": "तीन खेल, एक के बाद एक।"
+       },
+       "example": {
+        "en": "Like a cricket player practises every day to become a champion.",
+        "hi": "जैसे क्रिकेट खिलाड़ी चैंपियन बनने के लिए रोज़ खेलता है।"
+       },
+       "scene": [
+        "🎈",
+        "🎁",
+        "🍎",
+        "🏆"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "balloons",
+       "say": {
+        "en": "Pop 10 balloons. One click each!",
+        "hi": "10 गुब्बारे फोड़ो। हर एक पर एक क्लिक!"
+       },
+       "count": 10
+      },
+      {
+       "kind": "game",
+       "game": "gifts",
+       "say": {
+        "en": "Open 6 gifts with a double-click.",
+        "hi": "डबल क्लिक से 6 तोहफ़े खोलो।"
+       },
+       "count": 6
+      },
+      {
+       "kind": "game",
+       "game": "drag",
+       "say": {
+        "en": "Drag all the fruits into the basket.",
+        "hi": "सारे फल खींचकर टोकरी में डालो।"
+       },
+       "count": 5
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "To open a folder, what do you do?",
+        "hi": "फ़ोल्डर खोलने के लिए क्या करते हो?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "👆👆",
+         "label": {
+          "en": "Double-click",
+          "hi": "डबल क्लिक"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🖱️",
+         "label": {
+          "en": "Right-click",
+          "hi": "राइट क्लिक"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🌀",
+         "label": {
+          "en": "Scroll",
+          "hi": "स्क्रॉल"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "Think of the gift game.",
+        "hi": "तोहफ़ों वाला खेल याद करो।"
+       },
+       "hint2": {
+        "en": "Click-click, two times quickly.",
+        "hi": "क्लिक-क्लिक, दो बार जल्दी।"
+       },
+       "simple": {
+        "en": "Double-click opens things.",
+        "hi": "डबल क्लिक से चीज़ें खुलती हैं।"
+       },
+       "example": {
+        "en": "Like knocking twice on a door to open it.",
+        "hi": "जैसे दरवाज़ा खुलवाने के लिए दो बार खटखटाते हो।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -764,6 +1247,232 @@
        }
       }
      ]
+    },
+    {
+     "id": "l2_numbers",
+     "icon": "🔢",
+     "title": {
+      "en": "Numbers on the keyboard",
+      "hi": "कीबोर्ड पर नंबर"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "The numbers 1 to 0 are in the top row of the keyboard, above the letters.",
+        "hi": "1 से 0 तक के नंबर कीबोर्ड की सबसे ऊपर वाली लाइन में हैं, अक्षरों के ऊपर।"
+       },
+       "simple": {
+        "en": "Numbers are in the top row.",
+        "hi": "नंबर सबसे ऊपर वाली लाइन में हैं।"
+       },
+       "example": {
+        "en": "Like the top shelf in a cupboard, numbers sit on top.",
+        "hi": "जैसे अलमारी का ऊपर वाला खाना, नंबर सबसे ऊपर रहते हैं।"
+       },
+       "pic": "keyboard"
+      },
+      {
+       "kind": "game",
+       "game": "keyfind",
+       "say": {
+        "en": "Press the number you see!",
+        "hi": "जो नंबर दिखे, वह दबाओ!"
+       },
+       "count": 8,
+       "pool": "1234567890"
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Where are the number keys?",
+        "hi": "नंबर वाले बटन कहाँ हैं?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "⬆️",
+         "label": {
+          "en": "In the top row",
+          "hi": "सबसे ऊपर वाली लाइन में"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "⬇️",
+         "label": {
+          "en": "In the bottom row",
+          "hi": "सबसे नीचे वाली लाइन में"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🖥️",
+         "label": {
+          "en": "On the screen",
+          "hi": "स्क्रीन पर"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "Look above the letters.",
+        "hi": "अक्षरों के ऊपर देखो।"
+       },
+       "hint2": {
+        "en": "Up, up, the very top!",
+        "hi": "ऊपर, सबसे ऊपर!"
+       },
+       "simple": {
+        "en": "Numbers are in the top row.",
+        "hi": "नंबर सबसे ऊपर वाली लाइन में हैं।"
+       },
+       "example": {
+        "en": "Like the top shelf of a cupboard.",
+        "hi": "जैसे अलमारी का सबसे ऊपर का खाना।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l2_shortcuts",
+     "icon": "⚡",
+     "title": {
+      "en": "Magic shortcut keys",
+      "hi": "जादुई शॉर्टकट बटन"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Shortcuts are quick tricks. Hold Ctrl, then press a letter. Ctrl and C copies. Ctrl and V pastes.",
+        "hi": "शॉर्टकट जल्दी काम करने की तरकीब है। Ctrl दबाकर रखो, फिर कोई अक्षर दबाओ। Ctrl और C से कॉपी होता है। Ctrl और V से पेस्ट।"
+       },
+       "simple": {
+        "en": "Ctrl and C to copy. Ctrl and V to paste.",
+        "hi": "Ctrl और C से कॉपी। Ctrl और V से पेस्ट।"
+       },
+       "example": {
+        "en": "Copy is like taking a photocopy. Paste is putting that copy somewhere new.",
+        "hi": "कॉपी फ़ोटोकॉपी करने जैसा है। पेस्ट मतलब उस कॉपी को नई जगह रखना।"
+       },
+       "scene": [
+        "⌨️",
+        "📄",
+        "📄"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Made a mistake? Press Ctrl and Z. Your last change goes back. Ctrl and S saves your work.",
+        "hi": "गलती हो गई? Ctrl और Z दबाओ। आख़िरी बदलाव वापस हो जाएगा। Ctrl और S से काम सेव होता है।"
+       },
+       "simple": {
+        "en": "Ctrl and Z undoes. Ctrl and S saves.",
+        "hi": "Ctrl और Z से वापस। Ctrl और S से सेव।"
+       },
+       "example": {
+        "en": "Ctrl and Z is like a rubber that removes your last line.",
+        "hi": "Ctrl और Z रबर जैसा है, जो आख़िरी लाइन मिटा देता है।"
+       },
+       "scene": [
+        "⌨️",
+        "↩️",
+        "💾"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Match each shortcut with its job.",
+        "hi": "हर शॉर्टकट को उसके काम से मिलाओ।"
+       },
+       "pairs": [
+        {
+         "icon": "Ctrl+C",
+         "label": {
+          "en": "Copy",
+          "hi": "कॉपी"
+         }
+        },
+        {
+         "icon": "Ctrl+V",
+         "label": {
+          "en": "Paste",
+          "hi": "पेस्ट"
+         }
+        },
+        {
+         "icon": "Ctrl+Z",
+         "label": {
+          "en": "Undo",
+          "hi": "वापस करो"
+         }
+        },
+        {
+         "icon": "Ctrl+S",
+         "label": {
+          "en": "Save",
+          "hi": "सेव"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "You removed a word by mistake. What do you press?",
+        "hi": "गलती से एक शब्द मिट गया। क्या दबाओगे?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "📄",
+         "label": {
+          "en": "Ctrl and C",
+          "hi": "Ctrl और C"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "↩️",
+         "label": {
+          "en": "Ctrl and Z",
+          "hi": "Ctrl और Z"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "📋",
+         "label": {
+          "en": "Ctrl and V",
+          "hi": "Ctrl और V"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "You want to go back.",
+        "hi": "तुम्हें वापस जाना है।"
+       },
+       "hint2": {
+        "en": "It is the rubber key: Z.",
+        "hi": "यह रबर वाला बटन है: Z।"
+       },
+       "simple": {
+        "en": "Ctrl and Z brings it back.",
+        "hi": "Ctrl और Z से वापस आ जाता है।"
+       },
+       "example": {
+        "en": "Like using a rubber to fix your copy.",
+        "hi": "जैसे कॉपी में रबर से ठीक करते हो।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -786,7 +1495,7 @@
      "steps": [
       {
        "kind": "talk",
-       "pic": "desktop",
+       "pic": "speaker",
        "say": {
         "en": "The first screen is called the desktop. The strip at the bottom is called the taskbar. The Start button opens all apps. Apps are tools on the laptop, like Notepad and Paint.",
         "hi": "पहली स्क्रीन को डेस्कटॉप कहते हैं। नीचे की लंबी पट्टी को टास्कबार कहते हैं। Start बटन से सारे ऐप खुलते हैं। ऐप मतलब लैपटॉप पर काम करने वाले प्रोग्राम, जैसे नोटपैड और पेंट।"
@@ -943,6 +1652,241 @@
        }
       }
      ]
+    },
+    {
+     "id": "l3_buttons",
+     "icon": "🗔",
+     "title": {
+      "en": "Small, big, close",
+      "hi": "छोटा, बड़ा, बंद"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Every window has three buttons at the top right. The line makes it small. The square makes it big. The cross closes it.",
+        "hi": "हर विंडो में ऊपर दाईं ओर तीन बटन होते हैं। लाइन से विंडो छोटी होती है। चौकोर से बड़ी। क्रॉस से बंद।"
+       },
+       "simple": {
+        "en": "Line: small. Square: big. Cross: close.",
+        "hi": "लाइन: छोटा। चौकोर: बड़ा। क्रॉस: बंद।"
+       },
+       "example": {
+        "en": "Like a door: you can keep it half open, fully open, or close it.",
+        "hi": "जैसे दरवाज़ा: आधा खोल सकते हो, पूरा खोल सकते हो, या बंद कर सकते हो।"
+       },
+       "pic": "window"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Match each button with what it does.",
+        "hi": "हर बटन को उसके काम से मिलाओ।"
+       },
+       "pairs": [
+        {
+         "icon": "—",
+         "label": {
+          "en": "Make small",
+          "hi": "छोटा करो"
+         }
+        },
+        {
+         "icon": "□",
+         "label": {
+          "en": "Make big",
+          "hi": "बड़ा करो"
+         }
+        },
+        {
+         "icon": "✕",
+         "label": {
+          "en": "Close",
+          "hi": "बंद करो"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which button closes a window?",
+        "hi": "कौन सा बटन विंडो बंद करता है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "—",
+         "label": {
+          "en": "The line",
+          "hi": "लाइन"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "□",
+         "label": {
+          "en": "The square",
+          "hi": "चौकोर"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "✕",
+         "label": {
+          "en": "The cross",
+          "hi": "क्रॉस"
+         }
+        }
+       ],
+       "answer": "c",
+       "hint": {
+        "en": "It looks like the letter X.",
+        "hi": "यह X अक्षर जैसा दिखता है।"
+       },
+       "hint2": {
+        "en": "It is the last one, on the right.",
+        "hi": "यह सबसे आख़िरी है, दाईं ओर।"
+       },
+       "simple": {
+        "en": "The cross closes.",
+        "hi": "क्रॉस से बंद होता है।"
+       },
+       "example": {
+        "en": "A cross on a paper means stop. Here it means close.",
+        "hi": "कागज़ पर क्रॉस का मतलब रुको। यहाँ मतलब बंद करो।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l3_taskbar",
+     "icon": "📌",
+     "title": {
+      "en": "The taskbar",
+      "hi": "टास्कबार"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "The long bar at the bottom of the screen is the taskbar. Start, your open apps, Wi-Fi, sound, battery and time are here.",
+        "hi": "स्क्रीन के सबसे नीचे वाली लंबी पट्टी टास्कबार है। इसमें Start, खुले ऐप, वाई-फ़ाई, आवाज़, बैटरी और समय होते हैं।"
+       },
+       "simple": {
+        "en": "The taskbar is the bar at the bottom.",
+        "hi": "टास्कबार नीचे वाली पट्टी है।"
+       },
+       "example": {
+        "en": "It is like the dashboard of a bus. The driver sees speed and petrol there.",
+        "hi": "यह बस के डैशबोर्ड जैसा है। ड्राइवर वहाँ स्पीड और पेट्रोल देखता है।"
+       },
+       "pic": "desktop"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Find each taskbar sign and its name.",
+        "hi": "टास्कबार के हर निशान और उसका नाम ढूँढो।"
+       },
+       "pairs": [
+        {
+         "icon": "🔋",
+         "label": {
+          "en": "Battery",
+          "hi": "बैटरी"
+         }
+        },
+        {
+         "icon": "📶",
+         "label": {
+          "en": "Wi-Fi",
+          "hi": "वाई-फ़ाई"
+         }
+        },
+        {
+         "icon": "🔊",
+         "label": {
+          "en": "Sound",
+          "hi": "आवाज़"
+         }
+        },
+        {
+         "icon": "🪟",
+         "label": {
+          "en": "Start",
+          "hi": "Start"
+         }
+        },
+        {
+         "icon": "📁",
+         "label": {
+          "en": "Files",
+          "hi": "फ़ाइलें"
+         }
+        },
+        {
+         "icon": "🕒",
+         "label": {
+          "en": "Time",
+          "hi": "समय"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Where can you see how much battery is left?",
+        "hi": "बैटरी कितनी बची है, यह कहाँ दिखता है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "📌",
+         "label": {
+          "en": "On the taskbar, bottom right",
+          "hi": "टास्कबार पर, नीचे दाईं ओर"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🎨",
+         "label": {
+          "en": "Inside Paint",
+          "hi": "Paint के अंदर"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "⌨️",
+         "label": {
+          "en": "On the keyboard",
+          "hi": "कीबोर्ड पर"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "Look at the bar at the bottom.",
+        "hi": "नीचे वाली पट्टी देखो।"
+       },
+       "hint2": {
+        "en": "Bottom, right side, near the time.",
+        "hi": "नीचे, दाईं ओर, समय के पास।"
+       },
+       "simple": {
+        "en": "The battery sign is on the taskbar.",
+        "hi": "बैटरी का निशान टास्कबार पर है।"
+       },
+       "example": {
+        "en": "Like a phone shows battery at the top, a laptop shows it at the bottom.",
+        "hi": "जैसे फ़ोन ऊपर बैटरी दिखाता है, लैपटॉप नीचे दिखाता है।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -1070,6 +2014,300 @@
        }
       }
      ]
+    },
+    {
+     "id": "l4_types",
+     "icon": "🗂️",
+     "title": {
+      "en": "Kinds of files",
+      "hi": "फ़ाइलों के प्रकार"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "A file can be writing, a photo, a song or a video. The small picture on the file tells you which kind it is.",
+        "hi": "फ़ाइल में लिखावट, फ़ोटो, गाना या वीडियो हो सकता है। फ़ाइल पर बनी छोटी तस्वीर बताती है कि वह किस तरह की है।"
+       },
+       "simple": {
+        "en": "Look at the small picture on the file.",
+        "hi": "फ़ाइल पर बनी छोटी तस्वीर देखो।"
+       },
+       "example": {
+        "en": "Like covers of notebooks: maths cover, drawing cover. The cover tells what is inside.",
+        "hi": "जैसे कॉपियों के कवर: गणित का, ड्राइंग का। कवर बताता है अंदर क्या है।"
+       },
+       "scene": [
+        "📄",
+        "🖼️",
+        "🎵",
+        "🎬"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Match each file picture with its kind.",
+        "hi": "हर फ़ाइल की तस्वीर को उसके प्रकार से मिलाओ।"
+       },
+       "pairs": [
+        {
+         "icon": "📄",
+         "label": {
+          "en": "Writing",
+          "hi": "लिखावट"
+         }
+        },
+        {
+         "icon": "🖼️",
+         "label": {
+          "en": "Photo",
+          "hi": "फ़ोटो"
+         }
+        },
+        {
+         "icon": "🎵",
+         "label": {
+          "en": "Song",
+          "hi": "गाना"
+         }
+        },
+        {
+         "icon": "🎬",
+         "label": {
+          "en": "Video",
+          "hi": "वीडियो"
+         }
+        },
+        {
+         "icon": "📕",
+         "label": {
+          "en": "PDF book",
+          "hi": "PDF किताब"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which file is a photo?",
+        "hi": "कौन सी फ़ाइल फ़ोटो है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🎵",
+         "label": {
+          "en": "The music note",
+          "hi": "संगीत वाला निशान"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🖼️",
+         "label": {
+          "en": "The picture frame",
+          "hi": "तस्वीर वाला फ़्रेम"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "📄",
+         "label": {
+          "en": "The paper",
+          "hi": "कागज़"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "A photo goes in a frame.",
+        "hi": "फ़ोटो फ़्रेम में लगती है।"
+       },
+       "hint2": {
+        "en": "Look for the frame with a picture.",
+        "hi": "तस्वीर वाला फ़्रेम ढूँढो।"
+       },
+       "simple": {
+        "en": "The frame means photo.",
+        "hi": "फ़्रेम मतलब फ़ोटो।"
+       },
+       "example": {
+        "en": "Like the photo frame on the wall at home.",
+        "hi": "जैसे घर की दीवार पर फ़ोटो का फ़्रेम।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l4_names",
+     "icon": "🏷️",
+     "title": {
+      "en": "Give good names",
+      "hi": "अच्छे नाम रखना"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Give every file a clear name, like Maths homework. Then you can find it quickly later.",
+        "hi": "हर फ़ाइल को साफ़ नाम दो, जैसे Maths homework। फिर बाद में जल्दी मिल जाएगी।"
+       },
+       "simple": {
+        "en": "A clear name helps you find the file.",
+        "hi": "साफ़ नाम से फ़ाइल जल्दी मिलती है।"
+       },
+       "example": {
+        "en": "Like writing your name and subject on your notebook.",
+        "hi": "जैसे कॉपी पर अपना नाम और विषय लिखते हो।"
+       },
+       "scene": [
+        "📁",
+        "🏷️",
+        "🔎"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "sort",
+       "say": {
+        "en": "Is it a good name? Tap a name, then its basket.",
+        "hi": "अच्छा नाम है या नहीं? नाम दबाओ, फिर उसकी टोकरी।"
+       },
+       "bins": [
+        {
+         "id": "good",
+         "icon": "👍",
+         "label": {
+          "en": "Good name",
+          "hi": "अच्छा नाम"
+         },
+         "color": "#16A34A"
+        },
+        {
+         "id": "bad",
+         "icon": "👎",
+         "label": {
+          "en": "Hard to find",
+          "hi": "ढूँढना मुश्किल"
+         },
+         "color": "#DC2626"
+        }
+       ],
+       "items": [
+        {
+         "icon": "📄",
+         "label": {
+          "en": "Maths homework",
+          "hi": "Maths homework"
+         },
+         "bin": "good"
+        },
+        {
+         "icon": "📄",
+         "label": {
+          "en": "Science notes",
+          "hi": "Science notes"
+         },
+         "bin": "good"
+        },
+        {
+         "icon": "🖼️",
+         "label": {
+          "en": "Holi photo 2026",
+          "hi": "Holi photo 2026"
+         },
+         "bin": "good"
+        },
+        {
+         "icon": "📄",
+         "label": {
+          "en": "asdfgh",
+          "hi": "asdfgh"
+         },
+         "bin": "bad",
+         "why": {
+          "en": "asdfgh tells nothing about the file.",
+          "hi": "asdfgh से फ़ाइल के बारे में कुछ पता नहीं चलता।"
+         }
+        },
+        {
+         "icon": "📁",
+         "label": {
+          "en": "New folder (7)",
+          "hi": "New folder (7)"
+         },
+         "bin": "bad",
+         "why": {
+          "en": "Which folder? Nobody can tell.",
+          "hi": "कौन सा फ़ोल्डर? कोई नहीं बता सकता।"
+         }
+        },
+        {
+         "icon": "📄",
+         "label": {
+          "en": "xyz",
+          "hi": "xyz"
+         },
+         "bin": "bad"
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which name is best for your leave letter?",
+        "hi": "छुट्टी की चिट्ठी के लिए कौन सा नाम सबसे अच्छा है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "📄",
+         "label": {
+          "en": "abc",
+          "hi": "abc"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "📄",
+         "label": {
+          "en": "Leave letter",
+          "hi": "Leave letter"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "📄",
+         "label": {
+          "en": "File 1",
+          "hi": "File 1"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "Which name tells what is inside?",
+        "hi": "कौन सा नाम बताता है कि अंदर क्या है?"
+       },
+       "hint2": {
+        "en": "It has the word letter in it.",
+        "hi": "उसमें letter शब्द है।"
+       },
+       "simple": {
+        "en": "Leave letter tells what it is.",
+        "hi": "Leave letter से पता चलता है कि यह क्या है।"
+       },
+       "example": {
+        "en": "Like a lunch box with your name on it. Nobody mixes it up.",
+        "hi": "जैसे नाम लिखा टिफ़िन। कोई गड़बड़ नहीं करता।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -1174,6 +2412,263 @@
        "example": {
         "en": "It is like the volume button on a TV remote. More to the right is louder. More to the left is softer.",
         "hi": "यह टीवी रिमोट की आवाज़ जैसा है। दाएँ खिसकाओ तो ज़्यादा। बाएँ खिसकाओ तो कम।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l5_notepad",
+     "icon": "📝",
+     "title": {
+      "en": "Write in Notepad",
+      "hi": "Notepad में लिखो"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Notepad is a simple app for writing. Open it, type your words, then press Ctrl and S to save.",
+        "hi": "Notepad लिखने का आसान ऐप है। इसे खोलो, अपने शब्द लिखो, फिर सेव करने के लिए Ctrl और S दबाओ।"
+       },
+       "simple": {
+        "en": "Open, type, save.",
+        "hi": "खोलो, लिखो, सेव करो।"
+       },
+       "example": {
+        "en": "Notepad is like a rough copy on the laptop.",
+        "hi": "Notepad लैपटॉप की रफ़ कॉपी जैसा है।"
+       },
+       "scene": [
+        "📝",
+        "⌨️",
+        "💾"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "order",
+       "say": {
+        "en": "Put the steps in order to write and save a note.",
+        "hi": "नोट लिखकर सेव करने के कदम सही क्रम में लगाओ।"
+       },
+       "steps": [
+        {
+         "icon": "🪟",
+         "label": {
+          "en": "Click Start",
+          "hi": "Start दबाओ"
+         }
+        },
+        {
+         "icon": "🔎",
+         "label": {
+          "en": "Type Notepad",
+          "hi": "Notepad लिखो"
+         }
+        },
+        {
+         "icon": "📝",
+         "label": {
+          "en": "Open Notepad",
+          "hi": "Notepad खोलो"
+         }
+        },
+        {
+         "icon": "⌨️",
+         "label": {
+          "en": "Type your words",
+          "hi": "अपने शब्द लिखो"
+         }
+        },
+        {
+         "icon": "💾",
+         "label": {
+          "en": "Press Ctrl and S",
+          "hi": "Ctrl और S दबाओ"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "typing",
+       "say": {
+        "en": "Now type these lines.",
+        "hi": "अब ये लाइनें लिखो।"
+       },
+       "lines": [
+        "My name is on my laptop.",
+        "I can save my work."
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "How do you save in Notepad?",
+        "hi": "Notepad में सेव कैसे करते हो?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "💾",
+         "label": {
+          "en": "Ctrl and S",
+          "hi": "Ctrl और S"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "↩️",
+         "label": {
+          "en": "Ctrl and Z",
+          "hi": "Ctrl और Z"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "✕",
+         "label": {
+          "en": "Just close it",
+          "hi": "बस बंद कर दो"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "S is for Save.",
+        "hi": "S मतलब Save।"
+       },
+       "hint2": {
+        "en": "Ctrl and the letter S.",
+        "hi": "Ctrl और S अक्षर।"
+       },
+       "simple": {
+        "en": "Ctrl and S saves.",
+        "hi": "Ctrl और S से सेव होता है।"
+       },
+       "example": {
+        "en": "Saving is like putting your copy in your bag before going home.",
+        "hi": "सेव करना घर जाने से पहले कॉपी बैग में रखने जैसा है।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l5_which_tool",
+     "icon": "🧰",
+     "title": {
+      "en": "Which app for which job?",
+      "hi": "कौन सा काम, कौन सा ऐप?"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Every app does one job. Paint is for drawing. Calculator is for sums. Notepad is for writing. Settings changes the laptop.",
+        "hi": "हर ऐप का एक काम है। Paint ड्रॉइंग के लिए। Calculator जोड़-घटाने के लिए। Notepad लिखने के लिए। Settings से लैपटॉप की चीज़ें बदलते हैं।"
+       },
+       "simple": {
+        "en": "One app, one job.",
+        "hi": "एक ऐप, एक काम।"
+       },
+       "example": {
+        "en": "Like a school bag: pencil box for writing, colours for drawing.",
+        "hi": "जैसे स्कूल बैग: लिखने के लिए पेंसिल, ड्रॉइंग के लिए रंग।"
+       },
+       "scene": [
+        "🎨",
+        "🧮",
+        "📝",
+        "⚙️"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "match",
+       "say": {
+        "en": "Match each app with its job.",
+        "hi": "हर ऐप को उसके काम से मिलाओ।"
+       },
+       "pairs": [
+        {
+         "icon": "🎨",
+         "label": {
+          "en": "Draw a picture",
+          "hi": "तस्वीर बनाओ"
+         }
+        },
+        {
+         "icon": "🧮",
+         "label": {
+          "en": "Add numbers",
+          "hi": "नंबर जोड़ो"
+         }
+        },
+        {
+         "icon": "📝",
+         "label": {
+          "en": "Write a note",
+          "hi": "नोट लिखो"
+         }
+        },
+        {
+         "icon": "⚙️",
+         "label": {
+          "en": "Change the laptop",
+          "hi": "लैपटॉप की सेटिंग बदलो"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "You want to add 245 and 380. Which app will you open?",
+        "hi": "तुम्हें 245 और 380 जोड़ना है। कौन सा ऐप खोलोगे?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🎨",
+         "label": {
+          "en": "Paint",
+          "hi": "Paint"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🧮",
+         "label": {
+          "en": "Calculator",
+          "hi": "Calculator"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "📝",
+         "label": {
+          "en": "Notepad",
+          "hi": "Notepad"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "Which app does sums?",
+        "hi": "कौन सा ऐप जोड़ करता है?"
+       },
+       "hint2": {
+        "en": "It has numbers on it.",
+        "hi": "उस पर नंबर बने हैं।"
+       },
+       "simple": {
+        "en": "Calculator does sums.",
+        "hi": "Calculator जोड़ करता है।"
+       },
+       "example": {
+        "en": "Like the calculator a shopkeeper uses.",
+        "hi": "जैसे दुकानदार कैलकुलेटर से हिसाब करता है।"
        }
       }
      ]
@@ -1556,6 +3051,294 @@
        }
       }
      ]
+    },
+    {
+     "id": "l6_search",
+     "icon": "🔎",
+     "title": {
+      "en": "Search the internet",
+      "hi": "इंटरनेट पर खोजो"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "To find something, open the browser, type a few clear words in the search box, and press Enter.",
+        "hi": "कुछ ढूँढना हो तो ब्राउज़र खोलो, खोज वाले डिब्बे में कुछ साफ़ शब्द लिखो, और Enter दबाओ।"
+       },
+       "simple": {
+        "en": "Open the browser, type, press Enter.",
+        "hi": "ब्राउज़र खोलो, लिखो, Enter दबाओ।"
+       },
+       "example": {
+        "en": "Like asking the librarian for a book by its name.",
+        "hi": "जैसे लाइब्रेरी में किताब का नाम बताकर किताब माँगते हो।"
+       },
+       "pic": "internet"
+      },
+      {
+       "kind": "game",
+       "game": "order",
+       "say": {
+        "en": "Put the search steps in order.",
+        "hi": "खोजने के कदम सही क्रम में लगाओ।"
+       },
+       "steps": [
+        {
+         "icon": "🌐",
+         "label": {
+          "en": "Open the browser",
+          "hi": "ब्राउज़र खोलो"
+         }
+        },
+        {
+         "icon": "⌨️",
+         "label": {
+          "en": "Type clear words",
+          "hi": "साफ़ शब्द लिखो"
+         }
+        },
+        {
+         "icon": "↵",
+         "label": {
+          "en": "Press Enter",
+          "hi": "Enter दबाओ"
+         }
+        },
+        {
+         "icon": "👆",
+         "label": {
+          "en": "Click a result",
+          "hi": "किसी नतीजे पर क्लिक करो"
+         }
+        },
+        {
+         "icon": "📖",
+         "label": {
+          "en": "Read the page",
+          "hi": "पेज पढ़ो"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which words will find the best answer?",
+        "hi": "किन शब्दों से सबसे अच्छा जवाब मिलेगा?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🌱",
+         "label": {
+          "en": "how plants make food",
+          "hi": "पौधे खाना कैसे बनाते हैं"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "❓",
+         "label": {
+          "en": "hmm",
+          "hi": "हम्म"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🔤",
+         "label": {
+          "en": "aaaaa",
+          "hi": "aaaaa"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "Pick the words that say what you want.",
+        "hi": "वे शब्द चुनो जो बताएँ कि तुम्हें क्या चाहिए।"
+       },
+       "hint2": {
+        "en": "It has the words plants and food.",
+        "hi": "उसमें पौधे और खाना शब्द हैं।"
+       },
+       "simple": {
+        "en": "Clear words find clear answers.",
+        "hi": "साफ़ शब्दों से साफ़ जवाब मिलते हैं।"
+       },
+       "example": {
+        "en": "If you ask the shopkeeper for 'something', he cannot help. Say 'one blue pen'.",
+        "hi": "दुकानदार से 'कुछ' माँगोगे तो वह नहीं समझेगा। बोलो 'एक नीला पेन'।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l6_password",
+     "icon": "🔐",
+     "title": {
+      "en": "Strong passwords",
+      "hi": "मज़बूत पासवर्ड"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "A password is a secret key for your account. Make it long. Mix words, numbers and signs. Never tell your friends.",
+        "hi": "पासवर्ड तुम्हारे अकाउंट की गुप्त चाबी है। इसे लंबा बनाओ। शब्द, नंबर और निशान मिलाओ। दोस्तों को कभी मत बताओ।"
+       },
+       "simple": {
+        "en": "Long, mixed, and secret.",
+        "hi": "लंबा, मिला-जुला, और गुप्त।"
+       },
+       "example": {
+        "en": "Like the key of your house. You do not give it to everyone.",
+        "hi": "जैसे घर की चाबी। उसे हर किसी को नहीं देते।"
+       },
+       "scene": [
+        "🔐",
+        "🤫",
+        "🔑"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "sort",
+       "say": {
+        "en": "Strong or weak? Tap a password, then its basket.",
+        "hi": "मज़बूत या कमज़ोर? पासवर्ड दबाओ, फिर उसकी टोकरी।"
+       },
+       "bins": [
+        {
+         "id": "strong",
+         "icon": "💪",
+         "label": {
+          "en": "Strong",
+          "hi": "मज़बूत"
+         },
+         "color": "#16A34A"
+        },
+        {
+         "id": "weak",
+         "icon": "🙈",
+         "label": {
+          "en": "Weak",
+          "hi": "कमज़ोर"
+         },
+         "color": "#DC2626"
+        }
+       ],
+       "items": [
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "1234",
+          "hi": "1234"
+         },
+         "bin": "weak",
+         "why": {
+          "en": "1234 is the first thing anyone tries.",
+          "hi": "1234 तो हर कोई सबसे पहले आज़माता है।"
+         }
+        },
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "password",
+          "hi": "password"
+         },
+         "bin": "weak"
+        },
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "Asha",
+          "hi": "Asha"
+         },
+         "bin": "weak",
+         "why": {
+          "en": "Your own name is easy to guess.",
+          "hi": "अपना नाम आसानी से पता चल जाता है।"
+         }
+        },
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "Mango!Tree7Rain",
+          "hi": "Mango!Tree7Rain"
+         },
+         "bin": "strong"
+        },
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "Blue#Kite42Sky",
+          "hi": "Blue#Kite42Sky"
+         },
+         "bin": "strong"
+        },
+        {
+         "icon": "🔑",
+         "label": {
+          "en": "aaaa",
+          "hi": "aaaa"
+         },
+         "bin": "weak"
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "A friend asks for your password. What do you do?",
+        "hi": "दोस्त तुम्हारा पासवर्ड माँगे तो क्या करोगे?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🙅",
+         "label": {
+          "en": "Say no. Only parents or teacher may help.",
+          "hi": "मना करो। सिर्फ़ माता-पिता या टीचर मदद कर सकते हैं।"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "🗣️",
+         "label": {
+          "en": "Tell the friend",
+          "hi": "दोस्त को बता दो"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🧱",
+         "label": {
+          "en": "Write it on the wall",
+          "hi": "दीवार पर लिख दो"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "A password is a secret.",
+        "hi": "पासवर्ड गुप्त होता है।"
+       },
+       "hint2": {
+        "en": "Keep it to yourself.",
+        "hi": "इसे अपने पास रखो।"
+       },
+       "simple": {
+        "en": "Never share your password.",
+        "hi": "अपना पासवर्ड कभी किसी को मत बताओ।"
+       },
+       "example": {
+        "en": "You do not give your house key to a friend.",
+        "hi": "घर की चाबी दोस्त को नहीं देते।"
+       }
+      }
+     ]
     }
    ]
   },
@@ -1766,6 +3549,880 @@
        "example": {
         "en": "A Data Entry Operator types details into the computer. It is like a clerk writing in a register.",
         "hi": "डेटा एंट्री ऑपरेटर कंप्यूटर में बातें टाइप करता है। जैसे बाबू रजिस्टर में लिखता है।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l7_polite",
+     "icon": "💬",
+     "title": {
+      "en": "Polite messages",
+      "hi": "अच्छे ढंग से लिखना"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "When you write to a teacher or an office, start with Hello or Good morning. Say please and thank you. Write your name at the end.",
+        "hi": "टीचर या दफ़्तर को लिखो तो Hello या Good morning से शुरू करो। Please और Thank you बोलो। आख़िर में अपना नाम लिखो।"
+       },
+       "simple": {
+        "en": "Greet, say please, say thank you, write your name.",
+        "hi": "नमस्ते करो, please बोलो, thank you बोलो, नाम लिखो।"
+       },
+       "example": {
+        "en": "Like talking to an elder at home. We speak nicely.",
+        "hi": "जैसे घर में बड़ों से बात करते हैं। अच्छे से बोलते हैं।"
+       },
+       "scene": [
+        "💬",
+        "🙏",
+        "😊"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "sort",
+       "say": {
+        "en": "Polite or rude? Tap a message, then its basket.",
+        "hi": "अच्छा या रूखा? संदेसा दबाओ, फिर उसकी टोकरी।"
+       },
+       "bins": [
+        {
+         "id": "polite",
+         "icon": "😊",
+         "label": {
+          "en": "Polite",
+          "hi": "अच्छा"
+         },
+         "color": "#16A34A"
+        },
+        {
+         "id": "rude",
+         "icon": "😠",
+         "label": {
+          "en": "Rude",
+          "hi": "रूखा"
+         },
+         "color": "#DC2626"
+        }
+       ],
+       "items": [
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "Please send the form. Thank you.",
+          "hi": "Please send the form. Thank you."
+         },
+         "bin": "polite"
+        },
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "Good morning, Sir.",
+          "hi": "Good morning, Sir."
+         },
+         "bin": "polite"
+        },
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "Thank you for your help.",
+          "hi": "Thank you for your help."
+         },
+         "bin": "polite"
+        },
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "SEND IT NOW!!!",
+          "hi": "SEND IT NOW!!!"
+         },
+         "bin": "rude",
+         "why": {
+          "en": "Big letters feel like shouting.",
+          "hi": "बड़े अक्षर चिल्लाने जैसे लगते हैं।"
+         }
+        },
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "why so late?? reply",
+          "hi": "why so late?? reply"
+         },
+         "bin": "rude"
+        },
+        {
+         "icon": "✉️",
+         "label": {
+          "en": "hey u",
+          "hi": "hey u"
+         },
+         "bin": "rude"
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which message is best for your teacher?",
+        "hi": "टीचर को कौन सा संदेसा भेजना सबसे अच्छा है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "😊",
+         "label": {
+          "en": "Good morning Ma'am, please check my homework. Thank you, Asha.",
+          "hi": "Good morning Ma'am, please check my homework. Thank you, Asha."
+         }
+        },
+        {
+         "id": "b",
+         "icon": "😠",
+         "label": {
+          "en": "check fast",
+          "hi": "check fast"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🙄",
+         "label": {
+          "en": "hey",
+          "hi": "hey"
+         }
+        }
+       ],
+       "answer": "a",
+       "hint": {
+        "en": "Find the one with please and thank you.",
+        "hi": "जिसमें please और thank you हो, वह ढूँढो।"
+       },
+       "hint2": {
+        "en": "It is the longest one.",
+        "hi": "वह सबसे लंबा वाला है।"
+       },
+       "simple": {
+        "en": "Greet, please, thank you, name.",
+        "hi": "नमस्ते, please, thank you, नाम।"
+       },
+       "example": {
+        "en": "Like touching an elder's feet and then speaking softly.",
+        "hi": "जैसे बड़ों के पैर छूकर धीरे से बात करते हैं।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l7_attach",
+     "icon": "📎",
+     "title": {
+      "en": "Send a file with email",
+      "hi": "ईमेल के साथ फ़ाइल भेजो"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "To send a file, write the email, click the paper clip, choose the file, then click Send.",
+        "hi": "फ़ाइल भेजने के लिए ईमेल लिखो, पेपर क्लिप दबाओ, फ़ाइल चुनो, फिर Send दबाओ।"
+       },
+       "simple": {
+        "en": "Write, paper clip, choose the file, Send.",
+        "hi": "लिखो, पेपर क्लिप, फ़ाइल चुनो, Send।"
+       },
+       "example": {
+        "en": "Like putting a photo inside an envelope with your letter.",
+        "hi": "जैसे चिट्ठी के साथ लिफ़ाफ़े में फ़ोटो रख देते हो।"
+       },
+       "scene": [
+        "📧",
+        "📎",
+        "📄"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "order",
+       "say": {
+        "en": "Put the steps in order to send a file.",
+        "hi": "फ़ाइल भेजने के कदम सही क्रम में लगाओ।"
+       },
+       "steps": [
+        {
+         "icon": "✍️",
+         "label": {
+          "en": "Write the email",
+          "hi": "ईमेल लिखो"
+         }
+        },
+        {
+         "icon": "📎",
+         "label": {
+          "en": "Click the paper clip",
+          "hi": "पेपर क्लिप दबाओ"
+         }
+        },
+        {
+         "icon": "📄",
+         "label": {
+          "en": "Choose the file",
+          "hi": "फ़ाइल चुनो"
+         }
+        },
+        {
+         "icon": "👀",
+         "label": {
+          "en": "Check it is the right file",
+          "hi": "देखो सही फ़ाइल है"
+         }
+        },
+        {
+         "icon": "📨",
+         "label": {
+          "en": "Click Send",
+          "hi": "Send दबाओ"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which sign adds a file to an email?",
+        "hi": "कौन सा निशान ईमेल में फ़ाइल जोड़ता है?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🗑️",
+         "label": {
+          "en": "The bin",
+          "hi": "कूड़ेदान"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "📎",
+         "label": {
+          "en": "The paper clip",
+          "hi": "पेपर क्लिप"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "⭐",
+         "label": {
+          "en": "The star",
+          "hi": "तारा"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "What holds papers together?",
+        "hi": "कागज़ों को साथ में कौन जोड़ता है?"
+       },
+       "hint2": {
+        "en": "It is a small bent wire.",
+        "hi": "यह छोटा मुड़ा हुआ तार है।"
+       },
+       "simple": {
+        "en": "The paper clip adds a file.",
+        "hi": "पेपर क्लिप से फ़ाइल जुड़ती है।"
+       },
+       "example": {
+        "en": "In school, a paper clip holds your test pages together.",
+        "hi": "स्कूल में पेपर क्लिप टेस्ट के पन्ने साथ रखती है।"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "L8",
+   "icon": "🛠️",
+   "title": {
+    "en": "Fix everyday laptop problems",
+    "hi": "रोज़ की छोटी दिक्कतें ठीक करो"
+   },
+   "color": "#0EA5E9",
+   "lessons": [
+    {
+     "id": "l8_no_sound",
+     "icon": "🔊",
+     "title": {
+      "en": "No sound? Fix it",
+      "hi": "आवाज़ नहीं आ रही?"
+     },
+     "kind": "talk",
+     "steps": [
+      {
+       "kind": "talk",
+       "pic": "speaker",
+       "say": {
+        "en": "If the laptop has no sound, look at the bottom right corner. Click the small speaker picture and move the bar to the right.",
+        "hi": "अगर आवाज़ नहीं आ रही, तो नीचे दाएँ कोने में देखो। छोटे स्पीकर पर क्लिक करो और पट्टी को दाएँ खींचो।"
+       },
+       "simple": {
+        "en": "No sound? Click the speaker icon at the bottom right and slide the sound bar up.",
+        "hi": "आवाज़ बंद है? नीचे दाएँ स्पीकर दबाओ और आवाज़ की पट्टी आगे बढ़ाओ।"
+       },
+       "example": {
+        "en": "If there is a small cross on the speaker, it is muted — just like a TV on mute.",
+        "hi": "अगर स्पीकर पर छोटा क्रॉस बना है, तो आवाज़ बंद है — जैसे टीवी म्यूट हो जाता है।"
+       }
+      },
+      {
+       "kind": "quiz",
+       "hotspots": true,
+       "pic": "desktop",
+       "say": {
+        "en": "Click the speaker icon on the bottom right of the taskbar to turn sound up.",
+        "hi": "आवाज़ बढ़ाने के लिए नीचे दाएँ टास्कबार पर स्पीकर वाले निशान पर क्लिक करो।"
+       },
+       "simple": {
+        "en": "Which icon controls the laptop sound?",
+        "hi": "आवाज़ किस निशान से बढ़ती है?"
+       },
+       "example": {
+        "en": "Look for the picture that looks like a speaker.",
+        "hi": "स्पीकर जैसे दिखने वाले निशान को ढूँढो।"
+       },
+       "options": [
+        {
+         "id": "speaker",
+         "icon": "🔊",
+         "label": {
+          "en": "Speaker",
+          "hi": "स्पीकर"
+         }
+        },
+        {
+         "id": "battery",
+         "icon": "🔋",
+         "label": {
+          "en": "Battery",
+          "hi": "बैटरी"
+         }
+        },
+        {
+         "id": "clock",
+         "icon": "🕒",
+         "label": {
+          "en": "Clock",
+          "hi": "घड़ी"
+         }
+        }
+       ],
+       "answer": "speaker",
+       "hint": {
+        "en": "Look for the speaker icon.",
+        "hi": "स्पीकर वाले निशान को चुनो।"
+       },
+       "hint2": {
+        "en": "Tap the first button that looks like a speaker.",
+        "hi": "पहला बटन दबाओ जो स्पीकर जैसा दिखता है।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l8_wifi_off",
+     "icon": "📶",
+     "title": {
+      "en": "Wi-Fi is off",
+      "hi": "वाई-फ़ाई बंद है"
+     },
+     "kind": "talk",
+     "steps": [
+      {
+       "kind": "talk",
+       "pic": "wifi",
+       "say": {
+        "en": "When internet is not working, click the Wi-Fi waves at the bottom right. Check that Wi-Fi is blue and Airplane mode is off.",
+        "hi": "अगर इंटरनेट नहीं चल रहा, तो नीचे दाएँ वाई-फ़ाई की तरंगों पर क्लिक करो। देखो कि वाई-फ़ाई नीला हो और एयरप्लेन मोड बंद हो।"
+       },
+       "simple": {
+        "en": "Click the Wi-Fi symbol at the bottom right. Turn Wi-Fi on and keep Airplane mode off.",
+        "hi": "नीचे दाएँ वाई-फ़ाई दबाओ। वाई-फ़ाई चालू रखो और एयरप्लेन मोड बंद रखो।"
+       },
+       "example": {
+        "en": "Airplane mode turns off all signals, just like switching off a mobile network on a flight.",
+        "hi": "एयरप्लेन मोड सारे नेटवर्क बंद कर देता है, जैसे फ़ोन में हवाई जहाज़ वाला बटन।"
+       }
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "If Airplane mode is ON, will Wi-Fi connect?",
+        "hi": "अगर एयरप्लेन मोड चालू है, तो क्या वाई-फ़ाई चलेगा?"
+       },
+       "simple": {
+        "en": "Does internet work when Airplane mode is ON?",
+        "hi": "एयरप्लेन मोड चालू होने पर इंटरनेट चलता है क्या?"
+       },
+       "example": {
+        "en": "Airplane mode stops Wi-Fi from connecting.",
+        "hi": "एयरप्लेन मोड वाई-फ़ाई को रोक देता है।"
+       },
+       "options": [
+        {
+         "id": "no",
+         "icon": "❌",
+         "label": {
+          "en": "No, turn it off",
+          "hi": "नहीं, उसे बंद करो"
+         }
+        },
+        {
+         "id": "yes",
+         "icon": "✅",
+         "label": {
+          "en": "Yes, it runs faster",
+          "hi": "हाँ, तेज़ चलता है"
+         }
+        }
+       ],
+       "answer": "no",
+       "hint": {
+        "en": "Turn Airplane mode off first.",
+        "hi": "पहले एयरप्लेन मोड बंद करना होता है।"
+       },
+       "hint2": {
+        "en": "Tap the red X option: No, turn it off.",
+        "hi": "लाल क्रॉस वाला पहला बटन दबाओ: नहीं, उसे बंद करो।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l8_app_stuck",
+     "icon": "🪟",
+     "title": {
+      "en": "Screen or app stuck?",
+      "hi": "ऐप अटक गया?"
+     },
+     "kind": "talk",
+     "steps": [
+      {
+       "kind": "talk",
+       "pic": "window",
+       "say": {
+        "en": "If an app stops moving, wait 5 seconds first. If it still does not move, click the X button at the top right or press Alt and F4.",
+        "hi": "अगर कोई ऐप अटक जाए, तो पहले पांच सेकंड रुको। फिर भी न चले, तो ऊपर दाएँ क्रॉस दबाओ या ऑल्ट और एफ़ फ़ोर एक साथ दबाओ।"
+       },
+       "simple": {
+        "en": "Wait 5 seconds first. Then close the app using X or Alt + F4.",
+        "hi": "पहले पांच सेकंड रुको। फिर क्रॉस या ऑल्ट + एफ़ फ़ोर दबाकर ऐप बंद करो।"
+       },
+       "example": {
+        "en": "Do not pull the power plug! Closing one stuck app is safe.",
+        "hi": "सीधे बिजली का प्लग मत खींचो! सिर्फ़ अटका हुआ ऐप बंद करना ठीक है।"
+       }
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Which keys close a stuck window?",
+        "hi": "अटके हुए ऐप की खिड़की बंद करने के लिए कौन से बटन दबाते हैं?"
+       },
+       "simple": {
+        "en": "Which shortcut closes a window?",
+        "hi": "खिड़की बंद करने का शॉर्टकट कौन सा है?"
+       },
+       "example": {
+        "en": "Alt + F4 closes the open window.",
+        "hi": "ऑल्ट + एफ़ फ़ोर खुली खिड़की बंद करता है।"
+       },
+       "options": [
+        {
+         "id": "altf4",
+         "icon": "⌨️",
+         "label": {
+          "en": "Alt + F4",
+          "hi": "Alt + F4"
+         }
+        },
+        {
+         "id": "space",
+         "icon": "␣",
+         "label": {
+          "en": "Space",
+          "hi": "Space"
+         }
+        }
+       ],
+       "answer": "altf4",
+       "hint": {
+        "en": "Try Alt + F4.",
+        "hi": "ऑल्ट + एफ़ फ़ोर चुनो।"
+       },
+       "hint2": {
+        "en": "Tap the keyboard button Alt + F4.",
+        "hi": "कीबोर्ड वाला पहला बटन Alt + F4 दबाओ।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l8_fake_message",
+     "icon": "🛡️",
+     "title": {
+      "en": "Spot a fake message",
+      "hi": "नकली मैसेज पहचानो"
+     },
+     "kind": "talk",
+     "steps": [
+      {
+       "kind": "talk",
+       "pic": "scam",
+       "say": {
+        "en": "If a message says you won a prize or asks for your OTP or bank PIN, it is fake. Never click the link and never share your OTP.",
+        "hi": "अगर कोई मैसेज कहे कि तुम इनाम जीत गए हो या तुम्हारा ओटीपी या बैंक पिन माँगे, तो वह नकली है। लिंक मत दबाओ और ओटीपी किसी को मत बताओ।"
+       },
+       "simple": {
+        "en": "Prize messages asking for OTP or PIN are fake. Never share your OTP.",
+        "hi": "इनाम वाले और ओटीपी माँगने वाले मैसेज नकली होते हैं। अपना ओटीपी किसी को मत दो।"
+       },
+       "example": {
+        "en": "An OTP is like the key to your home lock. You never hand your house key to a stranger.",
+        "hi": "ओटीपी तुम्हारे घर के ताले की चाबी जैसा है। अनजान आदमी को चाबी नहीं देते।"
+       }
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "Someone on phone asks for your OTP to send prize money. What do you do?",
+        "hi": "फ़ोन पर कोई इनाम भेजने के लिए तुम्हारा ओटीपी माँगे, तो क्या करोगे?"
+       },
+       "simple": {
+        "en": "Should you share your OTP with a caller?",
+        "hi": "क्या फ़ोन करने वाले को ओटीपी बताना चाहिए?"
+       },
+       "example": {
+        "en": "Never share your OTP with anyone.",
+        "hi": "ओटीपी किसी को नहीं बताना चाहिए।"
+       },
+       "options": [
+        {
+         "id": "refuse",
+         "icon": "🛑",
+         "label": {
+          "en": "Never share OTP",
+          "hi": "ओटीपी कभी नहीं बताऊँगा"
+         }
+        },
+        {
+         "id": "share",
+         "icon": "📱",
+         "label": {
+          "en": "Tell them the OTP",
+          "hi": "ओटीपी बता दूँगा"
+         }
+        }
+       ],
+       "answer": "refuse",
+       "hint": {
+        "en": "Keep your OTP secret.",
+        "hi": "ओटीपी हमेशा गुप्त रखो।"
+       },
+       "hint2": {
+        "en": "Tap the stop sign: Never share OTP.",
+        "hi": "रुकने वाला पहला बटन दबाओ: ओटीपी कभी नहीं बताऊँगा।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l8_battery",
+     "icon": "🔋",
+     "title": {
+      "en": "Battery is low",
+      "hi": "बैटरी कम है"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "When the battery is low, a small red battery shows at the bottom right. Save your work and plug in the charger.",
+        "hi": "जब बैटरी कम होती है, नीचे दाईं ओर छोटी लाल बैटरी दिखती है। अपना काम सेव करो और चार्जर लगाओ।"
+       },
+       "simple": {
+        "en": "Red battery: save, then charge.",
+        "hi": "लाल बैटरी: सेव करो, फिर चार्ज।"
+       },
+       "example": {
+        "en": "Like filling water in the bottle before it is empty.",
+        "hi": "जैसे बोतल खाली होने से पहले पानी भर लेते हो।"
+       },
+       "scene": [
+        "🪫",
+        "💾",
+        "🔌",
+        "🔋"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "order",
+       "say": {
+        "en": "Battery is low! Put the steps in order.",
+        "hi": "बैटरी कम है! कदम सही क्रम में लगाओ।"
+       },
+       "steps": [
+        {
+         "icon": "💾",
+         "label": {
+          "en": "Save your work",
+          "hi": "अपना काम सेव करो"
+         }
+        },
+        {
+         "icon": "🔌",
+         "label": {
+          "en": "Plug in the charger",
+          "hi": "चार्जर लगाओ"
+         }
+        },
+        {
+         "icon": "⚡",
+         "label": {
+          "en": "See the lightning sign on the battery",
+          "hi": "बैटरी पर बिजली का निशान देखो"
+         }
+        },
+        {
+         "icon": "😊",
+         "label": {
+          "en": "Keep working",
+          "hi": "काम करते रहो"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "The battery shows 5 percent. What do you do first?",
+        "hi": "बैटरी 5 प्रतिशत दिखा रही है। सबसे पहले क्या करोगे?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "🎮",
+         "label": {
+          "en": "Keep playing",
+          "hi": "खेलते रहो"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "💾",
+         "label": {
+          "en": "Save and plug in the charger",
+          "hi": "सेव करो और चार्जर लगाओ"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "🫨",
+         "label": {
+          "en": "Shake the laptop",
+          "hi": "लैपटॉप हिलाओ"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "Do not lose your work.",
+        "hi": "अपना काम खोने मत दो।"
+       },
+       "hint2": {
+        "en": "Save first, then charge.",
+        "hi": "पहले सेव, फिर चार्ज।"
+       },
+       "simple": {
+        "en": "Save, then plug in.",
+        "hi": "सेव करो, फिर चार्जर लगाओ।"
+       },
+       "example": {
+        "en": "Before the phone dies, we put it on charge.",
+        "hi": "फ़ोन बंद होने से पहले उसे चार्ज पर लगा देते हैं।"
+       }
+      }
+     ]
+    },
+    {
+     "id": "l8_slow",
+     "icon": "🐢",
+     "title": {
+      "en": "Laptop is slow",
+      "hi": "लैपटॉप धीमा है"
+     },
+     "steps": [
+      {
+       "kind": "talk",
+       "say": {
+        "en": "If the laptop is slow, close the apps you are not using. If it is still slow, restart it.",
+        "hi": "अगर लैपटॉप धीमा चले, तो जो ऐप काम में नहीं हैं उन्हें बंद करो। फिर भी धीमा हो, तो Restart करो।"
+       },
+       "simple": {
+        "en": "Close extra apps. Then restart.",
+        "hi": "फ़ालतू ऐप बंद करो। फिर Restart।"
+       },
+       "example": {
+        "en": "Like a school bag with too many books is heavy. Take some out and it is light.",
+        "hi": "जैसे बहुत किताबों से बैग भारी होता है। कुछ निकालो तो हल्का हो जाता है।"
+       },
+       "scene": [
+        "🐢",
+        "✕",
+        "🔄",
+        "🐇"
+       ],
+       "pic": "laptop"
+      },
+      {
+       "kind": "game",
+       "game": "sort",
+       "say": {
+        "en": "Does it help or not? Tap a card, then its basket.",
+        "hi": "इससे मदद मिलेगी या नहीं? कार्ड दबाओ, फिर उसकी टोकरी।"
+       },
+       "bins": [
+        {
+         "id": "yes",
+         "icon": "✅",
+         "label": {
+          "en": "Helps",
+          "hi": "मदद करता है"
+         },
+         "color": "#16A34A"
+        },
+        {
+         "id": "no",
+         "icon": "❌",
+         "label": {
+          "en": "Does not help",
+          "hi": "मदद नहीं करता"
+         },
+         "color": "#DC2626"
+        }
+       ],
+       "items": [
+        {
+         "icon": "✕",
+         "label": {
+          "en": "Close extra apps",
+          "hi": "फ़ालतू ऐप बंद करो"
+         },
+         "bin": "yes"
+        },
+        {
+         "icon": "🔄",
+         "label": {
+          "en": "Restart the laptop",
+          "hi": "लैपटॉप Restart करो"
+         },
+         "bin": "yes"
+        },
+        {
+         "icon": "⏳",
+         "label": {
+          "en": "Wait a little",
+          "hi": "थोड़ा रुको"
+         },
+         "bin": "yes"
+        },
+        {
+         "icon": "✊",
+         "label": {
+          "en": "Hit the laptop",
+          "hi": "लैपटॉप को मारो"
+         },
+         "bin": "no",
+         "why": {
+          "en": "Hitting can break it.",
+          "hi": "मारने से लैपटॉप टूट सकता है।"
+         }
+        },
+        {
+         "icon": "📢",
+         "label": {
+          "en": "Download a speed booster from an ad",
+          "hi": "विज्ञापन से स्पीड बूस्टर डाउनलोड करो"
+         },
+         "bin": "no",
+         "why": {
+          "en": "Ads like this often bring bad apps.",
+          "hi": "ऐसे विज्ञापन अक्सर खराब ऐप लाते हैं।"
+         }
+        },
+        {
+         "icon": "🔌",
+         "label": {
+          "en": "Pull the charger again and again",
+          "hi": "चार्जर बार-बार निकालो"
+         },
+         "bin": "no"
+        }
+       ]
+      },
+      {
+       "kind": "quiz",
+       "say": {
+        "en": "A box says: Your laptop is slow! Download now! What do you do?",
+        "hi": "एक डिब्बा कहता है: आपका लैपटॉप धीमा है! अभी डाउनलोड करो! क्या करोगे?"
+       },
+       "options": [
+        {
+         "id": "a",
+         "icon": "⬇️",
+         "label": {
+          "en": "Download it",
+          "hi": "डाउनलोड कर लो"
+         }
+        },
+        {
+         "id": "b",
+         "icon": "✕",
+         "label": {
+          "en": "Close it and tell a teacher",
+          "hi": "उसे बंद करो और टीचर को बताओ"
+         }
+        },
+        {
+         "id": "c",
+         "icon": "👍",
+         "label": {
+          "en": "Click OK",
+          "hi": "OK दबाओ"
+         }
+        }
+       ],
+       "answer": "b",
+       "hint": {
+        "en": "Boxes that shout are often tricks.",
+        "hi": "चिल्लाने वाले डिब्बे अक्सर धोखा होते हैं।"
+       },
+       "hint2": {
+        "en": "Close it with the cross.",
+        "hi": "क्रॉस से बंद करो।"
+       },
+       "simple": {
+        "en": "Close it and ask your teacher.",
+        "hi": "बंद करो और टीचर से पूछो।"
+       },
+       "example": {
+        "en": "If a stranger on the road says 'come, free sweets', you do not go.",
+        "hi": "रास्ते में कोई अजनबी कहे 'आओ, मुफ़्त मिठाई', तो तुम नहीं जाते।"
        }
       }
      ]

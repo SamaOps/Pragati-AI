@@ -68,10 +68,15 @@
         <text x="176" y="84" font-size="16" font-family="Segoe UI">Notepad</text>
         <g font-size="22" font-family="Segoe UI"><text x="452" y="85">−</text><text x="482" y="85">□</text><rect x="506" y="62" width="32" height="30" fill="#EF4444" rx="4"/><text x="514" y="85" fill="#fff">×</text></g>
         <g font-size="15" font-weight="700" fill="#B45309"><text x="410" y="120">small</text><text x="460" y="140">big</text><text x="500" y="120">close</text></g>` : ""}
-      <rect x="20" y="314" width="600" height="36" rx="0" fill="#0F172A" opacity=".9"/>
-      <rect x="290" y="318" width="28" height="28" rx="6" fill="#38BDF8"/><g fill="#fff"><rect x="295" y="323" width="8" height="8"/><rect x="305" y="323" width="8" height="8"/><rect x="295" y="333" width="8" height="8"/><rect x="305" y="333" width="8" height="8"/></g>
+      <rect x="20" y="314" width="600" height="36" rx="0" fill="#0F172A" opacity=".92"/>
+      <g class="hot" data-hot="start" style="cursor:pointer">
+        <rect x="290" y="318" width="28" height="28" rx="6" fill="#38BDF8"/><g fill="#fff"><rect x="295" y="323" width="8" height="8"/><rect x="305" y="323" width="8" height="8"/><rect x="295" y="333" width="8" height="8"/><rect x="305" y="333" width="8" height="8"/></g>
+      </g>
       <text x="304" y="306" font-size="15" font-weight="800" fill="#FDE68A" text-anchor="middle">Start</text>
-      <text x="590" y="338" font-size="13" fill="#fff" text-anchor="end">10:30</text>
+      <g class="hot" data-hot="wifi" style="cursor:pointer"><rect x="466" y="318" width="28" height="28" rx="6" fill="rgba(255,255,255,.08)"/><text x="480" y="338" font-size="17" text-anchor="middle">📶</text></g>
+      <g class="hot" data-hot="speaker" style="cursor:pointer"><rect x="500" y="318" width="28" height="28" rx="6" fill="rgba(255,255,255,.08)"/><text x="514" y="338" font-size="17" text-anchor="middle">🔊</text></g>
+      <g class="hot" data-hot="battery" style="cursor:pointer"><rect x="534" y="318" width="28" height="28" rx="6" fill="rgba(255,255,255,.08)"/><text x="548" y="338" font-size="17" text-anchor="middle">🔋</text></g>
+      <text x="606" y="337" font-size="13" fill="#fff" text-anchor="end">10:30</text>
       <text x="120" y="306" font-size="15" font-weight="800" fill="#FDE68A">taskbar →</text>
     </svg>`;
   }
@@ -105,8 +110,40 @@
       '<path d="M140 190 L250 150 M350 150 L460 190" stroke="#94A3B8" stroke-width="4" stroke-dasharray="8 8"/>'),
     download: () => scene([["🌐", 120, 150, 110], ["⬇️", 300, 150, 80], ["📂", 480, 150, 110]]),
     apps: () => scene([["🏪", 150, 150, 110], ["👩‍🏫", 300, 150, 90], ["✅", 450, 150, 100]]),
+    speaker: () => `<svg viewBox="0 0 600 300">
+      <rect x="90" y="40" width="420" height="220" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+      <text x="155" y="135" font-size="68" text-anchor="middle">🔇</text>
+      <text x="225" y="130" font-size="36" fill="#94A3B8" text-anchor="middle">→</text>
+      <text x="290" y="135" font-size="74" text-anchor="middle">🔊</text>
+      <rect x="140" y="185" width="320" height="18" rx="9" fill="#334155"/>
+      <rect x="140" y="185" width="240" height="18" rx="9" fill="#38BDF8"/>
+      <circle cx="380" cy="194" r="15" fill="#fff" stroke="#0284C7" stroke-width="4"/>
+      <text x="435" y="132" font-size="30" font-weight="800" fill="#4ADE80" text-anchor="middle">80%</text>
+    </svg>`,
+    wifi: () => `<svg viewBox="0 0 600 300">
+      <rect x="90" y="40" width="420" height="220" rx="22" fill="#0F172A" stroke="#60A5FA" stroke-width="3"/>
+      <rect x="125" y="75" width="165" height="150" rx="16" fill="#1D4ED8"/>
+      <text x="207" y="140" font-size="60" text-anchor="middle">📶</text>
+      <text x="207" y="198" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">Wi-Fi ON</text>
+      <rect x="315" y="75" width="165" height="150" rx="16" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+      <text x="397" y="140" font-size="60" text-anchor="middle">✈️</text>
+      <text x="397" y="198" font-size="20" font-weight="800" fill="#F87171" text-anchor="middle">Airplane OFF</text>
+    </svg>`,
+    scam: () => `<svg viewBox="0 0 600 300">
+      <rect x="45" y="45" width="235" height="210" rx="18" fill="#FEF2F2" stroke="#EF4444" stroke-width="4"/>
+      <text x="162" y="100" font-size="48" text-anchor="middle">🎁 ❌</text>
+      <text x="162" y="155" font-size="20" font-weight="800" fill="#991B1B" text-anchor="middle">"You won! Send OTP"</text>
+      <text x="162" y="205" font-size="22" font-weight="900" fill="#DC2626" text-anchor="middle">FAKE</text>
+      <rect x="320" y="45" width="235" height="210" rx="18" fill="#F0FDF4" stroke="#22C55E" stroke-width="4"/>
+      <text x="437" y="100" font-size="48" text-anchor="middle">🛡️ 🔒</text>
+      <text x="437" y="155" font-size="20" font-weight="800" fill="#166534" text-anchor="middle">Never share OTP</text>
+      <text x="437" y="205" font-size="22" font-weight="900" fill="#16A34A" text-anchor="middle">SAFE</text>
+    </svg>`,
   };
 
   /** Returns SVG markup for a picture key. */
-  P.pic = (key, opts) => (PICS[key] ? PICS[key](opts) : scene([["💡", 300, 150, 120]]));
+  // A list of emojis (a lesson's "scene") is laid out in a row, gently bouncing one after another.
+  const row = (list) => scene(list.map((e, i) => [e, (600 / (list.length + 1)) * (i + 1), 150, list.length > 4 ? 76 : 100]))
+    .replace(/<text x/g, '<text class="bob" x');
+  P.pic = (key, opts) => (Array.isArray(key) ? row(key) : PICS[key] ? PICS[key](opts) : scene([["💡", 300, 150, 120]]));
 })();

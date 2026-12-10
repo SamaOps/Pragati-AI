@@ -3,3 +3,4 @@ __pycache__/
 /models/
 ui/voice-lab/
 .devdata/
+pragya/_stamp.py

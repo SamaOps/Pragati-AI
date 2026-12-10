@@ -10,7 +10,7 @@ import json
 import threading
 from pathlib import Path
 
-from . import __version__, actions, paths
+from . import __version__, actions, display_version, paths
 from .llm import Helper, detect_hardware_tier
 from .qa import clean
 from .safety import Safety
@@ -35,6 +35,7 @@ class Api:
         self._on_wake = lambda: self._js("window.Pragya && Pragya.onWake()")
         cfg = load_config(paths.install_dir() / "pragya.config.json")
         self._cfg = cfg
+        store.sync_names = bool(cfg.get("sync_student_names", False))
         self._safety = Safety(paths.CONTENT_DIR)
         self._stt = STT(paths.MODELS_DIR, paths.BIN_DIR, log=log, ram_gb=detect_hardware_tier().get("ram_gb"),
                         whisper_model=str(cfg.get("whisper_model", "")))
@@ -93,6 +94,7 @@ class Api:
     def boot(self) -> dict:
         return {
             "version": __version__,
+            "version_label": display_version(),
             "os": "windows" if actions.IS_WIN else "other",
             "stt": self._stt.capabilities(),
             "tts": self._tts.capabilities(),
@@ -106,6 +108,11 @@ class Api:
             "wake_word": self._store.get_setting("wake_word") == "1" and bool(self._cfg.get("wake_word_allowed", False)),
             "wake_word_allowed": bool(self._cfg.get("wake_word_allowed", False)),
             "school": self._store.get_setting("school_name") or "",
+            "school_udise": self._store.get_setting("school_udise") or "",
+            "school_setup_done": self._store.get_setting("school_setup_done") == "1",
+            "school_setup_deferred": self._store.get_setting("school_setup_deferred") == "1",
+            "school_details": self._store.current_school(),
+            "sync_names": self._store.sync_names,
             "autostart": self._autostart(),
             "agent": self._agent is not None,
         }
@@ -368,17 +375,6 @@ class Api:
             return {"ok": False, "error": "teacher login required", "students": []}
         return self._store.overview(len(self._lesson_ids))
 
-    def teacher_ai_answers(self) -> list:
-        """Answers the AI gave to new questions, for the teacher to keep (✓) or remove (✗)."""
-        if not self._require_teacher():
-            return []
-        return self._helper.memory.to_check() if self._helper.memory else []
-
-    def teacher_review_ai(self, item_id: str, ok: bool) -> dict:
-        if not self._require_teacher():
-            return {"ok": False, "error": "teacher login required"}
-        return {"ok": bool(self._helper.memory and self._helper.memory.review(str(item_id), bool(ok)))}
-
     def teacher_history(self, sid: str) -> list:
         if not self._require_teacher():
             return []
@@ -427,9 +423,64 @@ class Api:
     def trigger_sync(self) -> dict:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required"}
-        return self._sync.sync_once()
+        return self._sync.sync_all()
 
     def check_update(self, install_now: bool = False) -> dict:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required"}
         return self._updater.check_and_apply(launch_installer=bool(install_now))
+
+    # ------------------------------------------------------------ school setup (UDISE) and device
+    def get_schools(self, online: bool = True) -> dict:
+        """School list for the setup form: online, else saved copy, else the list shipped with the app."""
+        from .schools import load_directory
+
+        return load_directory(self._store, paths.CONTENT_DIR / "schools.json", online=bool(online))
+
+    def get_device(self, redetect: bool = False) -> dict:
+        """Serial number, MAC address, maker and model of this laptop (detected once, then saved)."""
+        dev = self._store.device()
+        if redetect or not dev or not (dev.get("serial_number") or dev.get("mac_address")):
+            from . import device
+
+            dev = self._store.save_device(device.detect(), detect_hardware_tier().get("ram_gb"))
+        return {"ok": True, "laptop_id": self._store.get_setting("laptop_id"), **(dev or {})}
+
+    def current_school(self) -> dict:
+        return {"ok": True, "school": self._store.current_school(), "device": self._store.device()}
+
+    def save_school_setup(self, data: dict) -> dict:
+        """Register this laptop to a school from the directory. Only the UDISE is taken from the screen;
+        every other detail comes from the saved directory, so the screen cannot forge them.
+        Moving a laptop that already has a school needs the teacher PIN and {"change": true}."""
+        if not isinstance(data, dict):
+            return {"ok": False, "error": "school selection must be an object"}
+        from .schools import clean_udise
+
+        code = clean_udise(data.get("udise"))
+        school = self._store.school(code[0]) if code else None
+        if not school:
+            return {"ok": False, "error": "select a school from the list"}
+        current = self._store.current_school()
+        if current and current.get("udise") == school["udise"]:
+            return {"ok": True, "school": current["name"], "udise": current["udise"], "details": current, "unchanged": True}
+        if current:
+            if not (data.get("change") and self._require_teacher()):
+                return {"ok": False, "error": "this laptop is already registered to another school; "
+                                              "a teacher can change it from the teacher screen"}
+            by = "teacher"
+        else:
+            by = "teacher" if self._require_teacher() else "installer"
+        if not self._store.device():
+            self.get_device()
+        details = self._store.assign_school(school, by)
+        return {"ok": True, "school": details["name"], "udise": details["udise"], "details": details}
+
+    def teacher_school_history(self) -> list:
+        if not self._require_teacher():
+            return []
+        return self._store.school_history()
+
+    def defer_school_setup(self) -> dict:
+        self._store.set_setting("school_setup_deferred", "1")
+        return {"ok": True}

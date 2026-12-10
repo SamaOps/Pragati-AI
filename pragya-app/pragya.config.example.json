@@ -1,6 +1,8 @@
 {
   "_help": "Copy to pragya.config.json next to Pragati.exe. All keys are optional.",
   "sync_url": "https://pragati-ai-ke14.onrender.com/sync",
+  "sync_student_names": false,
+  "_sync_names_help": "false (default): the backend gets each child's random ID, avatar, class and language, never the name. Set true only if the school and parents agreed to names being stored online.",
   "sync_token": "",
   "update_github_repo": "SamaOps/Pragati-AI",
   "update_token": "",

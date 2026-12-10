@@ -198,8 +198,8 @@ def detect_hardware_tier() -> dict:
     return {
         "tier": tier,
         "ram_gb": ram_gb,
-        "ctx": 2048 if tier == "A" else 1024,
-        "max_tokens": 140 if tier == "A" else 90,
+        "ctx": 1024 if tier == "A" else 768,
+        "max_tokens": 65 if tier == "A" else 55,
         "threads": max(2, (os.cpu_count() or 4) - 1),
     }
 
@@ -326,7 +326,7 @@ class Helper:
         on_mac = os.name != "nt" and os.uname().sysname == "Darwin" and not os.environ.get("PRAGYA_LLM_CPU")
         for gpu_layers in ((-1, 0) if on_mac else (0,)):
             try:
-                self._llama_cpp = Llama(
+                kwargs = dict(
                     model_path=str(self.model),
                     n_ctx=self.hw["ctx"],
                     n_threads=self.hw["threads"],
@@ -334,10 +334,12 @@ class Helper:
                     n_gpu_layers=gpu_layers,
                     verbose=False,
                 )
+                try:
+                    self._llama_cpp = Llama(**kwargs, flash_attn=True)
+                except TypeError:
+                    self._llama_cpp = Llama(**kwargs)
                 self.ready = True
                 self.log(f"llm: llama-cpp-python ready ({self.model.name}, gpu={gpu_layers}) in {time.time() - t0:.1f}s")
-                if self.may_answer:
-                    self._warm()
                 return
             except Exception as e:  # noqa: BLE001
                 self.log(f"llm: llama-cpp-python (gpu={gpu_layers}) failed ({e})")
@@ -391,17 +393,32 @@ class Helper:
         messages = [{"role": "system", "content": sys_msg}]
         hist = self._histories.get(scope) or []
         if include_history and hist:
-            messages.extend(hist[-6:])
+            messages.extend(hist[-2:])
         messages.append({"role": "user", "content": question})
         tok_limit = max_tokens or self.hw["max_tokens"]
 
         if self._llama_cpp is not None:
-            with self._lock:
-                kwargs = {"messages": messages, "temperature": 0.25, "repeat_penalty": 1.18, "max_tokens": tok_limit}
+            # In-process model: no HTTP timeout protects us, so stream and stop at the deadline.
+            # Without this a slow answer left "Thinking with AI…" on screen and the child got nothing.
+            deadline = time.monotonic() + timeout
+            if not self._lock.acquire(timeout=max(0.5, timeout / 2)):
+                raise TimeoutError("AI busy")
+            try:
+                kwargs = {"messages": messages, "temperature": 0.25, "repeat_penalty": 1.18, "max_tokens": tok_limit,
+                          "stream": True}
                 if json_mode:
                     kwargs["response_format"] = {"type": "json_object"}
-                out = self._llama_cpp.create_chat_completion(**kwargs)
-            text = out["choices"][0]["message"]["content"]
+                parts: list[str] = []
+                for chunk in self._llama_cpp.create_chat_completion(**kwargs):
+                    parts.append((chunk["choices"][0].get("delta") or {}).get("content") or "")
+                    if time.monotonic() > deadline:
+                        self.log(f"llm: stopped at the {timeout:.0f} s limit")
+                        break
+            finally:
+                self._lock.release()
+            text = "".join(parts)
+            if time.monotonic() > deadline and not re.search(r"[।.!?]", text):
+                raise TimeoutError("AI too slow")  # half a sentence is worse than the answer bank's reply
             return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
         body = {
@@ -443,6 +460,16 @@ class Helper:
         """Qwen 1.5B (4 GB laptops) writes broken Hindi (tested 9 Dec), so it only answers in English."""
         return bool(self.model) and "qwen" not in self.model.name.lower()
 
+    def _match_tech_term(self, question: str) -> dict | None:
+        """Fast instant lookup for technical terms before calling the slow LLM."""
+        q_low = f" {(question or '').lower()} "
+        for t in self.tech_terms:
+            for k in t.get("keys", []):
+                kl = k.lower().strip()
+                if kl and re.search(rf"(?<!\w){re.escape(kl)}(?!\w)", q_low):
+                    return t
+        return None
+
     def open_answer(self, question: str, lang: str) -> str | None:
         """The model answers a new question from its own knowledge. None if not allowed, not ready or not safe."""
         if not (self.ready and self.may_answer) or (lang == "hi" and not self.hindi_ok):
@@ -451,11 +478,15 @@ class Helper:
         refusal = self.safety.messages["unknown"]["hi" if lang == "hi" else "en"]
         system = OPEN_SYSTEM.format(language=language, refusal=refusal) + "\n" + OPEN_EXAMPLES[language]
         try:
-            text = self._chat(question, "", language, max_tokens=160, timeout=30.0, system=system)
+            text = self._chat(question, "", language, max_tokens=110, timeout=25.0, system=system)
         except Exception as e:  # noqa: BLE001
             self.log(f"llm: open answer failed: {e}")
             return None
         text = " ".join(text.replace("A:", " ").split())
+        if text and text[-1] not in "।.!?\"'”)":
+            m = re.match(r"^(.*[।.!?])", text)
+            if m:
+                text = m.group(1).strip()
         if refusal[:12] in text or not (self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang)):
             self.log(f"llm: open answer not used: {text[:80]!r}")
             return None
@@ -492,7 +523,7 @@ class Helper:
                     question,
                     lesson_title or "using a Windows laptop",
                     language,
-                    max_tokens=140,
+                    max_tokens=65,
                     system=system,
                     include_history=True,
                     scope=scope,
@@ -518,6 +549,16 @@ class Helper:
                     alts.append(self._brief(x))
             return {"text": it["a"], "source": "faq", "id": it["id"], "show": it.get("show"), "alts": alts,
                     "simple": it.get("simple"), "example": it.get("example")}
+        term = self._match_tech_term(question)
+        if term:
+            return {
+                "text": term["say"],
+                "source": "faq",
+                "id": f"term:{term['id']}",
+                "simple": term.get("simple"),
+                "example": term.get("example"),
+                "alts": [],
+            }
         guess = r.get("alts", [])  # close but not sure (see qa.py rule 5): offered first
         alts = [self._brief(x) for x in guess[:2]]
         # Not in the answer bank: an answer the AI gave before (and the teacher did not remove), else ask the AI.

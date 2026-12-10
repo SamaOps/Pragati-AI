@@ -113,8 +113,21 @@ class OrbApi:
         self._events: list[tuple[str, object]] = []
         self._ev_lock = threading.Lock()
         if r.get("ok") and r.get("text"):
-            threading.Thread(target=self._agent.handle, args=(r["text"],), daemon=True).start()
+            if self._unsure(r):
+                self._agent.say({"en": "Sorry, I did not hear that clearly. Please say it again, a little slowly.",
+                                 "hi": "माफ़ करना, मैं ठीक से सुन नहीं पाई। एक बार फिर से, थोड़ा धीरे बोलो।"})
+                r = dict(r, unsure=True)
+            else:
+                threading.Thread(target=self._agent.handle, args=(r["text"],), daemon=True).start()
         return r
+
+    def _unsure(self, r: dict) -> bool:
+        """Whisper itself was unsure and the words mean nothing we know: asking again is better than
+        sending a wrong question ("My bike got hit") to the AI."""
+        if r.get("engine") != "whisper" or float(r.get("conf") or 1.0) >= 0.5:
+            return False
+        _, known = self._main._stt.vocab.fix(r["text"])
+        return not known
 
     def _commands(self, lang: str) -> list[str]:
         """Short things a student says to the helper, so they are heard exactly (see STT.hear_commands)."""

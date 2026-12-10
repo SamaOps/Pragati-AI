@@ -1,8 +1,12 @@
 /* Pragati didi's voice, shared by the lessons window and the floating helper.
-   ONE voice at a time, never two:
-   - With the laptop voice (Kokoro, through the Python bridge): every sentence is Kokoro. Sentences that
-     were recorded earlier with the same voice (tools/prerender_audio.py) play from file, the rest are made live.
-   - Without it: the whole message uses one Windows voice (recordings of another voice are not mixed in).
+   ONE voice, everywhere: the Swara voice (ui/swara-voice, Piper running inside the app, offline) speaks
+   every Hindi and English line, in both windows.
+   - Hindi lines: English words in them are respelled in Devanagari first (ui/content/pronounce.json,
+     the same list the laptop voice uses: Control -> कंट्रोल), so Swara says them like an Indian teacher.
+   - Once Swara has spoken on this laptop, no other voice is ever used: if one line fails, the caption
+     still shows and the next line is Swara again.
+   - Only if Swara cannot start at all on this laptop (missing files, very old WebView) does the laptop
+     voice or a Windows voice speak, so a child is never left in silence; the teacher screen shows this.
    - Only one window talks: starting to talk tells the other window (helper or lessons) to stop.
    While she talks, the caption lights up word by word. */
 "use strict";
@@ -13,6 +17,9 @@
   const VOICE = { rate: 0.92, pitch: 1.12, prefer: { hi: ["Swara", "Kalpana", "hi-IN"], en: ["Neerja", "Heera", "en-IN"] } };
   let audioEl = null, token = 0, manifest = null, capWords = [];
   let swara = null;
+  // Swara's state on this laptop: "loading" -> "ok" (has spoken) or "failed" (could not start).
+  let swaraState = "loading";
+  let PRON = { words: {}, rx: null, letters: {} };
   function loadVoices() { if ("speechSynthesis" in window) VOICES = speechSynthesis.getVoices().filter((v) => v.localService); }
   if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 
@@ -29,6 +36,26 @@
   /** Same split as tools/prerender_audio.py, so each recorded sentence can be found. */
   const sentences = (text) => text.split(/(?<=[.!?\u0964])\s+/).map((x) => x.trim()).filter(Boolean);
   const clean = (text) => String(text).replace(/[\u{1F000}-\u{1FFFF}☀-➿]/gu, "").replace(/\s+/g, " ").trim();
+
+  /** Same as speakable_hindi() in pragya/tts.py: English words in a Hindi line, respelled for the voice. */
+  function speakableHindi(text) {
+    if (!/[A-Za-z]/.test(text)) return text;
+    text = text.replace(/(?<=[A-Za-z])\.(?=[A-Za-z])/g, " डॉट ");
+    if (PRON.rx) text = text.replace(PRON.rx, (m) => PRON.words[m.toLowerCase()] || m);
+    text = text.replace(/(?<![A-Za-z])([A-Za-z])(?![A-Za-z'])/g, (m) => PRON.letters[m.toLowerCase()] || m);
+    return text;
+  }
+  /** What Swara is given: the screen keeps the written words; only the voice hears these. */
+  function forVoice(text, lang) {
+    if (lang === "hi") return speakableHindi(text);
+    return text.replace(/\bAI\b/g, "A I").replace(/\bCtrl\b/gi, "Control").replace(/\bURL\b/g, "U R L");
+  }
+  function setPronounce(d) {
+    const words = {};
+    for (const [k, v] of Object.entries((d && d.words) || {})) words[k.toLowerCase()] = v;
+    const keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    PRON = { words, letters: (d && d.letters) || {}, rx: keys.length ? new RegExp("(?<![A-Za-z])(" + keys.join("|") + ")(?![A-Za-z])", "gi") : null };
+  }
 
   function pickVoice(lang) {
     // Friendly Indian voices first (Microsoft Swara / Kalpana for Hindi, Neerja / Heera for English),
@@ -114,12 +141,18 @@
     speaking = true; O.state("speaking");
     try { O.claim(); } catch (e) {}
     try {
-      if (swara && (lang === "hi" || lang === "en")) {
+      if (swara && swaraState !== "failed" && (lang === "hi" || lang === "en")) {
         try {
-          await swara.speak(t, lang);
+          await swara.speak(forVoice(t, lang), lang);
+          swaraState = "ok";
           if (tk === token) karaoke(1);
           return;
-        } catch (e) {}
+        } catch (e) {
+          // One voice only: once Swara works here, a failed line stays silent (the caption shows it).
+          if (swaraState === "ok" || tk !== token) return;
+          try { await swara.preloadVoice(lang); swaraState = "ok"; await swara.speak(forVoice(t, lang), lang); return; }
+          catch (e2) { swaraState = "failed"; console.warn("Swara voice could not start:", e2); }
+        }
       }
       if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
       const r = await Promise.resolve(O.api().speak(t, lang, O.rate())).catch(() => null);
@@ -137,12 +170,14 @@
     Object.assign(O, opts);
     const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(u); return r.json(); };
     try { Object.assign(VOICE, (await get("content/voice.json")).browser || {}); } catch (e) {}
+    try { setPronounce(await get("content/pronounce.json")); } catch (e) {}
     try {
       swara = await import("../swara-voice/swaraVoice.js");
       swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/" });
-      swara.preloadVoice("hi").catch(() => {});
+      swara.preloadVoice("hi").then(() => { if (swaraState === "loading") swaraState = "ok"; }).catch(() => {});
       swara.preloadVoice("en").catch(() => {});
-    } catch (e) { swara = null; }
+    } catch (e) { swara = null; swaraState = "failed"; }
   }
-  window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE };
+  window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
+    forVoice, engine: () => (swara ? swaraState : "failed") };
 })();

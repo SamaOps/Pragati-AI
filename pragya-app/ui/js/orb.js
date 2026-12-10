@@ -253,6 +253,9 @@
         $("#tmStep").textContent = st.step ? `${st.step}/${st.total}` : "";
         $("#tmVisual").innerHTML = TERM_SVGS[st.id] || "";
         show("terms"); expand(true);
+      } else if (st.mode === "thinking") {
+        $("#say").textContent = tx(st.text || { en: "Thinking…", hi: "सोच रही हूँ…" });
+        M.mood($("#orb"), "think");
       } else if (st.mode === "help") {
         show("menu"); expand(true);
       } else { S.guide = null; show("menu"); }
@@ -273,8 +276,8 @@
         $("#cap").textContent = r.error;
         return;
       }
-      setState(r && r.ok && r.text ? "thinking" : "idle");
-      if (r && r.text) {
+      setState(r && r.ok && r.text && !r.unsure ? "thinking" : "idle");
+      if (r && r.text && !r.unsure) {
         $("#you").textContent = "“" + r.text + "”";
         addFeed("user", r.text);
       }

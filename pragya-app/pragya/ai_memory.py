@@ -2,8 +2,8 @@
 Answers the AI gave to questions the answer bank does not cover, kept on the laptop.
 
 - The same question again gets the same answer at once (no 5-10 s wait, no new wording each time).
-- The teacher screen lists them: ✓ keeps an answer, ✗ removes it, and then Pragati says
-  "I don't know yet" to that question instead of asking the AI again.
+- review() marks an answer wrong; then Pragati says "I don't know yet" to that question instead of
+  asking the AI again. (The teacher screen no longer shows this list; the team can still use review().)
 """
 from __future__ import annotations
 

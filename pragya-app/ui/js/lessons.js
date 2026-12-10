@@ -7,6 +7,7 @@
   P.screens.lesson = function (announce, params) {
     const lesson = P.findLesson(params.id);
     if (!lesson) return P.go("home");
+    if (S.progress && !P.lessonOpen(lesson.id)) { S.run = null; P.sayLocked(); return P.go("home"); }
     const lv = lesson.level;
     S.levelId = lv.id; S.lessonTitle = lesson.title.en;
     document.documentElement.style.setProperty("--lv", lv.color);
@@ -37,7 +38,7 @@
 
   /* ---------------------------------------------------------------- step kinds */
   function talk(body, step, ctx) {
-    body.innerHTML = `<div class="pic">${P.pic(step.pic, { highlight: step.highlight })}</div>`;
+    body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
     if (!ctx.announce) return ctx.unlock(false);
     P.say(step.say).then(() => {
       ctx.unlock(false);
@@ -60,14 +61,14 @@
     const miss = () => { wrong++; P.sound("bad"); P.say(easier(), { remember: false }).then(() => S.hook && P.converse(7)); };
     S.onDontKnow = () => { wrong = Math.max(wrong, 2); return P.say(step.hint2 || step.hint || step.simple || step.say, { remember: false }).then(() => S.hook && P.converse(7)); };
     if (step.hotspots) {
-      body.innerHTML = `<div class="pic">${P.pic("laptop")}</div>`;
+      body.innerHTML = `<div class="pic">${P.pic(step.pic || "laptop")}</div>`;
       body.querySelectorAll("[data-hot]").forEach((h) => h.addEventListener("click", () => {
         if (h.dataset.hot === step.answer) { h.classList.add("right"); right(); }
         else { h.classList.add("wrong"); setTimeout(() => h.classList.remove("wrong"), 700); miss();
           if (wrong >= 2) body.querySelector(`[data-hot="${step.answer}"]`).classList.add("lit"); }
       }));
     } else {
-      body.innerHTML = `<div class="opts">${step.options.map((o) => `<button class="opt" data-o="${o.id}"><span class="ic">${o.icon || ""}</span><span>${esc(P.tx(o.label))}</span></button>`).join("")}</div>`;
+      body.innerHTML = `${step.scene ? `<div class="pic small">${P.pic(step.scene)}</div>` : ""}<div class="opts">${step.options.map((o) => `<button class="opt" data-o="${o.id}"><span class="ic">${o.icon || ""}</span><span>${esc(P.tx(o.label))}</span></button>`).join("")}</div>`;
       const pick = (id) => {
         const b = body.querySelector(`[data-o="${id}"]`);
         if (id === step.answer) { b.classList.add("right"); right(); }

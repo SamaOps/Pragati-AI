@@ -40,11 +40,11 @@ AGENT_PROMPT = (
     "Pragati, notepad kholo, folder kaise banate hain, volume badhao, battery kitni hai, open paint."
 )
 # Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
-HINDI_PROMPT = (
-    "प्रगति दीदी, शुरू करो, आगे, समझ नहीं आया, फ़ोल्डर कैसे बनाते हैं, फ़ाइल सेव करो, नोटपैड खोलो, "
-    "कीबोर्ड, माउस, लैपटॉप, स्क्रीन, आवाज़ बढ़ाओ।"
-)
-ENGLISH_PROMPT = "Pragati, start learning, next, I don't understand, how do I make a folder, open notepad, save the file."
+# Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
+# A plain word list only: a sentence in the hint gets copied into what the child said ("वाई-प्रगति").
+HINDI_PROMPT = "प्रगति दीदी, नमस्ते। पाइथन, कंप्यूटर, फ़ोल्डर, नोटपैड, इंटरनेट, ब्राउज़र, वाईफाई, पासवर्ड, माउस।"
+ENGLISH_PROMPT = "Pragati, hello. Python, computer, folder, notepad, internet, browser, wifi, password, mouse."
+FREE_MODES = ("agent", "free", "auto")
 
 
 def whisper_garbage(text: str) -> bool:
@@ -469,6 +469,14 @@ class STT:
             return out
         return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "none"}
 
+    @property
+    def vocab(self):
+        if getattr(self, "_vocab", None) is None:
+            from . import paths
+            from .vocab import Vocab
+            self._vocab = Vocab(paths.CONTENT_DIR)
+        return self._vocab
+
     def _transcribe_whisper(self, pcm_bytes: bytes, lang: str, mode: str) -> dict:
         t0 = time.time()
         # The language is the one the child chose: guessing it turned Hindi into "hai negara jola ka tv".
@@ -481,25 +489,55 @@ class STT:
                 import numpy as np
 
                 audio = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
-                segments, info = model.transcribe(
-                    audio,
-                    language=w_lang,
-                    initial_prompt=prompt,
-                    temperature=0.0,
-                    beam_size=1,
-                    condition_on_previous_text=False,
-                    vad_filter=True,
-                    word_timestamps=True,
-                )
-                segs = list(segments)
-                text = " ".join(s.text.strip() for s in segs if s.text).strip()
-                words = []
-                for s in segs:
-                    for w in getattr(s, "words", None) or []:
-                        words.append({"w": w.word.strip(), "c": round(float(getattr(w, "probability", 0.9)), 2)})
-                conf = round(sum(w["c"] for w in words) / len(words), 2) if words else 0.85
-                secs = round(len(pcm_bytes) / (SAMPLE_RATE * 2), 2)
-                self.log(f"stt: whisper ({time.time() - t0:.2f}s) -> {text!r}")
+                secs = len(pcm_bytes) / (SAMPLE_RATE * 2)
+                # Whisper sometimes repeats one word until it runs out ("ब्राउडर, ब्राउडर, ..." took 11 s).
+                # A child says at most ~3 words a second; Hindi script needs ~4 tokens a word.
+                max_tokens = int(min(220, 24 + secs * 14))
+
+                def _run_one(try_lang: str, try_prompt: str) -> tuple[str, float, list[dict], str]:
+                    segments, info = model.transcribe(
+                        audio,
+                        language=try_lang,
+                        initial_prompt=try_prompt,
+                        temperature=0.0,
+                        beam_size=2,
+                        condition_on_previous_text=False,
+                        vad_filter=True,
+                        word_timestamps=True,
+                        max_new_tokens=max_tokens,
+                        repetition_penalty=1.1,
+                    )
+                    segs = list(segments)
+                    txt = " ".join(s.text.strip() for s in segs if s.text).strip()
+                    wds = []
+                    for s in segs:
+                        for w in getattr(s, "words", None) or []:
+                            wds.append({"w": w.word.strip(), "c": round(float(getattr(w, "probability", 0.9)), 2)})
+                    cf = round(sum(w["c"] for w in wds) / len(wds), 2) if wds else 0.85
+                    return txt, cf, wds, getattr(info, "language", try_lang)
+
+                def _score(txt: str, cf: float) -> tuple[str, float]:
+                    """Our spelling of the tech words, and how much to trust this reading."""
+                    if not txt or whisper_garbage(txt):
+                        return txt, -1.0
+                    fixed, known = self.vocab.fix(txt) if mode in FREE_MODES else (txt, 0)
+                    return fixed, cf + (0.12 if known else 0.0)
+
+                text, conf, words, det_lang = _run_one(w_lang, prompt)
+                text, score = _score(text, conf)
+                # Children mix Hindi and English whatever language they chose: Hinglish forced into English
+                # came out as "My bike got hit" for "wifi kya hai", English forced into Hindi as noise.
+                # If the first reading is weak, read it in the other language too and keep the better one.
+                if mode in FREE_MODES + ("b2", "b3") and score < 0.75:
+                    other = "en" if w_lang == "hi" else "hi"
+                    if mode in FREE_MODES or other == "en":  # spoken-English lessons stay in English
+                        o_text, o_conf, o_words, o_det = _run_one(other, HINDI_PROMPT if other == "hi" else ENGLISH_PROMPT)
+                        o_text, o_score = _score(o_text, o_conf)
+                        if o_score > score + 0.05:
+                            text, conf, words, det_lang, score = o_text, o_conf, o_words, o_det, o_score
+
+                secs = round(secs, 2)
+                self.log(f"stt: whisper ({time.time() - t0:.2f}s, {det_lang}, conf={conf}, score={score:.2f}) -> {text!r}")
                 if whisper_garbage(text):
                     return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "whisper"}
                 return {
@@ -509,7 +547,7 @@ class STT:
                     "seconds": secs,
                     "words": words,
                     "engine": "whisper",
-                    "detected_lang": getattr(info, "language", lang),
+                    "detected_lang": det_lang,
                 }
             except Exception as e:  # noqa: BLE001
                 self.log(f"stt: faster-whisper failed ({e})")

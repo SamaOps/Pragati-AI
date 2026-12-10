@@ -7,6 +7,12 @@
   const AVATARS = ["🦁", "🐯", "🐼", "🦊", "🐘", "🦚", "🐬", "🦋", "🌻", "🚀", "⚽", "🎨"];
   const MASCOT = `<span class="face-holder" data-pragya-face></span>`;
 
+  async function continueAfterSetup() {
+    const list = await P.api.students(); // the school decides whose profiles this laptop shows
+    S.students = list;
+    P.go(list.length ? "profiles" : "hello");
+  }
+
   /** Ask a question with big buttons; the child can tap or say the answer. Resolves with the chosen id. */
   function choose(container, options, onPick) {
     container.innerHTML = `<div class="grid ${options.length > 3 ? "g4" : options.length === 3 ? "g3" : "g2"}">${options.map((o) => `<button class="tile center" data-c="${esc(o.id)}"><span class="ic">${o.icon}</span><span class="t">${esc(tx(o.label))}</span>${o.d ? `<span class="d">${esc(tx(o.d))}</span>` : ""}</button>`).join("")}</div>`;
@@ -28,7 +34,249 @@
     }
     const list = await P.api.students();
     S.students = list;
+    if (!S.caps.school_setup_done && !S.caps.school_setup_deferred) return P.go("schoolSetup");
     P.go(list.length ? "profiles" : "hello");
+  };
+
+  /* ---------------------------------------------------------------- school registration: adult setup before student profiles */
+  P.screens.schoolSetup = function (announce, params) {
+    params = params || {};
+    const change = !!params.change;
+    const current = S.caps.school_details || null;
+    let schools = [];
+    let selected = null;
+    let device = null;
+    let loading = false;
+    let saving = false;
+    let source = "";
+    const T = (en, hi) => tx(L2(en, hi));
+    app().innerHTML = `<div class="sf">
+      <header class="sf-head">
+        <span class="sf-ic" aria-hidden="true">🏫</span>
+        <div><h1>${esc(change ? T("Change school", "स्कूल बदलें") : T("Register this laptop", "लैपटॉप रजिस्टर करें"))}</h1>
+        <p>${esc(change && current ? `${T("Now", "अभी")}: ${current.name}` : T("For the teacher or installer", "शिक्षक या इंस्टॉलर के लिए"))}</p></div>
+      </header>
+
+      <section class="sf-sec">
+        <h2><span class="n">1</span>${esc(T("School", "स्कूल"))}</h2>
+        <div id="pick">
+          <input class="sf-inp" id="schoolSearch" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="schoolList"
+            aria-label="${esc(T("Search school", "स्कूल खोजें"))}" placeholder="${esc(T("School name, UDISE, city or district", "स्कूल का नाम, UDISE, शहर या ज़िला"))}">
+          <div id="schoolList" class="sf-list hidden" role="listbox"></div>
+          <p class="sf-hint" id="schoolHint" aria-live="polite">${esc(T("Loading schools…", "स्कूल आ रहे हैं…"))}</p>
+        </div>
+        <div id="picked" class="hidden"></div>
+      </section>
+
+      <section class="sf-sec hidden" id="devSec">
+        <h2><span class="n">2</span>${esc(T("This laptop", "यह लैपटॉप"))}<button class="sf-link" id="redetect" type="button">↻ ${esc(T("Detect again", "फिर पहचानें"))}</button></h2>
+        <div id="deviceFields" class="sf-grid"></div>
+      </section>
+
+      <p class="sf-err hidden" id="schoolErr" role="alert"></p>
+
+      <footer class="sf-foot">
+        <label class="sf-check hidden" id="confirmRow"><input id="schoolConfirm" type="checkbox"> ${esc(T("I have checked these details", "मैंने जानकारी जाँच ली है"))}</label>
+        <details class="sf-share hidden" id="shareNote"><summary>${esc(T("What is shared?", "क्या भेजा जाता है?"))}</summary>
+          <p>${esc(S.caps.sync_names
+            ? T("When online: school details; this laptop's serial, MAC and model; each child's name, avatar, class and language; how often they learn and their lesson progress. Never voice or recordings.", "इंटरनेट मिलने पर: स्कूल की जानकारी; लैपटॉप का सीरियल, MAC और मॉडल; हर बच्चे का नाम, अवतार, कक्षा और भाषा; कितनी बार पढ़ा और पाठों की प्रगति। आवाज़ या रिकॉर्डिंग कभी नहीं।")
+            : T("When online: school details; this laptop's serial, MAC and model; each child's avatar, class and language (no name); how often they learn and their lesson progress. Never voice or recordings.", "इंटरनेट मिलने पर: स्कूल की जानकारी; लैपटॉप का सीरियल, MAC और मॉडल; हर बच्चे का अवतार, कक्षा और भाषा (नाम नहीं); कितनी बार पढ़ा और पाठों की प्रगति। आवाज़ या रिकॉर्डिंग कभी नहीं।"))}</p></details>
+        <div class="sf-btns">
+          ${params.returnToTeacher
+            ? `<button class="btn ghost" id="schoolBack" type="button">${esc(T("Back", "वापस"))}</button>`
+            : `<button class="btn ghost" id="schoolOffline" type="button">${esc(T("Later", "बाद में"))}</button>`}
+          <button class="btn ok" id="schoolContinue" type="button" disabled>${esc(change ? T("Change school", "स्कूल बदलें") : T("Save", "सेव करें"))}</button>
+        </div>
+      </footer>
+    </div>`;
+    const search = P.$("#schoolSearch");
+    const list = P.$("#schoolList");
+    const hint = P.$("#schoolHint");
+    const confirm = P.$("#schoolConfirm");
+    const continueButton = P.$("#schoolContinue");
+    const errBox = P.$("#schoolErr");
+    const show = (el, on) => el.classList.toggle("hidden", !on);
+    const err = (text) => { errBox.textContent = text || ""; show(errBox, !!text); };
+    const cell = (label, value, note) => !value ? "" : `<div class="sf-f"><span>${esc(label)}</span><b>${esc(value)}</b>${note ? `<i>${esc(note)}</i>` : ""}</div>`;
+    const where = (s) => [s.city && s.city !== s.district ? s.city : "", s.district, s.state].filter(Boolean).join(", ");
+
+    const updateContinueState = () => {
+      continueButton.disabled = !selected || !confirm.checked || loading || saving || (change && current && selected.udise === current.udise);
+    };
+    const setHint = () => {
+      hint.className = "sf-hint";
+      if (loading) { hint.textContent = T("Loading schools…", "स्कूल आ रहे हैं…"); return; }
+      if (!schools.length) {
+        hint.className = "sf-hint warn";
+        hint.innerHTML = `${esc(T("No school list. Connect to the internet and", "स्कूल सूची नहीं मिली। इंटरनेट जोड़कर"))} <button class="sf-link" id="schoolRetry" type="button">${esc(T("try again", "फिर कोशिश करें"))}</button>`;
+      } else if (source !== "online") {
+        hint.className = "sf-hint warn";
+        hint.innerHTML = `${esc(T(`Offline list (${schools.length} schools). School missing?`, `ऑफलाइन सूची (${schools.length} स्कूल)। स्कूल नहीं मिला?`))} <button class="sf-link" id="schoolRetry" type="button">${esc(T("Reload", "फिर लाएँ"))}</button>`;
+      } else {
+        hint.textContent = T(`${schools.length} schools`, `${schools.length} स्कूल`);
+      }
+      const retry = P.$("#schoolRetry");
+      if (retry) retry.onclick = () => loadSchools(true);
+    };
+    const showPicked = () => {
+      const box = P.$("#picked");
+      show(P.$("#pick"), !selected);
+      show(box, !!selected);
+      [P.$("#devSec"), P.$("#confirmRow"), P.$("#shareNote")].forEach((el) => show(el, !!selected));
+      if (!selected) { box.innerHTML = ""; return; }
+      const s = selected;
+      box.innerHTML = `<div class="sf-school">
+          <div><b>${esc(s.name)}</b><span>${esc(where(s))}</span></div>
+          <button class="sf-link" id="repick" type="button">${esc(T("Change", "बदलें"))}</button>
+        </div>
+        <div class="sf-grid">
+          ${cell("UDISE", s.udise, s.udise_fixed ? T("leading 0 added", "शुरू का 0 जोड़ा") : "")}
+          ${cell(T("Partner", "संस्था"), s.partner_name)}
+          ${cell(T("Type", "प्रकार"), s.school_type)}
+          ${cell(T("District code", "ज़िला कोड"), s.district_code)}
+          ${cell(T("Pincode", "पिनकोड"), s.zipcode)}
+          ${cell(T("Sama ID", "Sama ID"), s.school_id)}
+        </div>`;
+      P.$("#repick").onclick = () => { selected = null; confirm.checked = false; search.value = ""; showPicked(); updateContinueState(); search.focus(); renderList(); };
+    };
+    const showDevice = () => {
+      const box = P.$("#deviceFields");
+      if (!device) { box.innerHTML = `<p class="sf-hint">${esc(T("Reading laptop details…", "लैपटॉप की जानकारी पढ़ रहे हैं…"))}</p>`; return; }
+      const missing = !device.serial_number && !device.mac_address;
+      box.innerHTML = cell(T("Serial no.", "सीरियल नं."), device.serial_number)
+        + cell("MAC", device.mac_address)
+        + cell(T("Model", "मॉडल"), [device.manufacturer, device.model].filter(Boolean).join(" "))
+        + cell("RAM", device.ram_gb ? `${device.ram_gb} GB` : "")
+        + cell(T("Laptop ID", "लैपटॉप ID"), device.laptop_id)
+        + (missing ? `<p class="sf-hint warn">${esc(T("Serial and MAC not found; the laptop ID will be used.", "सीरियल और MAC नहीं मिले; लैपटॉप ID इस्तेमाल होगी।"))}</p>` : "");
+    };
+    const matches = () => {
+      const words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      return schools.filter((s) => {
+        const hay = [s.name, s.udise, s.city, s.district, s.state, s.partner_name, s.school_id].join(" ").toLocaleLowerCase();
+        return words.every((w) => hay.includes(w));
+      });
+    };
+    const choose = (s) => {
+      selected = s;
+      confirm.checked = false;
+      err("");
+      show(list, false);
+      search.setAttribute("aria-expanded", "false");
+      showPicked();
+      updateContinueState();
+      if (!device) loadDevice(false);
+    };
+    const renderList = () => {
+      const shown = matches();
+      list.replaceChildren();
+      const open = !!search.value.trim();
+      show(list, open);
+      search.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      if (!shown.length) {
+        const p = document.createElement("p");
+        p.className = "sf-hint";
+        p.textContent = T("No match. Try fewer letters or the UDISE code.", "कुछ नहीं मिला। कम अक्षर या UDISE कोड लिखें।");
+        list.append(p);
+        return;
+      }
+      for (const s of shown.slice(0, 8)) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sf-opt";
+        b.setAttribute("role", "option");
+        b.innerHTML = `<b>${esc(s.name)}</b><span>${esc([where(s), s.udise].filter(Boolean).join(" · "))}</span>`;
+        b.onclick = () => choose(s);
+        list.append(b);
+      }
+      if (shown.length > 8) {
+        const more = document.createElement("p");
+        more.className = "sf-hint";
+        more.textContent = T(`+${shown.length - 8} more, keep typing`, `+${shown.length - 8} और, और लिखें`);
+        list.append(more);
+      }
+    };
+    const loadSchools = async (online) => {
+      if (loading || saving) return;
+      loading = true;
+      setHint();
+      updateContinueState();
+      try {
+        const r = await P.api.get_schools(online !== false);
+        schools = r && Array.isArray(r.schools) ? r.schools.filter((s) => s && s.name && s.udise) : [];
+        source = (r && r.source) || "";
+      } catch (e) {
+        schools = [];
+        source = "";
+      } finally {
+        loading = false;
+      }
+      if (selected) selected = schools.find((s) => s.udise === selected.udise) || null;
+      if (!selected && !change && S.caps.school_udise) selected = schools.find((s) => s.udise === S.caps.school_udise) || null;
+      setHint();
+      showPicked();
+      renderList();
+      updateContinueState();
+      if (selected && !device) loadDevice(false);
+    };
+    const loadDevice = async (again) => {
+      const btn = P.$("#redetect");
+      btn.disabled = true;
+      if (again) { device = null; showDevice(); }
+      try { device = await P.api.get_device(!!again); } catch (e) { device = null; }
+      btn.disabled = false;
+      showDevice();
+    };
+
+    search.addEventListener("input", renderList);
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { const first = matches()[0]; if (first) { e.preventDefault(); choose(first); } }
+      if (e.key === "ArrowDown") { const b = list.querySelector(".sf-opt"); if (b) { e.preventDefault(); b.focus(); } }
+      if (e.key === "Escape") { search.value = ""; renderList(); }
+    });
+    list.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const opts = [...list.querySelectorAll(".sf-opt")];
+      const i = opts.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
+      if (i < 0) search.focus(); else if (opts[i]) opts[i].focus();
+    });
+    confirm.addEventListener("change", updateContinueState);
+    P.$("#redetect").onclick = () => loadDevice(true);
+    if (P.$("#schoolBack")) P.$("#schoolBack").onclick = () => P.go("teacher", { view: "dash" });
+    if (P.$("#schoolOffline")) P.$("#schoolOffline").onclick = async () => {
+      const result = await P.api.defer_school_setup();
+      if (!result || !result.ok) { err(T("Could not save. Please try again.", "सेव नहीं हुआ। फिर कोशिश करें।")); return; }
+      S.caps.school_setup_deferred = true;
+      await continueAfterSetup();
+    };
+    continueButton.onclick = async () => {
+      if (!selected || !confirm.checked || saving) return;
+      saving = true;
+      err("");
+      updateContinueState();
+      try {
+        const result = await P.api.save_school_setup({ udise: selected.udise, change });
+        if (!result || !result.ok) { err((result && result.error) || T("Could not save. Please try again.", "सेव नहीं हुआ। फिर कोशिश करें।")); return; }
+        Object.assign(S.caps, { school: result.school, school_udise: result.udise, school_details: result.details || null,
+                                school_setup_done: true, school_setup_deferred: false });
+        S.students = null; // profiles now come from this school
+        P.sound("ok");
+        if (params.returnToTeacher) P.go("teacher", { view: "dash" });
+        else await continueAfterSetup();
+      } catch (e) {
+        err(T("Could not save. Please try again.", "सेव नहीं हुआ। फिर कोशिश करें।"));
+      } finally {
+        saving = false;
+        updateContinueState();
+      }
+    };
+    if (announce) P.say(L2("Teacher, please choose this laptop's school.", "शिक्षक जी, इस लैपटॉप का स्कूल चुनें।"));
+    showDevice();
+    loadSchools(true);
+    search.focus();
   };
 
   /* ---------------------------------------------------------------- first hello: pick language (works for a child who cannot read) */
@@ -47,11 +295,13 @@
     if (S.sessionId) { P.api.end_session(S.sessionId); S.sessionId = null; }
     S.student = null; S.progress = null; P.$("#me").classList.add("hidden");
     const list = S.students || (await P.api.students());
-    app().innerHTML = `<h1>👋 ${esc(tx(L2("Who is learning today?", "आज कौन सीख रहा है?")))}</h1>
-      <p class="lead">${esc(tx(L2("Tap your picture, or tap Pragati and say your name.", "अपनी तस्वीर दबाओ, या प्रगति को दबाकर अपना नाम बोलो।")))}</p>
+    app().innerHTML = `<div class="profile-header">
+      <div><h1>👋 ${esc(tx(L2("Who is learning today?", "आज कौन सीख रहा है?")))}</h1>
+      <p class="lead">${esc(tx(L2("Tap your picture, or tap Pragati and say your name.", "अपनी तस्वीर दबाओ, या प्रगति को दबाकर अपना नाम बोलो।")))}</p></div>
+      <button class="btn ghost profile-teacher" id="teach">🧑‍🏫 ${esc(tx(L2("Teacher", "शिक्षक")))}</button>
+      </div>
       <div class="grid g4" id="pl">${list.map((s) => `<button class="tile center" data-s="${esc(s.id)}"><span class="ic">${esc(s.avatar)}</span><span class="t">${esc(s.name)}</span><span class="d">${esc(tx(L2("Class", "कक्षा")))} ${s.cls || "-"}</span></button>`).join("")}
-      <button class="tile center" id="newMe" style="border-style:dashed"><span class="ic">➕</span><span class="t">${esc(tx(L2("I am new", "मैं नया हूँ")))}</span></button></div>
-      <div class="row" style="justify-content:flex-end;margin-top:28px"><button class="btn ghost" id="teach">🧑‍🏫 ${esc(tx(L2("Teacher", "शिक्षक")))}</button></div>`;
+      <button class="tile center" id="newMe" style="border-style:dashed"><span class="ic">➕</span><span class="t">${esc(tx(L2("I am new", "मैं नया हूँ")))}</span></button></div>`;
     const pickStudent = (s) => login(s);
     app().querySelectorAll("[data-s]").forEach((b) => b.onclick = () => pickStudent(list.find((s) => s.id === b.dataset.s)));
     P.$("#newMe").onclick = () => P.go("onboard", { step: 0, data: { lang: S.lang } });
@@ -265,6 +515,11 @@
     const sky = h < 12 ? "🌅" : h < 17 ? "☀️" : "🌙";
     const GOAL = 2, today = Math.min(S.todayCount || 0, GOAL);
     const nextLv = levels.findIndex((lv) => lv.id === next.level.id);
+    // A stage that opened since the map was last shown gets an unlock animation (once).
+    const openNow = levels.filter((lv) => P.levelOpen(lv.id)).map((lv) => lv.id);
+    const seenKey = "pragati.open." + S.student.id, seen = JSON.parse(localStorage.getItem(seenKey) || "null");
+    const justOpened = seen ? openNow.find((id) => !seen.includes(id)) : null;
+    localStorage.setItem(seenKey, JSON.stringify(openNow));
     app().innerHTML = `<div class="hero">
         <div class="hero-text"><div class="sky" aria-hidden="true">${sky}</div><h1>${esc(tx(hello))}</h1>
           <p class="lead">${esc(tx(L2("What do you want to do today?", "आज क्या करना चाहोगे?")))}</p></div>
@@ -282,30 +537,35 @@
       <h2>🗺️ ${esc(tx(L2("My learning journey", "मेरी सीखने की यात्रा")))} <small class="muted">${doneCount}/${all.length} ${esc(tx(L2("lessons done", "पाठ पूरे")))}</small></h2>
       <div class="journey" id="journey"><svg class="trail" aria-hidden="true"><path class="t-all"/><path class="t-done"/></svg>
       ${levels.map((lv, i) => { const n = lv.lessons.length, d = lv.lessons.filter((l) => prog[l.id] && prog[l.id].status === "done").length;
-        const st = d === n ? "done" : i === nextLv ? "next" : i < nextLv ? "open" : "later";
-        return `<button class="stone ${st}" data-lv="${lv.id}" style="--c:${lv.color};--p:${Math.round((100 * d) / n)};--i:${i}">
-          <span class="ring"><span>${lv.icon}</span></span>${d === n ? '<span class="medal-tick">✓</span>' : ""}
+        const open = P.levelOpen(lv.id), fresh = open && justOpened === lv.id;
+        const st = d === n ? "done" : i === nextLv ? "next" : open ? "open" : "locked";
+        return `<button class="stone ${st}${fresh ? " unlocking" : ""}" data-lv="${lv.id}" style="--c:${lv.color};--p:${Math.round((100 * d) / n)};--i:${i}" ${open ? "" : `aria-label="${esc(tx(lv.title))} 🔒"`}>
+          <span class="ring"><span>${lv.icon}</span></span>${d === n ? '<span class="medal-tick">✓</span>' : ""}${open ? "" : '<span class="lock" aria-hidden="true">🔒</span>'}
           ${i === nextLv ? `<span class="here" aria-hidden="true">${esc(S.student.avatar)}</span>` : ""}
           <span class="n">${esc(tx(L2("Step", "चरण")))} ${i + 1} · ${d}/${n}</span><span class="t">${esc(tx(lv.title))}</span></button>`; }).join("")}</div>`;
     layoutJourney(nextLv);
     const startNext = () => P.go("lesson", { id: nextId });
     P.$("#cont").onclick = startNext;
-    P.$("#tGames").onclick = () => P.go("level", { id: "L1" });
+    P.$("#tGames").onclick = () => (P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
     P.$("#tAsk").onclick = async () => {
       if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return P.say(L2("Ask me anything about the laptop. Type it here.", "लैपटॉप के बारे में कुछ भी पूछो। यहाँ लिख दो।")); }
       await P.say(L2("Ask me anything about the laptop. I am listening.", "लैपटॉप के बारे में कुछ भी पूछो। मैं सुन रही हूँ।"));
       P.listen({ seconds: 9 });
     };
     P.$("#tProg").onclick = () => P.go("progress");
-    app().querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => P.go("level", { id: b.dataset.lv }));
+    app().querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => {
+      if (P.levelOpen(b.dataset.lv)) return P.go("level", { id: b.dataset.lv });
+      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); P.sayLocked();
+    });
+    if (justOpened) setTimeout(() => { P.sound("star"); P.confetti(); P.say(L2("A new stage is open!", "नया चरण खुल गया!"), { remember: false }); }, 900);
     // Voice on home: "start", "games", a level name, or anything else (handled as a command or question).
     S.hook = async (text) => {
       const opts = [{ id: "_go", words: ["start", "shuru", "शुरू", "continue", "aage", "आगे", "padhai", "learn", "seekh"] }, { id: "_games", words: ["game", "khel", "खेल"] }]
         .concat(levels.map((lv) => ({ id: lv.id, words: [lv.title.en, lv.title.hi, ...(lv.voice || [])] })));
       const id = P.matchOption(text, opts);
       if (id === "_go") { startNext(); return true; }
-      if (id === "_games") { P.go("level", { id: "L1" }); return true; }
-      if (id) { P.go("level", { id }); return true; }
+      if (id === "_games") { P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked(); return true; }
+      if (id) { P.levelOpen(id) ? P.go("level", { id }) : P.sayLocked(); return true; }
       return false;
     };
     P.setChips([{ icon: "▶️", label: firstTime ? L2("Start", "शुरू करो") : L2("Continue", "आगे सीखो"), fn: startNext }, { icon: "🎈", label: L2("Games", "खेल"), cmd: "games" }]);
@@ -318,17 +578,21 @@
   P.screens.level = function (announce, params) {
     const lv = S.content.curriculum.levels.find((l) => l.id === params.id);
     if (!lv) return P.go("home");
+    if (S.progress && !P.levelOpen(lv.id)) { P.sayLocked(); return P.go("home"); }
     S.levelId = lv.id; S.lessonTitle = "";
     document.documentElement.style.setProperty("--lv", lv.color);
     const prog = S.progress || {}, nextId = P.nextLessonId();
     app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
       <div class="lesson-head"><div class="badge" style="background:${lv.color}">${lv.icon}</div><h1 style="margin:0">${esc(tx(lv.title))}</h1></div>
-      <div class="grid g3" style="margin-top:18px">${lv.lessons.map((l, i) => { const p = prog[l.id], done = p && p.status === "done";
-        return `<button class="tile" data-l="${l.id}" ${l.id === nextId ? 'aria-pressed="true"' : ""}><span class="ic">${l.icon}</span><span class="t">${i + 1}. ${esc(tx(l.title))}</span><span class="d">${done ? `<span class="stars">${"★".repeat(p.stars)}<span class="off">${"★".repeat(3 - p.stars)}</span></span>` : l.id === nextId ? `<span class="tag">${esc(tx(L2("Next for you", "तुम्हारे लिए अगला")))}</span>` : ""}</span></button>`; }).join("")}</div>`;
+      <div class="lesson-path" style="margin-top:18px">${lv.lessons.map((l, i) => { const p = prog[l.id], done = p && p.status === "done", open = P.lessonOpen(l.id);
+        return `<button class="tile lp ${done ? "done" : open ? "open" : "locked"}" data-l="${l.id}" style="--i:${i}" ${l.id === nextId ? 'aria-pressed="true"' : ""}><span class="ic">${open ? l.icon : "🔒"}</span><span class="t">${i + 1}. ${esc(tx(l.title))}</span><span class="d">${done ? `<span class="stars">${"★".repeat(p.stars)}<span class="off">${"★".repeat(3 - p.stars)}</span></span>` : l.id === nextId ? `<span class="tag">${esc(tx(L2("Next for you", "तुम्हारे लिए अगला")))}</span>` : open ? "" : `<span class="d-lock">${esc(tx(L2("Finish the one before", "पहले वाला पूरा करो")))}</span>`}</span></button>`; }).join("")}</div>`;
     P.$("[data-back]").onclick = () => P.go("home");
-    app().querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { S.run = null; P.go("lesson", { id: b.dataset.l }); });
+    app().querySelectorAll("[data-l]").forEach((b) => b.onclick = () => {
+      if (!P.lessonOpen(b.dataset.l)) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return P.sayLocked(); }
+      S.run = null; P.go("lesson", { id: b.dataset.l });
+    });
     const opts = lv.lessons.map((l, i) => ({ id: l.id, words: [l.title.en, l.title.hi, ...(["first", "second", "third", "fourth", "fifth"][i] ? [["first", "second", "third", "fourth", "fifth"][i], ["pehla", "doosra", "teesra", "chautha", "paanchva"][i]] : [])] }));
-    S.hook = async (t) => { const id = P.matchOption(t, opts); if (id) { S.run = null; P.go("lesson", { id }); return true; } return false; };
+    S.hook = async (t) => { const id = P.matchOption(t, opts); if (id) { if (!P.lessonOpen(id)) { P.sayLocked(); return true; } S.run = null; P.go("lesson", { id }); return true; } return false; };
     P.setChips([{ icon: "🏠", label: L2("Home", "होम"), cmd: "home" }]);
     if (announce) P.say(L2(`${lv.title.en}. Pick a lesson. The glowing one is next for you.`, `${lv.title.hi}। एक पाठ चुनो। चमकने वाला पाठ तुम्हारे लिए अगला है।`));
   };
@@ -365,14 +629,20 @@
   P.screens.teacher = function (announce, params) {
     if (params.view === "dash") return teacherDash();
     if (params.view === "setpin") return pinPad(L2("Choose a new 6-digit PIN", "नया 6 अंकों का PIN चुनो"), async (pin) => {
-      const r = await P.api.teacher_set_pin(pin); if (r.ok) P.go("teacher", { view: "dash" }); else P.say(L2("Use 6 digits.", "6 अंक लिखो।"));
+      const r = await P.api.teacher_set_pin(pin);
+      if (!r.ok) P.say(L2("Use 6 digits.", "6 अंक लिखो।"));
+      else if (params.next === "schoolChange") P.go("schoolSetup", { returnToTeacher: true, change: true });
+      else P.go("teacher", { view: "dash" });
     });
     pinPad(L2("Teacher PIN", "शिक्षक PIN"), async (pin, reset) => {
       const r = await P.api.teacher_login(pin);
-      if (r.ok) P.go("teacher", { view: r.must_change ? "setpin" : "dash" });
+      if (r.ok && !r.must_change && params.next === "schoolChange") P.go("schoolSetup", { returnToTeacher: true, change: true });
+      else if (r.ok) P.go("teacher", { view: r.must_change ? "setpin" : "dash", next: params.next });
       else { reset(); P.sound("bad"); P.say(r.locked ? L2("Too many tries. Wait one minute.", "बहुत कोशिशें। एक मिनट रुको।") : L2("Wrong PIN.", "गलत PIN।")); }
     });
-    if (announce) P.say(L2("Teachers only. Enter your PIN.", "केवल शिक्षक के लिए। अपना PIN लिखो।"));
+    if (announce) P.say(params.next === "schoolChange"
+      ? L2("To change this laptop's school, enter the teacher PIN.", "इस लैपटॉप का स्कूल बदलने के लिए शिक्षक PIN लिखें।")
+      : L2("Teachers only. Enter your PIN.", "केवल शिक्षक के लिए। अपना PIN लिखो।"));
   };
   function pinPad(title, onDone) {
     let pin = "";
@@ -387,49 +657,106 @@
     P.$("[data-back]").onclick = () => P.go("profiles");
     draw();
   }
-  /* Answers the offline AI gave to new questions: the teacher keeps (✓) or removes (✗) each one. */
-  async function aiReview() {
-    const items = (P.api.teacher_ai_answers ? await P.api.teacher_ai_answers() : []) || [];
-    const box = P.$("#aiAns");
-    if (!box || !items.length) return;
-    const todo = items.filter((x) => x.status === "new").length;
-    const mark = { ok: "✅", bad: "❌", new: "" };
-    box.innerHTML = `<div class="card" style="margin-top:18px"><h2>🤖 ${esc(tx(L2("AI answers to check", "AI के जवाब (जाँचो)")))} ${todo ? `<span class="flag">${todo}</span>` : ""}</h2>
-      <p class="lead">${esc(tx(L2("Pragati's AI answered these new questions. Keep good answers; remove wrong ones and she will say she doesn't know.", "इन नए सवालों का जवाब प्रगति के AI ने दिया। सही जवाब रखो; गलत हटाओ, फिर वह कहेगी कि उसे नहीं पता।")))}</p>
-      <table><tbody>${items.slice(0, 60).map((x) => `<tr><td style="white-space:nowrap">${esc(x.t)}<br>×${x.asked}</td><td><b>${esc(x.q)}</b><br>${esc(x.a)}</td>
-        <td style="white-space:nowrap">${mark[x.status]} <button class="btn ghost" data-ai="${esc(x.id)}" data-ok="1" title="keep">✓</button> <button class="btn ghost" data-ai="${esc(x.id)}" data-ok="0" title="remove">✗</button></td></tr>`).join("")}</tbody></table></div>`;
-    box.querySelectorAll("[data-ai]").forEach((b) => b.onclick = async () => { await P.api.teacher_review_ai(b.dataset.ai, b.dataset.ok === "1"); P.sound("ok"); aiReview(); });
+  /* Footer for the Sama team: laptop id, version, and four dots. Green = working, amber = starting or
+     waiting, grey = off. V voice (Swara), L listening, A offline AI, S sync. Hover a dot for details. */
+  function teamLine(ov) {
+    const c = S.caps, v = window.PragyaVoice && PragyaVoice.engine ? PragyaVoice.engine() : "failed";
+    const dot = (id, letter, state, title) => `<span class="td ${state}" id="${id}" title="${esc(title)}">${letter}</span>`;
+    const ai = c.ai && c.ai.installed ? (c.ai.ready ? "on" : "wait") : "off";
+    return `<div class="team-line"><span class="tl-id">${esc(ov.laptop_id || "")}</span><span class="tl-ver">${esc(c.version_label || c.version || "")}</span>
+      <span class="tl-dots">${dot("tdV", "V", v === "ok" ? "on" : v === "loading" ? "wait" : "off", `Voice: ${v === "ok" ? "Swara" : v === "loading" ? "Swara starting" : "Swara not working, backup voice"}`)}
+      ${dot("tdL", "L", c.stt && c.stt.available ? "on" : "off", `Listening: ${c.stt && c.stt.available ? "on" : "off"}`)}
+      ${dot("tdA", "A", ai, `Offline AI: ${ai === "on" ? "ready" : ai === "wait" ? "starting" : "not installed (answer bank only)"}`)}
+      ${dot("tdS", "S", "wait", "Sync: checking")}</span></div>`;
+  }
+  async function teamSync() {
+    const el = P.$("#tdS");
+    if (!el || !P.api.sync_status) return;
+    const st = await P.api.sync_status().catch(() => null);
+    if (!st || st.ok === false) return;
+    const when = st.last_synced_at ? String(st.last_synced_at).slice(0, 16).replace("T", " ") : "never";
+    el.className = "td " + (!st.configured ? "off" : st.last_error || !st.last_synced_at ? "wait" : "on");
+    el.title = !st.configured ? "Sync: not set up" : `Sync: last ${when} · waiting ${st.pending}${st.last_error ? " · offline, will retry" : ""}`;
   }
   async function teacherDash() {
     const ov = await P.api.teacher_overview();
-    const flag = (f) => (!f ? "" : f === "inactive" ? `<span class="flag">⚠ ${esc(tx(L2("not active 7 days", "7 दिन से नहीं आया")))}</span>` : `<span class="flag">⚠ ${esc(tx(L2("stuck on", "यहाँ अटका")))} ${esc(f.split(":")[1])}</span>`);
-    app().innerHTML = `<div class="row" style="justify-content:space-between"><h1>🧑‍🏫 ${esc(tx(L2("Teacher dashboard", "शिक्षक डैशबोर्ड")))}</h1><button class="btn ghost" id="out">🚪 ${esc(tx(L2("Close", "बंद करो")))}</button></div>
-      <div class="grid g4"><div class="card center"><h2>${ov.students.length}</h2>${esc(tx(L2("students", "छात्र")))}</div><div class="card center"><h2>${ov.sessions}</h2>${esc(tx(L2("sessions", "सत्र")))}</div>
-      <div class="card center"><h2>${ov.rated_easy_pct == null ? "–" : ov.rated_easy_pct + "%"}</h2>${esc(tx(L2("said lessons were easy", "ने पाठ आसान बताए")))}</div><div class="card center"><h2>${ov.voice_commands}</h2>${esc(tx(L2("voice commands", "आवाज़ वाले आदेश")))}</div></div>
-      <div class="card" style="margin-top:18px;overflow:auto"><table><thead><tr><th></th><th>${esc(tx(L2("Name", "नाम")))}</th><th>${esc(tx(L2("Class", "कक्षा")))}</th><th>${esc(tx(L2("Lessons", "पाठ")))}</th><th>⭐</th><th>${esc(tx(L2("Last active", "आखिरी बार")))}</th><th></th></tr></thead>
-      <tbody>${ov.students.map((r) => `<tr class="click" data-h="${esc(r.id)}"><td>${esc(r.avatar)}</td><td>${esc(r.name)}</td><td class="num">${r.cls || "-"}</td><td class="num">${r.lessons_done}/${r.lessons_total}</td><td class="num">${r.stars}</td><td>${esc(r.last_active)}</td><td>${flag(r.flag)}</td></tr>`).join("") || `<tr><td colspan="7">${esc(tx(L2("No students yet.", "अभी कोई छात्र नहीं।")))}</td></tr>`}</tbody></table></div>
-      <div id="hist"></div>
-      <div id="aiAns"></div>
-      <div class="card" style="margin-top:18px"><h2>⚙️ ${esc(tx(L2("Settings", "सेटिंग")))}</h2>
-        <div class="row"><input class="inp" id="school" style="max-width:420px" placeholder="${esc(tx(L2("School name", "स्कूल का नाम")))}" value="${esc(S.caps.school || "")}"><button class="btn" id="saveSchool">💾</button></div>
-        ${S.caps.wake_word_allowed === false ? "" : `<label class="row" style="margin-top:14px;font-size:20px"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""} style="width:28px;height:28px"> ${esc(tx(L2("Wake word: Pragati listens for its name (uses more battery)", "जागने वाला शब्द: प्रगति अपना नाम सुनती रहे (ज़्यादा बैटरी)")))}</label>`}
-        ${S.caps.os === "windows" ? `<label class="row" style="margin-top:14px;font-size:20px"><input type="checkbox" id="auto" ${S.caps.autostart ? "checked" : ""} style="width:28px;height:28px"> ${esc(tx(L2("Start Pragati with Windows (desktop helper appears at login)", "Windows के साथ प्रगति शुरू हो (लॉगिन पर डेस्कटॉप सहायक दिखे)")))}</label>` : ""}
-        <div class="row" style="margin-top:14px"><button class="btn" id="csv">⬇ ${esc(tx(L2("Export progress (CSV)", "प्रगति निकालो (CSV)")))}</button><button class="btn ghost" id="newPin">🔑 ${esc(tx(L2("Change PIN", "PIN बदलो")))}</button></div>
-        <div id="csvOut"></div><p class="lead" style="margin-top:10px">Laptop: ${esc(ov.laptop_id)} · v${esc(S.caps.version)} · AI: ${S.caps.ai.installed ? (S.caps.ai.ready ? "ready" : "loading") : "not installed (FAQ only)"} · STT: ${S.caps.stt.available ? "on" : "off"}</p></div>`;
+    const T = (en, hi) => esc(tx(L2(en, hi)));
+    const rows = ov.students || [];
+    const total = rows[0] ? rows[0].lessons_total : 0;
+    const lessonsDone = rows.reduce((n, r) => n + r.lessons_done, 0);
+    const active = rows.filter((r) => r.flag !== "inactive").length;
+    const lessonName = (id) => { const l = P.findLesson && P.findLesson(id); return l ? tx(l.title) : id; };
+    const today = new Date().toISOString().slice(0, 10);
+    const yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const when = (d) => (d === today ? tx(L2("Today", "आज")) : d === yday ? tx(L2("Yesterday", "कल")) : d);
+    const status = (f) => !f ? `<span class="td-pill ok">${T("Active", "सक्रिय")}</span>`
+      : f === "inactive" ? `<span class="td-pill off">${T("Away 7+ days", "7 दिन से नहीं आया")}</span>`
+      : `<span class="td-pill warn" title="${esc(lessonName(f.split(":")[1]))}">${T("Stuck", "अटका")}: ${esc(lessonName(f.split(":")[1]))}</span>`;
+    const d = S.caps.school_details || {};
+    const school = S.caps.school_setup_done ? (d.name || S.caps.school || "") : "";
+    const stat = (icon, n, label) => `<div class="td-stat"><span class="i">${icon}</span><b>${n}</b><span>${label}</span></div>`;
+    app().innerHTML = `<div class="tdash">
+      <header class="td-head">
+        <div><h1>${T("Teacher dashboard", "शिक्षक डैशबोर्ड")}</h1>
+          <p class="td-sub">${school ? `🏫 ${esc(school)}` : `⚠ ${T("Laptop not registered to a school", "लैपटॉप किसी स्कूल में रजिस्टर नहीं है")}`}</p></div>
+        <button class="td-btn ghost" id="out">✕ ${T("Close", "बंद करो")}</button>
+      </header>
+      <section class="td-stats">
+        ${stat("👧", rows.length, T("Students", "छात्र"))}
+        ${stat("✅", active, T("Active this week", "इस हफ़्ते सक्रिय"))}
+        ${stat("🕒", ov.sessions, T("Sessions", "सत्र"))}
+        ${stat("📘", lessonsDone, T("Lessons done", "पूरे हुए पाठ"))}
+      </section>
+      <section class="td-card">
+        <div class="td-card-h"><h2>${T("Students", "छात्र")}</h2><span class="td-muted">${T("Tap a student to see their lessons", "पाठ देखने के लिए छात्र पर दबाएँ")}</span>
+          <button class="td-btn" id="csv">⬇ ${T("Export CSV", "CSV निकालें")}</button></div>
+        <div id="csvOut"></div>
+        ${rows.length ? `<table class="td-table"><thead><tr><th>${T("Student", "छात्र")}</th><th>${T("Class", "कक्षा")}</th><th>${T("Progress", "प्रगति")}</th><th>⭐</th><th>${T("Last active", "आखिरी बार")}</th><th>${T("Status", "स्थिति")}</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr class="click" data-h="${esc(r.id)}" data-n="${esc(r.name)}">
+            <td><span class="td-av">${esc(r.avatar || "🙂")}</span>${esc(r.name)}</td>
+            <td>${r.cls || "–"}</td>
+            <td><div class="td-prog"><i style="width:${total ? Math.round(100 * r.lessons_done / total) : 0}%"></i></div><small>${r.lessons_done}/${r.lessons_total}</small></td>
+            <td>${r.stars}</td><td>${esc(when(r.last_active))}</td><td>${status(r.flag)}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="td-empty">${T("No students yet. Children appear here after they make a profile.", "अभी कोई छात्र नहीं। प्रोफ़ाइल बनाने के बाद बच्चे यहाँ दिखेंगे।")}</p>`}
+        <div id="hist"></div>
+      </section>
+      <section class="td-grid2">
+        <div class="td-card">
+          <div class="td-card-h"><h2>🏫 ${T("School", "स्कूल")}</h2></div>
+          ${school ? `<p class="td-school"><b>${esc(school)}</b><br><span class="td-muted">UDISE ${esc(d.udise || S.caps.school_udise || "")}${[d.partner_name, d.district, d.state].filter(Boolean).map((x) => " · " + esc(x)).join("")}</span></p>
+            <div class="td-actions"><button class="td-btn ghost" id="changeSchool">${T("Change school", "स्कूल बदलें")}</button><button class="td-btn ghost" id="schoolHist">${T("History", "इतिहास")}</button></div>`
+          : `<p class="td-muted">${T("This laptop is not registered to a school yet.", "यह लैपटॉप अभी किसी स्कूल में रजिस्टर नहीं है।")}</p><div class="td-actions"><button class="td-btn" id="registerSchool">${T("Register school", "स्कूल रजिस्टर करें")}</button></div>`}
+          <div id="schoolHistOut"></div>
+        </div>
+        <div class="td-card">
+          <div class="td-card-h"><h2>⚙️ ${T("Laptop settings", "लैपटॉप सेटिंग")}</h2></div>
+          ${S.caps.wake_word_allowed === false ? "" : `<label class="td-switch"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""}><i></i><span>${T("Listen for “Pragati” (uses more battery)", "“प्रगति” नाम सुनती रहे (ज़्यादा बैटरी)")}</span></label>`}
+          ${S.caps.os === "windows" ? `<label class="td-switch"><input type="checkbox" id="auto" ${S.caps.autostart ? "checked" : ""}><i></i><span>${T("Start with Windows", "Windows के साथ शुरू हो")}</span></label>` : ""}
+          <div class="td-actions"><button class="td-btn ghost" id="newPin">🔑 ${T("Change PIN", "PIN बदलें")}</button></div>
+        </div>
+      </section>
+      <footer class="td-foot">${teamLine(ov)}</footer></div>`;
     P.$("#out").onclick = () => { P.api.teacher_logout && P.api.teacher_logout(); P.go("profiles"); };
     P.$("#newPin").onclick = () => P.go("teacher", { view: "setpin" });
-    P.$("#saveSchool").onclick = async () => { await P.api.teacher_settings({ school: P.$("#school").value }); S.caps.school = P.$("#school").value; P.sound("ok"); };
+    if (P.$("#registerSchool")) P.$("#registerSchool").onclick = () => P.go("schoolSetup", { returnToTeacher: true });
+    if (P.$("#changeSchool")) P.$("#changeSchool").onclick = () => P.go("schoolSetup", { returnToTeacher: true, change: true });
+    if (P.$("#schoolHist")) P.$("#schoolHist").onclick = async () => {
+      const rows = await P.api.teacher_school_history();
+      P.$("#schoolHistOut").innerHTML = `<table class="td-table small"><thead><tr><th>${esc(tx(L2("School", "स्कूल")))}</th><th>UDISE</th><th>${esc(tx(L2("From", "से")))}</th><th>${esc(tx(L2("Until", "तक")))}</th><th>${esc(tx(L2("By", "किसने")))}</th></tr></thead><tbody>${(rows || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.udise)}</td><td>${esc(String(r.assigned_at || "").slice(0, 10))}</td><td>${esc(r.ended_at ? String(r.ended_at).slice(0, 10) : tx(L2("now", "अभी")))}</td><td>${esc(r.assigned_by)}</td></tr>`).join("") || `<tr><td colspan="5">—</td></tr>`}</tbody></table>`;
+    };
     if (P.$("#wake")) P.$("#wake").onchange = async (e) => { S.caps.wake_word = e.target.checked; await P.api.teacher_settings({ wake_word: e.target.checked }); };
     if (P.$("#auto")) P.$("#auto").onchange = async (e) => { S.caps.autostart = e.target.checked; await P.api.teacher_settings({ autostart: e.target.checked }); };
-    aiReview();
+    teamSync();
+    if (window.PragyaVoice) { PragyaVoice.stop(); PragyaVoice.setCaption(tx(L2("Teacher dashboard", "शिक्षक डैशबोर्ड"))); }
     P.$("#csv").onclick = async () => {
       const r = await P.api.export_csv();
-      P.$("#csvOut").innerHTML = r.path ? `<p class="fb ok">✅ ${esc(r.path)}</p>` : r.csv ? `<textarea class="inp" readonly style="min-height:140px;font:14px Consolas,monospace">${esc(r.csv)}</textarea>` : "";
+      P.$("#csvOut").innerHTML = r.path ? `<p class="td-note">✅ ${esc(r.path)}</p>` : r.csv ? `<textarea class="td-csv" readonly>${esc(r.csv)}</textarea>` : "";
     };
     app().querySelectorAll("[data-h]").forEach((tr) => tr.onclick = async () => {
       const rows = await P.api.teacher_history(tr.dataset.h);
       const name = (P.findLesson ? (id) => { const l = P.findLesson(id); return l ? tx(l.title) : id; } : (id) => id);
-      P.$("#hist").innerHTML = `<div class="card" style="margin-top:18px"><h2>📜 ${esc(tr.children[1].textContent)}</h2><table><tbody>${rows.slice(-40).reverse().map((a) => `<tr><td>${esc(String(a.created_at).slice(0, 16).replace("T", " "))}</td><td>${esc(name(a.lesson_id))}</td><td>${a.passed ? "✅" : "…"}</td><td>${"★".repeat(a.stars || 0)}</td></tr>`).join("") || "<tr><td>–</td></tr>"}</tbody></table></div>`;
+      P.$("#hist").innerHTML = `<div class="td-hist"><div class="td-card-h"><h3>📜 ${esc(tr.dataset.n)}</h3><button class="td-btn ghost" id="histClose">✕</button></div><table class="td-table small"><thead><tr><th>${esc(tx(L2("When", "कब")))}</th><th>${esc(tx(L2("Lesson", "पाठ")))}</th><th>${esc(tx(L2("Result", "नतीजा")))}</th><th>⭐</th></tr></thead><tbody>${rows.slice(-40).reverse().map((a) => `<tr><td>${esc(String(a.created_at).slice(0, 16).replace("T", " "))}</td><td>${esc(name(a.lesson_id))}</td><td>${a.passed ? "✅" : "…"}</td><td>${"★".repeat(a.stars || 0)}</td></tr>`).join("") || "<tr><td colspan=\"4\">–</td></tr>"}</tbody></table></div>`;
+      P.$("#histClose").onclick = () => (P.$("#hist").innerHTML = "");
       P.$("#hist").scrollIntoView({ behavior: "smooth" });
     });
     P.setChips([]);

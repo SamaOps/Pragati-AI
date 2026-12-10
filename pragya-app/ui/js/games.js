@@ -111,9 +111,9 @@
 
   /* ---------- keyboard: find the letter */
   G.keyfind = function (el, step, done) {
-    const pool = "ASDFGHJKLQWERTYUIOPZXCVBNM".split(""); const total = step.count || 8;
+    const pool = (step.pool || "ASDFGHJKLQWERTYUIOPZXCVBNM").split(""); const total = step.count || 8;
     let n = 0, wrong = 0, target = "";
-    const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+    const rows = (/\d/.test(pool.join("")) ? ["1234567890"] : []).concat(["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]);
     el.innerHTML = `<div id="gcount">${counter(0, total)}</div>
       <div class="center"><div id="big" style="font-size:150px;font-weight:900;color:var(--lv);line-height:1.1"></div></div>
       <div id="kb" style="display:grid;gap:8px;justify-items:center">${rows.map((r, i) => `<div style="display:flex;gap:8px;margin-left:${i * 26}px">${[...r].map((c) => `<span data-k="${c}" style="width:54px;height:54px;border-radius:10px;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-weight:800;font-size:22px">${c}</span>`).join("")}</div>`).join("")}</div>`;
@@ -160,5 +160,96 @@
       else { wrong++; P.sound("bad"); if (t.shift && e.key === "a") P.say({ en: "That is a small a. Hold Shift first, then press A.", hi: "यह छोटा a है। पहले Shift दबाकर रखो, फिर A दबाओ।" }, { remember: false }); }
     };
     document.addEventListener("keydown", onKey); show();
+  };
+
+  /* ---------- shared bits for the games below: shuffle, and Hindi or English text */
+  const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const T = (x) => P.esc(P.tx(x));
+
+  /* ---------- match: flip two cards that belong together (a picture and its name) */
+  G.match = function (el, step, done) {
+    const pairs = step.pairs; let found = 0, tries = 0, open = [], busy = false;
+    const cards = shuffle(pairs.flatMap((p, i) => [{ k: i, face: p.icon, big: [...p.icon].length <= 2 }, { k: i, face: T(p.label) }]));
+    el.innerHTML = `<div id="gcount">${counter(0, pairs.length)}</div>
+      <div class="mgrid" style="--n:${Math.min(4, Math.ceil(cards.length / 2))}">${cards.map((c, i) => `<button class="mcard" data-i="${i}" aria-label="card ${i + 1}">
+        <span class="mback">❓</span><span class="mface ${c.big ? "big" : ""}">${c.face}</span></button>`).join("")}</div>`;
+    const btns = [...el.querySelectorAll(".mcard")];
+    btns.forEach((b) => b.addEventListener("click", () => {
+      if (busy || b.classList.contains("flip")) return;
+      P.sound("tap"); b.classList.add("flip"); open.push(b);
+      if (open.length < 2) return;
+      tries++; busy = true;
+      const [a, c] = open, same = cards[a.dataset.i].k === cards[c.dataset.i].k;
+      setTimeout(() => {
+        if (same) {
+          a.classList.add("got"); c.classList.add("got"); found++; P.sound("pop");
+          P.$("#gcount", el).innerHTML = counter(found, pairs.length);
+          const p = pairs[cards[a.dataset.i].k];
+          if (found === pairs.length) { P.sound("ok"); done({ mistakes: tries - pairs.length > 6 ? 2 : tries - pairs.length > 3 ? 1 : 0 }); }
+          else P.say(p.say || L(p.label), { remember: false });
+        } else { a.classList.remove("flip"); c.classList.remove("flip"); P.sound("bad"); }
+        open = []; busy = false;
+      }, same ? 350 : 900);
+    }));
+  };
+  const L = (label) => ({ en: label.en + "!", hi: label.hi + "!" });
+
+  /* ---------- sort: tap a card, then the basket it belongs in (good / not good, app / file ...) */
+  G.sort = function (el, step, done) {
+    const items = shuffle(step.items), bins = step.bins; let left = items.length, wrong = 0, picked = null;
+    el.innerHTML = `<div id="gcount">${counter(0, items.length)}</div>
+      <div class="sort-items">${items.map((it, i) => `<button class="sitem" data-i="${i}">${it.icon ? `<span class="ic">${it.icon}</span>` : ""}<span>${T(it.label)}</span></button>`).join("")}</div>
+      <div class="sort-bins">${bins.map((b) => `<button class="sbin" data-b="${b.id}" style="--bc:${b.color || "var(--lv)"}"><span class="ic">${b.icon}</span><b>${T(b.label)}</b><span class="in"></span></button>`).join("")}</div>`;
+    const choose = (b) => {
+      el.querySelectorAll(".sitem").forEach((x) => x.classList.toggle("picked", x === b));
+      picked = b; P.sound("tap");
+    };
+    el.querySelectorAll(".sitem").forEach((b) => b.addEventListener("click", () => choose(b)));
+    el.querySelectorAll(".sbin").forEach((bin) => bin.addEventListener("click", () => {
+      if (!picked) { bin.classList.remove("shake"); void bin.offsetWidth; bin.classList.add("shake"); return P.say({ en: "First tap a card, then its basket.", hi: "पहले कोई कार्ड दबाओ, फिर उसकी टोकरी।" }, { remember: false }); }
+      const it = items[picked.dataset.i];
+      if (it.bin === bin.dataset.b) {
+        P.sound("pop"); const fly = picked; picked = null; fly.classList.add("fly");
+        const chip = document.createElement("span"); chip.className = "chip-in"; chip.textContent = it.icon || "✔"; bin.querySelector(".in").appendChild(chip);
+        setTimeout(() => fly.remove(), 380); left--;
+        P.$("#gcount", el).innerHTML = counter(items.length - left, items.length);
+        if (it.why) P.say(it.why, { remember: false });
+        if (!left) { P.sound("ok"); done({ mistakes: wrong > 3 ? 2 : wrong > 1 ? 1 : 0 }); }
+      } else {
+        wrong++; P.sound("bad"); picked.classList.remove("shake"); void picked.offsetWidth; picked.classList.add("shake");
+        P.say(it.why || { en: "Not this basket. Think again.", hi: "यह टोकरी नहीं। फिर से सोचो।" }, { remember: false });
+      }
+    }));
+  };
+
+  /* ---------- order: tap the steps in the right order; each right tap moves it onto the path */
+  G.order = function (el, step, done) {
+    const steps = step.steps; let n = 0, wrong = 0;
+    el.innerHTML = `<div class="order-path">${steps.map((_, i) => `<div class="oslot" data-s="${i}"><span class="num">${i + 1}</span></div>`).join('<span class="oarrow">➜</span>')}</div>
+      <div class="order-pool">${shuffle(steps.map((s, i) => ({ s, i }))).map(({ s, i }) => `<button class="ostep" data-i="${i}">${s.icon ? `<span class="ic">${s.icon}</span>` : ""}<span>${T(s.label)}</span></button>`).join("")}</div>`;
+    el.querySelectorAll(".ostep").forEach((b) => b.addEventListener("click", () => {
+      if (+b.dataset.i === n) {
+        const slot = el.querySelector(`[data-s="${n}"]`); slot.classList.add("filled");
+        slot.innerHTML = `<span class="num">${n + 1}</span>${b.innerHTML}`; b.remove(); P.sound("pop"); n++;
+        if (n === steps.length) { P.sound("ok"); done({ mistakes: wrong > 3 ? 2 : wrong > 1 ? 1 : 0 }); }
+      } else {
+        wrong++; P.sound("bad"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        if (wrong % 2 === 0) { const hint = el.querySelector(`.ostep[data-i="${n}"]`); hint && hint.classList.add("hint"); }
+        P.say({ en: `Not yet. What comes at number ${n + 1}?`, hi: `अभी नहीं। नंबर ${n + 1} पर क्या आएगा?` }, { remember: false });
+      }
+    }));
+  };
+
+  /* ---------- hover: move the arrow over each star to light it (no clicking) */
+  G.hover = function (el, step, done) {
+    const total = step.count || 6; let lit = 0;
+    el.innerHTML = `<div id="gcount">${counter(0, total)}</div><div id="night" class="night">${Array.from({ length: total }, (_, i) =>
+      `<span class="hstar" style="left:${8 + ((i * 37) % 84)}%;top:${12 + ((i * 53) % 70)}%">☆</span>`).join("")}<span class="moon">🌙</span></div>`;
+    el.querySelectorAll(".hstar").forEach((st) => st.addEventListener("pointerenter", () => {
+      if (st.classList.contains("on")) return;
+      st.classList.add("on"); st.textContent = "⭐"; lit++; P.sound("pop");
+      P.$("#gcount", el).innerHTML = counter(lit, total);
+      if (lit === total) { P.sound("ok"); done({ mistakes: 0 }); } else if (lit % 2 === 0) cheer();
+    }));
   };
 })();

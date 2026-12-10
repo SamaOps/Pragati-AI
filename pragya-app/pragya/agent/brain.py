@@ -731,9 +731,13 @@ class Agent:
         if not self.ask:
             self.say(L2("I am not sure. Ask me how to do something on the laptop.", "मुझे पक्का नहीं पता। मुझसे लैपटॉप पर कोई काम करने का तरीका पूछो।"))
             return "unknown"
+        seq = getattr(self, "_ask_seq", 0) + 1
+        self._ask_seq = seq
         w = self.os.last_user_window()
         res = self.ask(question, self.lang, w.get("title", ""),
-                       on_think=lambda: self.say(L2("Good question! Let me think.", "अच्छा सवाल! सोचकर बताती हूँ।")))
+                       on_think=lambda: seq == self._ask_seq and self._ui({"mode": "thinking", "text": L2("Thinking...", "सोच रही हूँ...")}))
+        if seq != self._ask_seq:
+            return "cancelled"
         text = res["text"]
         gid = (res.get("show") or {}).get("guide")
         if gid and any(g["id"] == gid for g in self.c["guides"]):
@@ -898,6 +902,19 @@ class Runner:
                     self.a.store.log(s["id"] if s else None, "guide_done", {"guide": self.g["id"]})
                 except Exception:  # noqa: BLE001
                     pass
+            task = self.a.live_task
+            if task:
+                res = actions.check(task["check"], self.a._practice_dir())
+                if res.get("ok"):
+                    self.a._task_passed(task)
+                    return
+                done, total = len(self.a.missions_done()), len(self.a.missions)
+                self.a._ui({
+                    "mode": "task", "title": task["title"], "text": task["goal"],
+                    "path": str(self.a._practice_dir()), "step": done + 1, "total": total,
+                    "can_guide": bool(task.get("guide")),
+                })
+                return
             self.a._ui({"mode": "done", "title": self.fmt(self.g["title"])})
             return
         self.i += 1

@@ -19,12 +19,14 @@ if (Test-Path tests) {  # tests/ is kept out of git, so a fresh checkout (CI) ha
   if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 }
 
-if ($env:PRAGATI_VERSION) {
-  # Stamp the release version into the app, so the updater compares the right number.
-  $init = "pragya\__init__.py"
-  (Get-Content $init) -replace '^__version__ = .*$', "__version__ = `"$($env:PRAGATI_VERSION)`"" | Set-Content $init -Encoding utf8
-}
-$version = (.\.venv\Scripts\python -c "import pragya; print(pragya.__version__)").Trim()
+# Refresh the school list shipped for laptops set up offline (keeps the old file if Sama's API is unreachable).
+.\.venv\Scripts\python -m pragya.schools --write ui\content\schools.json
+if ($LASTEXITCODE -ne 0) { Write-Host "School list not refreshed; using ui\content\schools.json as it is." }
+
+# The version people see comes from the release tag (CI sets PRAGATI_VERSION from v0.1.2 -> 0.1.2);
+# a local build uses the newest git tag. It is written into pragya\_stamp.py for the exe, then removed.
+$version = if ($env:PRAGATI_VERSION) { $env:PRAGATI_VERSION } else { (.\.venv\Scripts\python -c "import pragya; print(pragya.__version__)").Trim() }
+Set-Content "pragya\_stamp.py" "VERSION = `"$version`"" -Encoding utf8
 $env:PRAGATI_VERSION = $version
 
 .\.venv\Scripts\pyinstaller --noconfirm --clean --windowed --name Pragati `
@@ -35,6 +37,7 @@ $env:PRAGATI_VERSION = $version
   --hidden-import tkinter `
   --hidden-import webview.platforms.edgechromium `
   pragya\__main__.py
+Remove-Item "pragya\_stamp.py" -ErrorAction SilentlyContinue
 
 function Sign-File($path) {
   if (-not $env:PRAGATI_SIGN_PFX) { throw "-Sign needs PRAGATI_SIGN_PFX (path to the .pfx) and PRAGATI_SIGN_PASSWORD" }

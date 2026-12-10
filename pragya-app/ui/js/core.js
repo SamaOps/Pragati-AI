@@ -65,7 +65,7 @@ function localApi() {
   const lessonIds = () => P.allLessons().map((l) => l.id);
   return {
     local: true,
-    boot: async () => ({ version: "browser", os: "browser", stt: { available: false, langs: [] }, tts: { engine_langs: [] }, ai: { installed: false, ready: false }, laptop_id: "BROWSER", wake_word: false }),
+    boot: async () => ({ version: "browser", os: "browser", stt: { available: false, langs: [] }, tts: { engine_langs: [] }, ai: { installed: false, ready: false }, laptop_id: "BROWSER", wake_word: false, school: db.school?.name || "", school_udise: db.school?.udise || "", school_setup_done: !!db.school, school_setup_deferred: !!db.school_setup_deferred }),
     status: async () => ({ ai_ready: false }),
     students: async () => db.students.filter((s) => !s.archived),
     create_student: async (d) => {
@@ -100,6 +100,9 @@ function localApi() {
     teacher_login: async (pin) => ({ ok: pin === db.pin, must_change: db.pin === "123456" }),
     teacher_set_pin: async (pin) => { if (!/^\d{6}$/.test(pin)) return { ok: false }; db.pin = pin; save(); return { ok: true }; },
     teacher_settings: async () => ({ ok: true }),
+    get_schools: async () => ({ ok: false, source: "none", schools: [] }),
+    save_school_setup: async () => ({ ok: false, error: "School registration is unavailable in browser-only preview." }),
+    defer_school_setup: async () => { db.school_setup_deferred = true; save(); return { ok: true }; },
     teacher_overview: async () => {
       const ids = lessonIds(); const weekAgo = Date.now() - 7 * 864e5;
       const rows = db.students.filter((s) => !s.archived).map((s) => {
@@ -367,7 +370,10 @@ P.handleUtterance = async function (text, opts = {}) {
   if (intent && ACTION_INTENTS.has(intent) && QWORDS.test(text) && window.PragyaQA.match(S.qa, text).item) intent = null;
   if (!intent && S.student) {
     const place = P.findPlace(text);
-    if (place) { P.api.log_event(S.student.id, "voice_command", place.lesson ? "lesson:" + place.lesson : "level:" + place.level); S.run = null; return place.lesson ? P.go("lesson", { id: place.lesson }) : P.go("level", { id: place.level }); }
+    if (place) {
+      if (place.lesson ? !P.lessonOpen(place.lesson) : !P.levelOpen(place.level)) return P.sayLocked();
+      P.api.log_event(S.student.id, "voice_command", place.lesson ? "lesson:" + place.lesson : "level:" + place.level); S.run = null; return place.lesson ? P.go("lesson", { id: place.lesson }) : P.go("level", { id: place.level });
+    }
   }
   if (intent) { P.api.log_event(S.student && S.student.id, "voice_command", intent); P.runCommand(intent); return; }
   P.setState("thinking");
@@ -519,7 +525,15 @@ P.go = function (screen, params) {
   P.$("#you").textContent = ""; P.openAsk(false); P.$("#overlay").innerHTML = "";
   window.scrollTo(0, 0); P.render(true);
 };
+/** The school form, from anywhere: straight in on a new laptop; after the teacher PIN to change a school. */
+P.openSchoolSetup = function () {
+  if (S.screen === "schoolSetup") return;
+  P.sound("tap");
+  if (!S.caps.school_setup_done) P.go("schoolSetup", {});
+  else P.go("teacher", { next: "schoolChange" });
+};
 P.render = function (announce) {
+  document.body.classList.toggle("adult", S.screen === "schoolSetup"); // a form for grown-ups: no child helpers
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = P.L(el.dataset.t)));
   const me = P.$("#me");
   if (S.student) { me.classList.remove("hidden"); me.innerHTML = `<span class="av">${P.esc(S.student.avatar)}</span><span>${P.esc(S.student.name)}</span>`; }
@@ -529,10 +543,33 @@ P.render = function (announce) {
   const main = P.$("#app"); main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter");
   const fn = P.screens[S.screen]; if (fn) fn(announce, S.params);
 };
+/* Lessons open one by one: a lesson opens when the one before it is done (a stage opens when the
+   stage before it is finished). What a child already reached stays open, also when new lessons are
+   added to earlier stages later, so an update never locks away a child's place. */
+const isDone = (prog, id) => !!(prog[id] && prog[id].status === "done");
+P.frontier = function () {
+  const prog = S.progress || {}, all = P.allLessons();
+  const firstUndone = all.findIndex((l) => !isDone(prog, l.id));
+  let lastDone = -1;
+  all.forEach((l, i) => { if (isDone(prog, l.id)) lastDone = i; });
+  return Math.max(firstUndone < 0 ? all.length - 1 : firstUndone, Math.min(lastDone + 1, all.length - 1));
+};
+P.lessonOpen = (id) => { const i = P.allLessons().findIndex((l) => l.id === id); return i >= 0 && i <= P.frontier(); };
+P.levelOpen = (lvId) => { const lv = S.content.curriculum.levels.find((l) => l.id === lvId); return !!lv && P.lessonOpen(lv.lessons[0].id); };
 P.nextLessonId = function () {
-  const prog = S.progress || {};
-  const all = P.allLessons();
-  return (all.find((l) => !(prog[l.id] && prog[l.id].status === "done")) || all[0]).id;
+  // Keep moving forward: the first unfinished lesson after the furthest one done, else any unfinished one.
+  const prog = S.progress || {}, all = P.allLessons();
+  let lastDone = -1;
+  all.forEach((l, i) => { if (isDone(prog, l.id)) lastDone = i; });
+  const ahead = all.find((l, i) => i > lastDone && !isDone(prog, l.id));
+  return (ahead || all.find((l) => !isDone(prog, l.id)) || all[0]).id;
+};
+/* A locked lesson or stage was asked for (tap, voice, link): say what to finish first. */
+P.sayLocked = function (target) {
+  const next = P.findLesson(P.nextLessonId());
+  P.sound && P.sound("bad");
+  return P.say({ en: `This one is still locked. First finish ${next.title.en}, then it opens.`,
+                 hi: `यह अभी बंद है। पहले ${next.title.hi} पूरा करो, फिर यह खुलेगा।` });
 };
 
 /* ------------------------------------------------------------------ start */
@@ -558,6 +595,16 @@ P.start = async function () {
   document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => { P.sound("tap"); P.runCommand(b.dataset.cmd); }));
   P.$("#askSend").addEventListener("click", sendAsk);
   P.$("#askInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendAsk(); });
+  // Installer / teacher shortcut: Ctrl+A (Cmd+A on a Mac) 5 times within 3 seconds opens the school form.
+  // Children select-all by accident, but not five times in a row; changing a school also needs the PIN.
+  let ctrlA = [];
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "a" || e.key === "A") && !e.repeat) {
+      const t = Date.now();
+      ctrlA = ctrlA.filter((x) => t - x < 3000).concat(t);
+      if (ctrlA.length >= 5) { ctrlA = []; e.preventDefault(); P.openSchoolSetup(); return; }
+    }
+  }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") P.stopTalking();
     if (e.key === "F2") { e.preventDefault(); P.listen(); } // F2 = talk (teachers can tell students)

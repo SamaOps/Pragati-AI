@@ -226,24 +226,22 @@ straight away even on a slow 4 GB laptop (this avoids the one-minute Ollama warm
 
 ## Pragati didi's voice: one voice, everywhere
 
-Pragati speaks with **one** voice: **Kokoro-82M**, Hindi female voice `hf_alpha` (settings in
-`ui/content/voice.json`). It speaks Hindi, and English with an Indian accent.
+Pragati speaks with **one** voice: **Swara** (`ui/swara-voice/`), Piper text-to-speech running inside the
+app, fully offline. Hindi uses `hi_IN-priyamvada-medium`, English uses `Indian_accent_1`. Both windows
+(lessons and the floating helper) speak through `ui/js/voice.js`, which sends every line to Swara.
 
-- Fixed sentences (about 2,300 per language, including the simpler and example versions) are recorded
-  once with Kokoro and shipped as small Ogg Opus files (`ui/audio`), so they play instantly.
 - **English words inside Hindi sentences** ("Control", "Enter", "Notepad") are respelled in Devanagari for
-  the voice only (`ui/content/pronounce.json`: Control → कंट्रोल), so she says them like an Indian teacher
-  and the sentence is spoken as one piece. The screen still shows the English word. If a word sounds
-  wrong, add it there and run `python tools/prerender_audio.py --engine kokoro --redo-mixed`. Sentences with a name or a score are made live by
-  Kokoro on the laptop. Recordings are used only when they were made with the same voice that speaks live
-  (`manifest.json` "voice"), so two voices are never mixed.
+  the voice only (`ui/content/pronounce.json`: Control → कंट्रोल), so she says them like an Indian teacher.
+  The screen still shows the English word. If a word sounds wrong, add it there. A test checks that
+  `voice.js` and `pragya/tts.py` respell every Hindi line the same way.
+- **Never a second voice**: once Swara has spoken on a laptop, a line that fails stays silent (the caption
+  still shows) instead of switching voices. Only if Swara cannot start at all on a laptop (missing files,
+  a very old WebView2) does the laptop voice or a Windows voice speak, so a child is never in silence; the
+  **V** dot on the teacher screen is then grey.
 - Only one window talks at a time: when the lessons window starts talking, the floating helper stops, and
   the other way round. When the lessons window is open, the floating helper does not greet.
-- If Kokoro is missing on a laptop, every message uses one Windows voice instead (Swara or Kalpana for Hindi,
-  Neerja or Heera for English), never a mix.
 
 ```bash
-python tools/prerender_audio.py --engine kokoro --prune   # record new sentences, delete unused ones (only new lines are recorded)
 python tools/voice_lab.py                                 # compare voices side by side in ui/voice-lab.html
 python tools/dev_server.py                                # browser preview with the real voice and answers (http://127.0.0.1:8766)
 ```
@@ -275,13 +273,88 @@ Qwen 2.5 using Pragati's own answers as facts, and every reply passes the safety
 - **Lessons**: a progress track with the child's avatar running to the flag, squishy buttons, answers
   that pop in, "🔥 3 in a row!" for right answers in a row, stars that fly to the counter, and a badge
   when a whole level is done.
+- **One step at a time**: 53 lessons in 9 stages. A lesson opens only when the one before it is done,
+  and a stage only when the stage before it is finished, so the teacher sees each child's real place.
+  Locked stages and lessons show a 🔒; tapping one shakes it and Pragati says what to finish first (voice
+  commands and links obey the same rule). A stage that has just opened plays an unlock animation. What a
+  child already reached stays open: lessons added later to earlier stages never lock a child's place.
+  The "I already know this" check (placement) still opens the stages a child skips.
+- **Games inside lessons** (`ui/js/games.js`): pop balloons, open gifts, drag fruit, right-click menu,
+  scroll, find keys (letters or numbers), and four new ones: **match** (flip cards to pair a picture with
+  its name), **sort** (tap a card, then its basket: strong/weak password, polite/rude message ...),
+  **order** (tap the steps in the right order) and **hover** (light stars by pointing, no clicking).
+  Lesson pictures can be a row of bouncing emojis (`"scene": ["🔋", "🔌"]`). New lessons are added with
+  `python tools/add_lessons.py` (safe to run again).
 - All motion is short and stops when Windows "Show animations" is off (reduced motion).
 
 ## Teacher screen
 
 On the "Who is learning today?" screen, tap **Teacher**. The first PIN is `123456`, and it must be changed
-at the first login. The screen shows each student's lessons, stars and last activity; flags students who
-are stuck (3 or more tries) or inactive for 7 days; shows each child's history; and has the school name,
+at the first login.
+
+**School and laptop registration.** On first launch, before student profiles, a teacher or installer
+registers the laptop to its school (`P.screens.schoolSetup` in `ui/js/screens.js`):
+
+1. Search Sama's school list by name, UDISE, city, district or partner, and pick the school.
+2. Every detail fills in by itself and cannot be edited: UDISE, Sama school ID, partner/NGO, school type,
+   state, district (and code), city, pincode, country.
+3. The laptop's serial number, network (MAC) address, maker, model and RAM are read automatically
+   ("Detect again" re-reads them). A random Wi-Fi address is ignored because it changes.
+4. Tick the confirmation and save. "Do this later" skips it; lessons work either way, but usage sync
+   waits until the laptop has a school.
+
+The school list comes from `https://sama-api.thesama.in/api/schools/udise-map` when online, else the last
+copy saved in `pragya.db`, else `ui/content/schools.json`, which ships with the installer so laptops set
+up offline still have it (`tools\build_windows.ps1` refreshes it; by hand:
+`python -m pragya.schools --write ui/content/schools.json`). Every UDISE code must have 11 digits: a
+10-digit code from the API lost its leading 0 and is repaired; test and demo schools are dropped.
+Only the chosen UDISE comes from the screen; every other detail is read from the saved list.
+
+**Shortcut:** press **Ctrl+A five times within 3 seconds** (Cmd+A on a Mac) in the lessons window to open
+the school form from any screen. On a laptop without a school it opens straight away; on a registered
+laptop it asks for the teacher PIN first and then opens **Change school**.
+
+**Students belong to a school.** Every new profile is saved with the laptop's current school
+(`students.school_udise`), and profiles made before the laptop had a school join the first school it gets.
+The profile picker, the teacher dashboard and the CSV export show only the current school's children
+(the CSV now starts with the school UDISE and name). If a laptop is moved, the old school's children are
+kept on the laptop, not deleted, and come back if the laptop is moved back. Every sync event carries the
+UDISE of the school it belongs to, so an old student's activity still counts for the old school.
+
+**What is uploaded** (when online, school registered): the school, the laptop (serial, MAC, model, RAM),
+each child's random ID, avatar, class, language and laptop experience, each finished learning session
+(start, end, minutes) and each finished lesson try (lesson, passed, stars, mistakes). Nothing else: no
+voice, no transcripts, no typed text, no ratings. Names only with `"sync_student_names": true` in
+`pragya.config.json`. A session that was never closed (app shut, power cut) is closed at the child's last
+activity the next time Pragati starts. Uploaded queue rows are deleted after 30 days and local debug logs
+after 90 days, so the laptop's database stays small.
+
+**When it uploads:** 10 seconds after start and then every 5 minutes, once the laptop has a school and
+`sync_url` is set. Each time it sends everything waiting (in batches of 50), so a laptop that was offline
+for weeks catches up in one go. It waits up to 60 seconds for the server (the free Render server sleeps
+and takes 30-50 s to wake), and a failed upload is written to `pragya.log` once, with the reason. After an update, the laptop also queues its whole history once (every
+child, session and lesson try, setting `history_queued`), and sessions that older versions saved as
+0 minutes get the time of the child's last lesson in that session.
+
+**Footer for the Sama team.** At the bottom of the teacher screen: the laptop ID, the version
+(`v0.1.2`, read from the release tag: CI stamps it into the installer, and a source checkout uses the
+newest git tag) and four small dots. Green = working, amber = starting or waiting, grey = off. Hover a dot
+for details.
+
+| Dot | Means |
+|---|---|
+| **V** | voice: green when Swara speaks; grey means the backup voice is speaking |
+| **L** | listening (speech to text) |
+| **A** | offline AI (grey = answer bank only) |
+| **S** | sync: green after an upload worked; amber = not uploaded yet or offline (hover: last upload, waiting count) |
+
+A teacher can move a laptop to another school from the teacher screen (**Change school**, needs the PIN).
+The old assignment is closed, not overwritten, and **School history** shows every school the laptop has
+had. On the laptop this lives in `schools_cache`, `device` and `school_assignment` in `pragya.db`;
+each registration is also queued as a `school_setup` sync event.
+
+The teacher screen shows each student's lessons, stars and last activity; flags students who are stuck
+(3 or more tries) or inactive for 7 days; shows each child's history; and has the registered school,
 the wake-word switch, and **Export progress (CSV)** for the pilot report.
 
 ## Code map
@@ -293,6 +366,8 @@ the wake-word switch, and **Export progress (CSV)** for the pilot report.
 | `ui/orb.html`, `ui/js/orb.js` | the floating helper's screen |
 | `ui/content/agent.json` | apps, app explanations and real-screen guides (edit to add guides) |
 | `pragya/api.py` | everything the screens can ask the laptop to do |
+| `pragya/schools.py` | UDISE school directory fetch, normalization and offline cache |
+| `pragya/sync.py` | local usage queue and optional upload with the registered school |
 | `pragya/stt.py` | offline speech recognition (Vosk), push-to-talk and wake word |
 | `pragya/tts.py` | live voice (custom command, Kokoro or Piper) |
 | `ui/content/voice.json` | Pragati didi's voice: Kokoro voice and speed, Windows fallback voices |

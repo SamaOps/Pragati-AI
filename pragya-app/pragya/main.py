@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import secrets
 import sys
 import threading
@@ -29,6 +30,16 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
     blocked_names = blocked or set()
 
     class Handler(SimpleHTTPRequestHandler):
+        extensions_map = {
+            **SimpleHTTPRequestHandler.extensions_map,
+            ".js": "application/javascript; charset=utf-8",
+            ".mjs": "application/javascript; charset=utf-8",
+            ".wasm": "application/wasm",
+            ".json": "application/json; charset=utf-8",
+            ".onnx": "application/octet-stream",
+            ".data": "application/octet-stream",
+        }
+
         def _local_host(self) -> bool:
             host = (self.headers.get("Host") or "").split(":")[0].lower()
             return host in ("127.0.0.1", "localhost", "")
@@ -231,6 +242,8 @@ def main() -> None:
             if store.get_setting("wake_word") == "1":
                 api.set_wake(True, "hi")
 
+    if os.name == "nt":
+        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
     webview.start(on_start, http_server=False, private_mode=True, debug="--debug" in sys.argv)
     api._shutdown()
 
