@@ -251,7 +251,9 @@ class Store:
         for r in self._all("SELECT * FROM sessions WHERE ended_at IS NULL"):
             self.end_session(r["id"], self._last_activity(r))
 
-    HISTORY_VERSION = "1"
+    # "2": the first upload went to the old server, which could not keep the school, sessions or device
+    # details; every laptop sends its history once more (the server keeps one row per id, no doubles).
+    HISTORY_VERSION = "2"
 
     def queue_history(self) -> int:
         """Queue every child, finished session and lesson attempt on this laptop, once. Earlier versions
@@ -269,6 +271,9 @@ class Store:
             self.enqueue_sync("history", {"students": self._all("SELECT COUNT(*) AS n FROM students")[0]["n"],
                                           "sessions": self._all("SELECT COUNT(*) AS n FROM sessions")[0]["n"],
                                           "attempts": self._all("SELECT COUNT(*) AS n FROM attempts")[0]["n"]})
+            # every school this laptop has belonged to (details only: the move history is not replayed)
+            for r in self._all("SELECT school_json FROM school_assignment ORDER BY id"):
+                self.enqueue_sync("school", {"school": json.loads(r["school_json"])})
             for st in self._all("SELECT id FROM students ORDER BY created_at"):
                 self._sync_profile(st["id"])
                 n += 1

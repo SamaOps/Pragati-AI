@@ -161,6 +161,58 @@ BEGIN
       FROM sync_events
       WHERE kind = 'session' AND payload->>'action' = 'end' AND student_id <> '' AND payload ? 'session_id'
       ON CONFLICT DO NOTHING;
+
+    -- Newer laptops sent full sessions (started_at, ended_at) and tagged everything with the school's UDISE,
+    -- but the old server kept only the school's name. Rebuild what it can; the laptops then resend their
+    -- whole history once (with the full school details) and fill in the rest.
+    INSERT INTO learning_sessions (laptop_id, session_id, student_id, started_at, ended_at, duration_s)
+      SELECT laptop_id, (payload->>'session_id')::bigint, student_id, (payload->>'started_at')::timestamptz,
+             COALESCE(NULLIF(payload->>'ended_at', '')::timestamptz, event_at),
+             GREATEST(0, COALESCE((payload->>'duration_s')::int, 0))
+      FROM sync_events
+      WHERE kind = 'session' AND student_id <> '' AND payload->>'session_id' ~ '^[0-9]+$'
+        AND payload->>'started_at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.]+([+-][0-9:]+|Z)?$'
+        AND COALESCE(payload->>'ended_at', '') ~ '^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.]+([+-][0-9:]+|Z)?$'
+        AND COALESCE(payload->>'duration_s', '0') ~ '^[0-9]+$'
+      ON CONFLICT DO NOTHING;
+
+    -- Schools from the UDISE the laptops sent. The old server kept only the name of each laptop's school
+    -- at its last upload, so that name goes only to the UDISE of the laptop's latest upload; other
+    -- schools show "UDISE ..." until the laptop resends their details.
+    INSERT INTO schools (udise, name)
+      SELECT DISTINCT payload->>'udise', 'UDISE ' || (payload->>'udise')
+      FROM sync_events WHERE payload->>'udise' ~ '^[0-9]{11}$'
+    ON CONFLICT (udise) DO NOTHING;
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'laptops' AND column_name = 'school') THEN
+      EXECUTE $q$
+        UPDATE schools s SET name = l.school
+        FROM (SELECT DISTINCT ON (laptop_id) laptop_id, payload->>'udise' AS udise
+              FROM sync_events WHERE payload->>'udise' ~ '^[0-9]{11}$'
+              ORDER BY laptop_id, (CASE WHEN COALESCE(payload->>'ended_at', payload->>'at', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.]+([+-][0-9:]+|Z)?$' THEN COALESCE(payload->>'ended_at', payload->>'at')::timestamptz ELSE event_at END) DESC, local_event_id DESC) last
+        JOIN laptops l ON l.laptop_id = last.laptop_id
+        WHERE s.udise = last.udise AND s.name LIKE 'UDISE %' AND COALESCE(l.school, '') <> '' $q$;
+    END IF;
+
+    -- A laptop with no school yet: the school of its most recent activity (when it happened, not when sent).
+    INSERT INTO laptop_assignments (laptop_id, udise, assigned_at, assigned_by)
+      SELECT DISTINCT ON (e.laptop_id) e.laptop_id, e.payload->>'udise',
+             (SELECT MIN(x.event_at) FROM sync_events x WHERE x.laptop_id = e.laptop_id), 'sync'
+      FROM sync_events e
+      WHERE e.payload->>'udise' ~ '^[0-9]{11}$'
+        AND NOT EXISTS (SELECT 1 FROM laptop_assignments a WHERE a.laptop_id = e.laptop_id)
+      ORDER BY e.laptop_id, (CASE WHEN COALESCE(e.payload->>'ended_at', e.payload->>'at', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.]+([+-][0-9:]+|Z)?$' THEN COALESCE(e.payload->>'ended_at', e.payload->>'at')::timestamptz ELSE e.event_at END) DESC, e.local_event_id DESC;
+
+    -- Each child's school and picture, from their latest profile.
+    UPDATE students st SET udise = COALESCE(st.udise, p.udise),
+                           avatar = CASE WHEN st.avatar = '' THEN p.avatar ELSE st.avatar END,
+                           name = CASE WHEN st.name = '' THEN p.name ELSE st.name END
+    FROM (SELECT DISTINCT ON (laptop_id, student_id) laptop_id, student_id,
+                 (SELECT s.udise FROM schools s WHERE s.udise = payload->>'udise') AS udise,
+                 LEFT(COALESCE(payload->>'avatar', ''), 16) AS avatar, LEFT(COALESCE(payload->>'name', ''), 30) AS name
+          FROM sync_events WHERE kind = 'student_profile' AND student_id <> ''
+          ORDER BY laptop_id, student_id, event_at DESC) p
+    WHERE p.laptop_id = st.laptop_id AND p.student_id = st.student_id;
   END IF;
 END $$;
 

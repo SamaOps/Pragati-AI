@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
-ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "history"}
+ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history"}
 
 
 class SyncEventIn(BaseModel):
@@ -319,6 +319,8 @@ def ingest_sync(
                     udise = _upsert_school(cur, snap)
                     if udise:
                         _assign(cur, batch.laptop_id, udise, at, str(p.get("assigned_by") or "installer"))
+                elif ev.kind == "school":  # details of a school the laptop belonged to (no move)
+                    _upsert_school(cur, p.get("school") if isinstance(p.get("school"), dict) else p)
                 elif ev.kind == "history":
                     # The laptop is about to send every attempt with its real id: copies kept from the old
                     # upload format (negative ids) would count twice.
