@@ -79,7 +79,8 @@
   }
 
   function setState(st) {
-    document.body.className = st === "idle" ? "" : st;
+    document.body.classList.remove("listening", "thinking", "speaking");
+    if (st && st !== "idle") document.body.classList.add(st);
     $("#orb").className = "orb " + (st === "idle" ? "" : st);
     $("#status").textContent = tx(T[st] || T.idle);
     showTyping(st === "thinking");
@@ -401,7 +402,29 @@
     setState("idle");
     show("menu");
 
+    let orbDrag = null, orbMoved = false;
+    $("#orb").addEventListener("pointerdown", (e) => {
+      if (S.expanded) return;
+      orbDrag = { x: e.screenX, y: e.screenY };
+      orbMoved = false;
+      $("#orb").setPointerCapture && $("#orb").setPointerCapture(e.pointerId);
+    });
+    $("#orb").addEventListener("pointermove", (e) => {
+      if (!orbDrag || S.expanded) return;
+      const dx = Math.round(e.screenX - orbDrag.x), dy = Math.round(e.screenY - orbDrag.y);
+      if (Math.abs(dx) + Math.abs(dy) >= 4) {
+        orbMoved = true;
+        orbDrag = { x: e.screenX, y: e.screenY };
+        S.api && S.api.move_by && S.api.move_by(dx, dy);
+      }
+    });
+    $("#orb").addEventListener("pointerup", () => { orbDrag = null; });
     $("#orb").addEventListener("click", () => {
+      if (orbMoved) { orbMoved = false; return; }
+      if (!S.expanded) {
+        expand(true);
+        return;
+      }
       if (document.body.classList.contains("listening")) {
         stop();
         S.api && S.api.cancel_listen && S.api.cancel_listen();

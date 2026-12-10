@@ -44,15 +44,38 @@
 
   function mouse(part) {
     const lit = (p) => (part === p || (part === "both" && p === "left") ? "#F59E0B" : "#E5E7EB");
-    return `<svg viewBox="0 0 400 320"><ellipse cx="200" cy="300" rx="90" ry="10" fill="#000" opacity=".08"/>
-      <path d="M200 40 C 280 40 300 110 300 180 C 300 250 260 290 200 290 C 140 290 100 250 100 180 C 100 110 120 40 200 40Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="4"/>
-      <path d="M200 40 C 130 40 104 100 101 150 L200 150Z" fill="${lit("left")}" stroke="#94A3B8" stroke-width="3"/>
-      <path d="M200 40 C 270 40 296 100 299 150 L200 150Z" fill="${lit("right")}" stroke="#94A3B8" stroke-width="3"/>
-      <rect x="188" y="70" width="24" height="52" rx="12" fill="${part === "wheel" ? "#F59E0B" : "#64748B"}"/>
-      ${part === "left" || part === "both" ? `<text x="120" y="30" font-size="34">👆</text>` : ""}
-      ${part === "both" ? `<text x="20" y="110" font-size="30" font-weight="800" fill="#4F46E5">×2</text>` : ""}
-      ${part === "right" ? `<text x="250" y="30" font-size="34">👆</text>` : ""}
-      ${part === "wheel" ? `<text x="230" y="100" font-size="38">↕️</text>` : ""}
+    const target = part === "left"
+      ? `<text x="68" y="130" font-size="68" text-anchor="middle">🎈<animateTransform attributeName="transform" type="scale" values="1;1.12;1" additive="sum" dur="1.6s" repeatCount="indefinite"/></text>
+         <circle cx="68" cy="122" r="14" fill="none" stroke="#4F46E5" stroke-width="4"><animate attributeName="r" values="12;42" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="1.6s" repeatCount="indefinite"/></circle>
+         <text x="68" y="210" font-size="20" font-weight="900" fill="#4F46E5" text-anchor="middle">1× CLICK</text>`
+      : part === "both"
+      ? `<text x="68" y="130" font-size="68" text-anchor="middle">🎁<animateTransform attributeName="transform" type="translate" values="0,0;0,-8;0,0;0,-8;0,0" dur="1.8s" repeatCount="indefinite"/></text>
+         <circle cx="68" cy="122" r="12" fill="none" stroke="#4F46E5" stroke-width="4"><animate attributeName="r" values="10;38;10;44" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0;0.9;0" dur="1.8s" repeatCount="indefinite"/></circle>
+         <text x="68" y="210" font-size="22" font-weight="900" fill="#4F46E5" text-anchor="middle">2× CLICK!</text>`
+      : part === "right"
+      ? `<text x="68" y="115" font-size="60" text-anchor="middle">📄</text>
+         <g><rect x="82" y="128" width="84" height="58" rx="8" fill="#fff" stroke="#4F46E5" stroke-width="3"/><line x1="94" y1="146" x2="150" y2="146" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/><line x1="94" y1="162" x2="140" y2="162" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/><animate attributeName="opacity" values="0.3;1;1;0.3" dur="2s" repeatCount="indefinite"/></g>
+         <text x="68" y="220" font-size="18" font-weight="900" fill="#4F46E5" text-anchor="middle">MENU</text>`
+      : `<rect x="44" y="80" width="54" height="90" rx="8" fill="#fff" stroke="#94A3B8" stroke-width="3"/>
+         <g><line x1="54" y1="100" x2="88" y2="100" stroke="#64748B" stroke-width="4"/><line x1="54" y1="120" x2="88" y2="120" stroke="#4F46E5" stroke-width="4"/><line x1="54" y1="140" x2="88" y2="140" stroke="#64748B" stroke-width="4"/><animateTransform attributeName="transform" type="translate" values="0,8;0,-8;0,8" dur="1.6s" repeatCount="indefinite"/></g>
+         <text x="71" y="205" font-size="20" font-weight="900" fill="#4F46E5" text-anchor="middle">SCROLL ↕️</text>`;
+    const leftAnim = part === "left"
+      ? `<animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/>`
+      : part === "both"
+      ? `<animate attributeName="opacity" values="1;0.3;1;0.3;1" dur="1.8s" repeatCount="indefinite"/>`
+      : "";
+    const rightAnim = part === "right"
+      ? `<animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>`
+      : "";
+    return `<svg viewBox="0 0 460 320"><ellipse cx="290" cy="300" rx="90" ry="10" fill="#000" opacity=".08"/>
+      ${target}
+      <path d="M290 40 C 370 40 390 110 390 180 C 390 250 350 290 290 290 C 230 290 190 250 190 180 C 190 110 210 40 290 40Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="4"/>
+      <path d="M290 40 C 220 40 194 100 191 150 L290 150Z" fill="${lit("left")}" stroke="#94A3B8" stroke-width="3">${leftAnim}</path>
+      <path d="M290 40 C 360 40 386 100 389 150 L290 150Z" fill="${lit("right")}" stroke="#94A3B8" stroke-width="3">${rightAnim}</path>
+      <rect x="278" y="70" width="24" height="52" rx="12" fill="${part === "wheel" ? "#F59E0B" : "#64748B"}"/>
+      ${part === "left" || part === "both" ? `<text x="225" y="34" font-size="34">👆<animateTransform attributeName="transform" type="translate" values="0,0;0,8;0,0${part === "both" ? ";0,8;0,0" : ""}" dur="${part === "both" ? "1.8s" : "1.6s"}" repeatCount="indefinite"/></text>` : ""}
+      ${part === "right" ? `<text x="335" y="34" font-size="34">👆<animateTransform attributeName="transform" type="translate" values="0,0;0,8;0,0" dur="2s" repeatCount="indefinite"/></text>` : ""}
+      ${part === "wheel" ? `<text x="320" y="102" font-size="34">↕️<animateTransform attributeName="transform" type="translate" values="0,-6;0,6;0,-6" dur="1.6s" repeatCount="indefinite"/></text>` : ""}
     </svg>`;
   }
 

@@ -12,7 +12,7 @@ from . import winos
 from .brain import Agent
 from .overlay import Pointer
 
-COLLAPSED = (440, 118)
+COLLAPSED = (84, 84)
 EXPANDED = (440, 540)
 
 
@@ -202,12 +202,32 @@ class OrbApi:
             import webview
 
             scr = webview.screens[0]
-            x = max(8, min(self._win.x or 0, scr.width - w - 8))
-            y = max(24, scr.height - h - 72)
+            if not expanded:
+                x = max(8, scr.width - w - 24)
+                y = max(24, scr.height - h - 78)
+            else:
+                cur_x = self._win.x if self._win.x is not None else (scr.width - w - 20)
+                cur_y = self._win.y if self._win.y is not None else (scr.height - h - 72)
+                x = max(8, min(cur_x - (EXPANDED[0] - COLLAPSED[0]) if cur_x > scr.width - EXPANDED[0] else cur_x, scr.width - w - 20))
+                y = max(24, min(cur_y - (EXPANDED[1] - COLLAPSED[1]) if cur_y > scr.height - EXPANDED[1] else cur_y, scr.height - h - 72))
             self._win.resize(w, h)
             self._win.move(x, y)
         except Exception as e:  # noqa: BLE001
             self._log(f"orb resize: {e}")
+
+    def move_by(self, dx: int, dy: int) -> None:
+        if not self._win:
+            return
+        try:
+            import webview
+
+            scr = webview.screens[0]
+            w, h = self._win.width or COLLAPSED[0], self._win.height or COLLAPSED[1]
+            nx = max(4, min((self._win.x or 0) + int(dx), scr.width - w - 4))
+            ny = max(20, min((self._win.y or 0) + int(dy), scr.height - h - 4))
+            self._win.move(nx, ny)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def place_orb():

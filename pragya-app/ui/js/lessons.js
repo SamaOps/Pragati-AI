@@ -479,12 +479,18 @@
       <div class="row" style="justify-content:center;margin-top:24px"><button class="btn ghost" id="again">🔁 ${esc(P.tx(L2("Do it again", "फिर से करो")))}</button>
       ${next ? `<button class="btn big pulse" id="nextL" data-next>${next.icon} ${esc(P.tx(next.title))} →</button>` : ""}</div></div>`;
     P.confetti(); P.sound("star");
-    P.$("#faces").querySelectorAll("button").forEach((b) => b.onclick = () => { P.api.rate(S.student.id, lesson.id, +b.dataset.f); P.$("#faces").innerHTML = `<p class="lead">🙏 ${esc(P.tx(L2("Thank you!", "धन्यवाद!")))}</p>`; });
-    P.$("#again").onclick = () => { S.run = null; P.go("lesson", { id: lesson.id }); };
-    if (next) P.$("#nextL").onclick = () => { S.run = null; P.go("lesson", { id: next.id }); };
+    P.$("#faces").querySelectorAll("button").forEach((b) => b.onclick = () => {
+      if (window.PragyaVoice) window.PragyaVoice.stop();
+      P.api.rate(S.student.id, lesson.id, +b.dataset.f);
+      P.sound("ok");
+      P.$("#faces").innerHTML = `<p class="lead">🙏 ${esc(P.tx(L2("Thank you!", "धन्यवाद!")))}</p>`;
+      P.say(L2("Thank you!", "धन्यवाद!"), { remember: false });
+    });
+    P.$("#again").onclick = () => { if (window.PragyaVoice) window.PragyaVoice.stop(); S.run = null; P.go("lesson", { id: lesson.id }); };
+    if (next) P.$("#nextL").onclick = () => { if (window.PragyaVoice) window.PragyaVoice.stop(); S.run = null; P.go("lesson", { id: next.id }); };
     P.mood("happy", 2500);
     setTimeout(() => { if (fresh) P.starBurst(P.$("#bigStars"), fresh); setTimeout(() => P.refreshStats(), 1300); }, 700);
-    P.say(L2(`Lesson complete! You got ${stars} stars. Was it easy? Tap a face.`, `पाठ पूरा हुआ! तुम्हें ${stars} स्टार मिले। क्या यह आसान था? किसी चेहरे पर दबाओ।`))
+    P.say(L2(`Lesson complete! You got ${stars} stars. If you liked it, tap the happy face!`, `पाठ पूरा हुआ! तुम्हें ${stars} स्टार मिले। अगर अच्छा लगा तो हँसते चेहरे पर दबाओ, या कोई चेहरा चुनो!`))
       .then(() => { if (newBadge && S.screen === "lesson") P.badge(lesson.level); });
     P.setChips([{ icon: "➡️", label: L2("Next lesson", "अगला पाठ"), cmd: "next" }]);
   }

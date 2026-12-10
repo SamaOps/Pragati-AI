@@ -224,9 +224,9 @@ def main() -> None:
         x, y = place_orb()
         orb_win = webview.create_window(
             "Pragati", url=f"http://127.0.0.1:{port}/orb.html", js_api=orb,
-            width=EXPANDED[0], height=EXPANDED[1], min_size=(340, 118), x=x, y=y,
+            width=EXPANDED[0], height=EXPANDED[1], min_size=(84, 84), x=x, y=y,
             frameless=True, easy_drag=False, on_top=True, resizable=True,
-            background_color="#0F172A", text_select=False,
+            transparent=True, background_color="#0F172A", text_select=False,
         )
         orb._attach(orb_win)
         orb_win.events.closed += lambda: api._shutdown()

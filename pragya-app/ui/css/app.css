@@ -388,6 +388,10 @@ h2 .muted{font-size:17px;color:var(--muted);font-weight:700;margin-left:8px}
 .node:active,.opt:active,.btn:active,.key:active{transform:scale(.96)}
 .step-card,.stage{animation:stepIn .22s cubic-bezier(.22,1,.36,1)}
 @keyframes stepIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.faces button{transition:transform .16s ease,box-shadow .16s ease;animation:faceNudge 2.2s ease-in-out infinite}
+.faces button:nth-child(2){animation-delay:.25s}.faces button:nth-child(3){animation-delay:.5s}
+.faces button:hover{transform:scale(1.12)}
+@keyframes faceNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 
 /* school and laptop registration (teacher / installer): compact, appears step by step */
 body.adult .dock,body.adult .chips{display:none!important}
