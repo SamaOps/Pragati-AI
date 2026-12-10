@@ -6,122 +6,232 @@
   <title>Pragati AI — Pilot Analytics</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #263348;
-      --border: #334155;
+      --bg: #0b1120;
+      --bg-glow: radial-gradient(circle at 15% 0%, rgba(99, 102, 241, 0.14), transparent 45%),
+                 radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.10), transparent 40%);
+      --panel: #111827;
+      --panel-2: #1a2436;
+      --panel-hover: rgba(99, 102, 241, 0.08);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #6366f1;
-      --accent-2: #22d3ee;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --cyan: #22d3ee;
       --good: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --good-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
+      background-image: var(--bg-glow);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
-    header {
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-      margin-bottom: 18px;
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 17, 32, 0.82);
+      border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-inner {
+      max-width: 1360px; margin: 0 auto; padding: 14px 24px;
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+    }
+    .wrap { max-width: 1360px; margin: 0 auto; padding: 22px 24px 40px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff;
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee);
+      display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #fff;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
     }
-    h1 { margin: 0; font-size: 20px; }
-    .sub { color: var(--muted); font-size: 13px; }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--good);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); display: inline-block;
+    }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, button {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border-strong);
+      border-radius: 9px; padding: 8px 12px; font-size: 13px; outline: none; font-family: inherit;
     }
-    input:focus, select:focus { border-color: var(--accent); }
-    button { cursor: pointer; font-weight: 600; transition: opacity .15s, background .15s; }
-    button:hover { opacity: .9; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.ghost { background: transparent; }
+    select { cursor: pointer; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+    button {
+      cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform .1s, background .15s, border-color .15s, opacity .15s;
+    }
+    button:hover { background: var(--panel-2); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.32);
+    }
+    button.primary:hover { opacity: .94; }
+    button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    button.ghost:hover { color: var(--text); border-color: var(--border-strong); }
+
     .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
     }
+
+    /* Auth */
+    .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
     .auth-box {
-      max-width: 440px; margin: 80px auto; padding: 24px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 440px; padding: 28px;
+      background: var(--panel); border: 1px solid var(--border-strong); border-radius: 16px;
+      box-shadow: var(--shadow);
     }
-    .auth-box h2 { margin: 0 0 6px; font-size: 18px; }
-    .auth-box p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    .auth-box h2 { margin: 12px 0 6px; font-size: 20px; }
+    .auth-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
     .auth-row { display: flex; gap: 8px; }
     .auth-row input { flex: 1; }
-    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
     .err { color: #fca5a5; font-size: 13px; margin-top: 10px; }
-    .info { color: var(--accent-2); font-size: 13px; margin-top: 10px; }
+    .info {
+      color: var(--cyan); font-size: 13px; margin-bottom: 14px; padding: 10px 14px;
+      background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25); border-radius: 10px;
+    }
+
+    /* KPIs */
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
-      margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+      margin-bottom: 18px;
     }
-    .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
-    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      position: relative; overflow: hidden; padding: 16px;
+      background: linear-gradient(180deg, rgba(26, 36, 54, 0.72), rgba(17, 24, 39, 0.92));
+      border: 1px solid var(--border); border-radius: 14px;
+    }
+    .kpi::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--kpi-color, var(--accent));
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-icon {
+      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 14px; background: rgba(255, 255, 255, 0.05);
+    }
+    .kpi-val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
     .section-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px; flex-wrap: wrap;
     }
-    .section-head h2 { margin: 0; font-size: 15px; }
-    .chart-bars {
-      display: flex; align-items: flex-end; gap: 6px; height: 170px; padding: 10px 4px 0;
-      border-bottom: 1px solid var(--border); overflow-x: auto;
+    .section-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+
+    /* Chart */
+    .chart-wrap { position: relative; height: 215px; display: flex; flex-direction: column; justify-content: flex-end; }
+    .chart-grid {
+      position: relative; flex: 1; display: flex; align-items: flex-end; gap: 10px;
+      padding: 22px 12px 0; border-bottom: 1px solid var(--border-strong);
+      background: repeating-linear-gradient(
+        to top,
+        transparent,
+        transparent calc(25% - 1px),
+        rgba(148, 163, 184, 0.08) calc(25% - 1px),
+        rgba(148, 163, 184, 0.08) 25%
+      );
+      overflow-x: auto;
     }
     .bar-col {
-      flex: 1 0 22px; max-width: 44px; display: flex; flex-direction: column; align-items: center;
-      height: 100%; justify-content: flex-end; gap: 4px;
+      flex: 1 1 36px; min-width: 32px; max-width: 84px; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+      position: relative;
     }
+    .bar-num { font-size: 11px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
     .bar-fill {
-      width: 100%; min-height: 2px; border-radius: 4px 4px 0 0;
-      background: linear-gradient(180deg, var(--accent-2), var(--accent));
-      transition: height .2s;
+      width: 100%; max-width: 44px; min-height: 4px; border-radius: 7px 7px 2px 2px;
+      background: linear-gradient(180deg, var(--cyan), var(--accent));
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+      transition: height .25s ease, filter .15s;
     }
-    .bar-lbl { font-size: 10px; color: var(--muted); white-space: nowrap; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .bar-col:hover .bar-fill { filter: brightness(1.15); }
+    .chart-labels {
+      display: flex; gap: 10px; padding: 8px 12px 0; overflow-x: auto;
+    }
+    .bar-lbl {
+      flex: 1 1 36px; min-width: 32px; max-width: 84px; text-align: center;
+      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+
+    /* Segmented Tabs */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex; gap: 4px; padding: 4px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    }
     .tab {
-      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
-      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: transparent; border: none; color: var(--muted);
+      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab.active {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th {
       position: sticky; top: 0; background: var(--panel-2); color: var(--muted);
-      font-size: 11px; text-transform: uppercase; letter-spacing: .04em; z-index: 1;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; z-index: 1;
     }
-    tr.clickable { cursor: pointer; }
-    tr.clickable:hover td { background: rgba(99, 102, 241, 0.08); }
+    td.num, th.num { text-align: right; }
+    td.school-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+    tr.clickable { cursor: pointer; transition: background .12s; }
+    tr.clickable:hover td { background: var(--panel-hover); }
     .pill {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-      background: var(--panel-2); color: var(--accent-2); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--accent-soft); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.3);
     }
-    .pill.good { color: #86efac; border-color: rgba(34, 197, 94, .35); }
+    .pill.good { background: var(--good-soft); color: #86efac; border-color: rgba(34, 197, 94, .32); }
+    .pill.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, .32); }
     .muted { color: var(--muted); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #cbd5e1; }
+
+    /* Student Drawer */
     .drawer {
-      margin-top: 16px; border: 1px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 16px;
+      margin-top: 16px; border: 1px solid rgba(99, 102, 241, 0.45);
+      background: linear-gradient(180deg, rgba(26, 36, 54, 0.95), rgba(17, 24, 39, 0.98));
+      border-radius: 14px; padding: 18px;
     }
-    .hidden { display: none !important; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div id="authView" class="auth-box hidden">
+  <div id="authView" class="auth-wrap hidden">
+    <div class="auth-box">
+      <div class="brand-badge">प्र</div>
       <h2>Pragati AI Analytics</h2>
       <p>Enter your <code>REPORT_TOKEN</code> (or <code>SYNC_TOKEN</code>) to view live pilot records.</p>
       <div class="auth-row">
@@ -134,18 +244,20 @@
       </label>
       <div id="authMsg"></div>
     </div>
+  </div>
 
-    <div id="appView" class="hidden">
-      <header>
+  <div id="appView" class="hidden">
+    <div class="topbar">
+      <div class="topbar-inner">
         <div class="brand">
           <div class="brand-badge">प्र</div>
           <div>
             <h1>Pragati AI — Pilot Analytics</h1>
-            <div class="sub" id="metaLine">Loading...</div>
+            <div class="sub"><span class="live-dot"></span><span id="metaLine">Loading...</span></div>
           </div>
         </div>
         <div class="controls">
-          <select id="schoolSelect"><option value="">All Schools</option></select>
+          <select id="schoolSelect" style="max-width: 240px;"><option value="">All Schools</option></select>
           <select id="daysSelect">
             <option value="7">Last 7 days</option>
             <option value="14">Last 14 days</option>
@@ -153,12 +265,14 @@
             <option value="90">Last 90 days</option>
             <option value="365">Last 365 days</option>
           </select>
-          <button id="refreshBtn" class="primary">Refresh</button>
-          <button id="csvBtn">Export CSV</button>
+          <button id="refreshBtn" class="primary">↻ Refresh</button>
+          <button id="csvBtn">⬇ Export CSV</button>
           <button id="logoutBtn" class="ghost">Disconnect</button>
         </div>
-      </header>
+      </div>
+    </div>
 
+    <div class="wrap">
       <div id="statusBanner" class="info hidden"></div>
 
       <section class="kpis" id="kpiGrid"></section>
@@ -174,7 +288,10 @@
               <option value="sessions">Sessions</option>
             </select>
           </div>
-          <div id="chartBars" class="chart-bars"></div>
+          <div class="chart-wrap">
+            <div id="chartBars" class="chart-grid"></div>
+            <div id="chartLabels" class="chart-labels"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -182,16 +299,16 @@
             <h2>Day-by-Day Records (IST)</h2>
             <span class="sub" id="dailyCount"></span>
           </div>
-          <div class="table-wrap" style="max-height: 200px;">
+          <div class="table-wrap" style="max-height: 225px;">
             <table>
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Schools</th>
-                  <th>Students</th>
-                  <th>Sessions</th>
-                  <th>Minutes</th>
-                  <th>Lessons</th>
+                  <th class="num">Schools</th>
+                  <th class="num">Students</th>
+                  <th class="num">Sessions</th>
+                  <th class="num">Minutes</th>
+                  <th class="num">Lessons</th>
                 </tr>
               </thead>
               <tbody id="dailyTableBody"></tbody>
@@ -200,16 +317,21 @@
         </div>
       </section>
 
-      <div class="tabs">
-        <button class="tab active" data-tab="schools">Schools (<span id="tabSchoolsCount">0</span>)</button>
-        <button class="tab" data-tab="students">Students (<span id="tabStudentsCount">0</span>)</button>
-        <button class="tab" data-tab="laptops">Laptops (<span id="tabLaptopsCount">0</span>)</button>
+      <div class="tabs-bar">
+        <div class="tabs">
+          <button class="tab active" data-tab="schools">Schools (<span id="tabSchoolsCount">0</span>)</button>
+          <button class="tab" data-tab="students">Students (<span id="tabStudentsCount">0</span>)</button>
+          <button class="tab" data-tab="laptops">Laptops (<span id="tabLaptopsCount">0</span>)</button>
+        </div>
+        <div id="filterPill" class="hidden">
+          <span class="pill amber">Filtered by school <button id="clearSchoolBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Show All</button></span>
+        </div>
       </div>
 
       <section id="tab-schools" class="card">
         <div class="section-head">
           <h2>Schools Overview</h2>
-          <span class="sub">Click a school row to filter its students &amp; laptops</span>
+          <span class="sub">Click any school row to drill into its students &amp; laptops</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -219,13 +341,13 @@
                 <th>UDISE</th>
                 <th>District / State</th>
                 <th>Partner</th>
-                <th>Laptops</th>
-                <th>Students</th>
-                <th>Active 7d</th>
-                <th>Sessions</th>
-                <th>Minutes</th>
-                <th>Lessons Done</th>
-                <th>Avg/Student</th>
+                <th class="num">Laptops</th>
+                <th class="num">Students</th>
+                <th class="num">Active 7d</th>
+                <th class="num">Sessions</th>
+                <th class="num">Minutes</th>
+                <th class="num">Lessons</th>
+                <th class="num">Avg/Std</th>
                 <th>Last Sync</th>
               </tr>
             </thead>
@@ -236,8 +358,11 @@
 
       <section id="tab-students" class="card hidden">
         <div class="section-head">
-          <h2>Students Progress</h2>
-          <input id="studentSearch" type="search" placeholder="Search name, ID, class, school..." style="min-width: 240px;" />
+          <div>
+            <h2>Students Progress</h2>
+            <div class="sub">Click any student to see their day-by-day progress and completed lessons</div>
+          </div>
+          <input id="studentSearch" type="search" placeholder="Search name, ID, class, school..." style="min-width: 250px;" />
         </div>
         <div class="table-wrap">
           <table>
@@ -245,14 +370,14 @@
               <tr>
                 <th>Student</th>
                 <th>School</th>
-                <th>Class</th>
+                <th class="num">Class</th>
                 <th>Lang</th>
                 <th>Stage</th>
-                <th>Sessions</th>
-                <th>Minutes</th>
-                <th>Lessons Done</th>
-                <th>Stars</th>
-                <th>Attempts</th>
+                <th class="num">Sessions</th>
+                <th class="num">Minutes</th>
+                <th class="num">Lessons</th>
+                <th class="num">Stars</th>
+                <th class="num">Attempts</th>
                 <th>Last Active</th>
               </tr>
             </thead>
@@ -275,7 +400,7 @@
                 <th>Laptop ID</th>
                 <th>Serial</th>
                 <th>Model</th>
-                <th>RAM (GB)</th>
+                <th class="num">RAM (GB)</th>
                 <th>App Version</th>
                 <th>Last Sync</th>
               </tr>
@@ -290,7 +415,6 @@
   <script>
     const TOKEN_KEY = "pragati_report_token";
     let reportData = null;
-    let activeTab = "schools";
 
     const $ = (id) => document.getElementById(id);
 
@@ -347,8 +471,9 @@
       const params = new URLSearchParams({ days });
       if (udise) params.set("udise", udise);
 
+      $("filterPill").classList.toggle("hidden", !udise);
       const banner = $("statusBanner");
-      banner.textContent = "Loading latest synced data (free Render server may take ~30s if sleeping)...";
+      banner.textContent = "Loading latest synced data (free Render server may take ~30s if waking up)...";
       banner.classList.remove("hidden");
 
       try {
@@ -375,11 +500,9 @@
     function renderAll() {
       if (!reportData) return;
       const s = reportData.summary || {};
-      $("metaLine").textContent = `Updated ${fmtTime(reportData.generated_at)} (${reportData.timezone || "Asia/Kolkata"}) • Last laptop sync: ${fmtTime(s.last_sync_at)}`;
+      $("metaLine").textContent = `Updated ${fmtTime(reportData.generated_at)} IST • Last laptop sync: ${fmtTime(s.last_sync_at)}`;
 
-      // Populate school dropdown (preserve current selection)
-      const currentUdise = $("schoolSelect").value;
-      if (!currentUdise) {
+      if (!$("schoolSelect").value) {
         const opts = ['<option value="">All Schools</option>'].concat(
           (reportData.schools || []).map((sc) =>
             `<option value="${esc(sc.udise)}">${esc(sc.school)} (${esc(sc.udise)})</option>`
@@ -389,16 +512,19 @@
       }
 
       const kpis = [
-        ["Schools", s.schools ?? 0, "Registered schools"],
-        ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`],
-        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`],
-        ["Sessions", s.sessions ?? 0, "Total sittings"],
-        ["Learning Time", `${s.minutes ?? 0}m`, "Total minutes"],
-        ["Lessons Done", s.lessons_done ?? 0, "Passed lessons"]
+        ["Schools", s.schools ?? 0, "Registered schools", "🏫", "#6366f1"],
+        ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`, "💻", "#22d3ee"],
+        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`, "👧🏽", "#a855f7"],
+        ["Sessions", s.sessions ?? 0, "Total sittings", "🕒", "#f59e0b"],
+        ["Learning Time", `${s.minutes ?? 0}m`, "Total minutes", "⏱️", "#3b82f6"],
+        ["Lessons Done", s.lessons_done ?? 0, "Passed lessons", "✅", "#22c55e"]
       ];
-      $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub]) => `
-        <div class="card">
-          <div class="kpi-label">${esc(lbl)}</div>
+      $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub, icon, color]) => `
+        <div class="kpi" style="--kpi-color:${color}">
+          <div class="kpi-top">
+            <span class="kpi-label">${esc(lbl)}</span>
+            <span class="kpi-icon">${icon}</span>
+          </div>
           <div class="kpi-val">${esc(val)}</div>
           <div class="kpi-sub">${esc(sub)}</div>
         </div>
@@ -417,26 +543,33 @@
       const asc = [...daily].reverse();
       const maxVal = Math.max(1, ...asc.map((d) => Number(d[metric] || 0)));
 
-      $("chartBars").innerHTML = asc.length ? asc.map((d) => {
-        const val = Number(d[metric] || 0);
-        const pct = Math.max(2, Math.round((val / maxVal) * 100));
-        const label = String(d.day || "").slice(5);
-        return `
-          <div class="bar-col" title="${esc(d.day)}: ${esc(val)} ${esc(metric)}">
-            <div class="bar-fill" style="height:${pct}%"></div>
-            <div class="bar-lbl">${esc(label)}</div>
-          </div>
-        `;
-      }).join("") : `<div class="muted" style="padding:20px;">No daily records in this date range yet.</div>`;
+      if (!asc.length) {
+        $("chartBars").innerHTML = `<div class="muted" style="margin:auto;">No daily records in this date range yet.</div>`;
+        $("chartLabels").innerHTML = "";
+      } else {
+        $("chartBars").innerHTML = asc.map((d) => {
+          const val = Number(d[metric] || 0);
+          const pct = Math.max(4, Math.round((val / maxVal) * 100));
+          return `
+            <div class="bar-col" title="${esc(d.day)}: ${esc(val)}">
+              <div class="bar-num">${esc(val)}</div>
+              <div class="bar-fill" style="height:${pct}%"></div>
+            </div>
+          `;
+        }).join("");
+        $("chartLabels").innerHTML = asc.map((d) => `
+          <div class="bar-lbl">${esc(String(d.day || "").slice(5))}</div>
+        `).join("");
+      }
 
       $("dailyTableBody").innerHTML = daily.length ? daily.map((d) => `
         <tr>
-          <td>${esc(d.day)}</td>
-          <td>${esc(d.schools_active)}</td>
-          <td>${esc(d.students_active)}</td>
-          <td>${esc(d.sessions)}</td>
-          <td>${esc(d.minutes)}</td>
-          <td>${esc(d.lessons_passed)}</td>
+          <td><strong>${esc(d.day)}</strong></td>
+          <td class="num">${esc(d.schools_active)}</td>
+          <td class="num">${esc(d.students_active)}</td>
+          <td class="num">${esc(d.sessions)}</td>
+          <td class="num">${esc(d.minutes)}</td>
+          <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
         </tr>
       `).join("") : `<tr><td colspan="6" class="muted">No records yet</td></tr>`;
     }
@@ -446,17 +579,17 @@
       $("tabSchoolsCount").textContent = schools.length;
       $("schoolsTableBody").innerHTML = schools.length ? schools.map((sc) => `
         <tr class="clickable" data-udise="${esc(sc.udise)}">
-          <td><strong>${esc(sc.school)}</strong></td>
+          <td class="school-name" title="${esc(sc.school)}"><strong>${esc(sc.school)}</strong></td>
           <td><code>${esc(sc.udise)}</code></td>
           <td>${esc([sc.district, sc.state].filter(Boolean).join(", ") || "—")}</td>
           <td>${esc(sc.partner_name || "—")}</td>
-          <td>${esc(sc.laptops_now ?? (sc.laptops || []).length)}</td>
-          <td>${esc(sc.student_count ?? (sc.students || []).length)}</td>
-          <td>${esc(sc.active_last_7_days ?? 0)}</td>
-          <td>${esc(sc.sessions ?? 0)}</td>
-          <td>${esc(sc.minutes ?? 0)}</td>
-          <td>${esc(sc.lessons_done ?? 0)}</td>
-          <td>${esc(sc.avg_lessons_per_student ?? 0)}</td>
+          <td class="num">${esc(sc.laptops_now ?? (sc.laptops || []).length)}</td>
+          <td class="num">${esc(sc.student_count ?? (sc.students || []).length)}</td>
+          <td class="num">${esc(sc.active_last_7_days ?? 0)}</td>
+          <td class="num">${esc(sc.sessions ?? 0)}</td>
+          <td class="num">${esc(sc.minutes ?? 0)}</td>
+          <td class="num"><span class="pill good">${esc(sc.lessons_done ?? 0)}</span></td>
+          <td class="num">${esc(sc.avg_lessons_per_student ?? 0)}</td>
           <td>${esc(fmtTime(sc.last_sync_at))}</td>
         </tr>
       `).join("") : `<tr><td colspan="12" class="muted">No schools synced yet.</td></tr>`;
@@ -494,15 +627,15 @@
       $("studentsTableBody").innerHTML = rows.length ? rows.map((st, idx) => `
         <tr class="clickable" data-sidx="${idx}">
           <td><strong>${esc(st.name || st.student_id)}</strong> ${st.avatar ? esc(st.avatar) : ""}</td>
-          <td>${esc(st.school)}</td>
-          <td>${esc(st.cls ?? "—")}</td>
+          <td class="school-name" title="${esc(st.school)}">${esc(st.school)}</td>
+          <td class="num">${esc(st.cls ?? "—")}</td>
           <td>${esc(st.lang || "—")}</td>
           <td><span class="pill">Stage ${esc(st.stage ?? 1)}</span></td>
-          <td>${esc(st.sessions ?? 0)}</td>
-          <td>${esc(st.minutes ?? 0)}</td>
-          <td><span class="pill good">${esc(st.lessons_done ?? 0)}</span></td>
-          <td>⭐ ${esc(st.stars ?? 0)}</td>
-          <td>${esc(st.attempts ?? 0)}</td>
+          <td class="num">${esc(st.sessions ?? 0)}</td>
+          <td class="num">${esc(st.minutes ?? 0)}</td>
+          <td class="num"><span class="pill good">${esc(st.lessons_done ?? 0)}</span></td>
+          <td class="num">⭐ ${esc(st.stars ?? 0)}</td>
+          <td class="num">${esc(st.attempts ?? 0)}</td>
           <td>${esc(fmtTime(st.last_session_at))}</td>
         </tr>
       `).join("") : `<tr><td colspan="11" class="muted">No matching students found.</td></tr>`;
@@ -513,23 +646,23 @@
           if (!st) return;
           const dailyRows = (st.daily || []).map((d) => `
             <tr>
-              <td>${esc(d.day)}</td>
-              <td>${esc(d.sessions)}</td>
-              <td>${esc(d.minutes)}</td>
-              <td>${esc(d.attempts)}</td>
-              <td>${esc(d.lessons_passed)}</td>
-              <td>⭐ ${esc(d.stars)}</td>
+              <td><strong>${esc(d.day)}</strong></td>
+              <td class="num">${esc(d.sessions)}</td>
+              <td class="num">${esc(d.minutes)}</td>
+              <td class="num">${esc(d.attempts)}</td>
+              <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
+              <td class="num">⭐ ${esc(d.stars)}</td>
             </tr>
           `).join("");
           const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(id)}</span>`).join("");
           $("studentDrawer").innerHTML = `
             <div class="section-head">
               <h2>${esc(st.name || st.student_id)} — Daily Progress (${esc(st.school)})</h2>
-              <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">Close</button>
+              <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
             </div>
             <div class="table-wrap" style="max-height:240px;">
               <table>
-                <thead><tr><th>Date</th><th>Sessions</th><th>Minutes</th><th>Attempts</th><th>Lessons Passed</th><th>Stars</th></tr></thead>
+                <thead><tr><th>Date</th><th class="num">Sessions</th><th class="num">Minutes</th><th class="num">Attempts</th><th class="num">Lessons Passed</th><th class="num">Stars</th></tr></thead>
                 <tbody>${dailyRows || '<tr><td colspan="6" class="muted">No daily rows in range</td></tr>'}</tbody>
               </table>
             </div>
@@ -539,6 +672,7 @@
             </div>
           `;
           $("studentDrawer").classList.remove("hidden");
+          $("studentDrawer").scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       });
     }
@@ -556,19 +690,18 @@
 
       $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => `
         <tr>
-          <td>${esc(l.school)}</td>
+          <td class="school-name" title="${esc(l.school)}">${esc(l.school)}</td>
           <td><code>${esc(l.laptop_id)}</code></td>
           <td>${esc(l.serial_number || "—")}</td>
           <td>${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
-          <td>${esc(l.ram_gb ?? "—")}</td>
-          <td>${esc(l.app_version || "—")}</td>
+          <td class="num">${esc(l.ram_gb ?? "—")}</td>
+          <td><span class="pill">${esc(l.app_version || "—")}</span></td>
           <td>${esc(fmtTime(l.last_sync_at))}</td>
         </tr>
       `).join("") : `<tr><td colspan="7" class="muted">No laptops synced yet.</td></tr>`;
     }
 
     function switchTab(name) {
-      activeTab = name;
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
       ["schools", "students", "laptops"].forEach((t) => {
         $(`tab-${t}`).classList.toggle("hidden", t !== name);
@@ -606,6 +739,7 @@
     $("refreshBtn").addEventListener("click", loadReport);
     $("daysSelect").addEventListener("change", loadReport);
     $("schoolSelect").addEventListener("change", loadReport);
+    $("clearSchoolBtn").addEventListener("click", () => { $("schoolSelect").value = ""; loadReport(); });
     $("metricSelect").addEventListener("change", renderChartAndDaily);
     $("studentSearch").addEventListener("input", renderStudents);
     $("csvBtn").addEventListener("click", downloadCsv);
