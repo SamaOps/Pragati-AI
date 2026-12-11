@@ -376,8 +376,9 @@
                 <th class="num">Sessions</th>
                 <th class="num">Minutes</th>
                 <th class="num">Lessons</th>
+                <th class="num">Typing WPM</th>
+                <th class="num">Accuracy</th>
                 <th class="num">Stars</th>
-                <th class="num">Attempts</th>
                 <th>Last Active</th>
               </tr>
             </thead>
@@ -511,13 +512,14 @@
         $("schoolSelect").innerHTML = opts.join("");
       }
 
+      const l = s.learning || {};
       const kpis = [
         ["Schools", s.schools ?? 0, "Registered schools", "🏫", "#6366f1"],
         ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`, "💻", "#22d3ee"],
-        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`, "👧🏽", "#a855f7"],
-        ["Sessions", s.sessions ?? 0, "Total sittings", "🕒", "#f59e0b"],
-        ["Learning Time", `${s.minutes ?? 0}m`, "Total minutes", "⏱️", "#3b82f6"],
-        ["Lessons Done", s.lessons_done ?? 0, "Passed lessons", "✅", "#22c55e"]
+        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`, "🎓", "#a855f7"],
+        ["Sessions", s.sessions ?? 0, `${s.minutes ?? 0}m learning`, "🕒", "#f59e0b"],
+        ["Avg Typing", l.typing_avg_wpm != null ? `${l.typing_avg_wpm} WPM` : "—", l.typing_avg_gain_wpm != null ? `+${l.typing_avg_gain_wpm} WPM gain` : `${l.typing_children ?? 0} typing`, "⌨️", "#3b82f6"],
+        ["Lessons Done", s.lessons_done ?? 0, l.stage1_done_pct != null ? `${l.stage1_done_pct}% Stage 1 done` : "Passed lessons", "✅", "#22c55e"]
       ];
       $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub, icon, color]) => `
         <div class="kpi" style="--kpi-color:${color}">
@@ -613,6 +615,22 @@
       return list;
     }
 
+    const LESSON_TITLES = {
+      l0_parts: "Meet your laptop", l0_onoff: "Turn on & shut down", l0_care: "Laptop care", l0_match: "Parts match",
+      l1_hover: "Point & hover", l1_click: "Click: Pop balloons", l1_double: "Double-click", l1_right: "Right-click",
+      l1_drag: "Drag & drop", l1_scroll: "Scroll", l1_champion: "Mouse champion",
+      l2_find: "Find the keys", l2_name: "Type your name", l2_numbers: "Numbers & symbols", l2_special: "Special keys",
+      l2_shortcuts: "Shortcuts (Ctrl+S)", l2_typing: "Typing practice",
+      l3_start: "Start menu", l3_windows: "Windows & apps", l3_taskbar: "Taskbar", l3_buttons: "Window buttons", l3_real: "Open real apps"
+    };
+    function lessonLabel(id) {
+      if (LESSON_TITLES[id]) return LESSON_TITLES[id];
+      const m = /^l(\d+)_(.+)$/.exec(String(id || ""));
+      if (!m) return String(id || "");
+      const name = m[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      return `Stage ${Number(m[1]) + 1} · ${name}`;
+    }
+
     function renderStudents() {
       const q = ($("studentSearch").value || "").trim().toLowerCase();
       const rows = allStudents().filter((st) => {
@@ -624,9 +642,13 @@
       $("tabStudentsCount").textContent = rows.length;
       $("studentDrawer").classList.add("hidden");
 
-      $("studentsTableBody").innerHTML = rows.length ? rows.map((st, idx) => `
+      $("studentsTableBody").innerHTML = rows.length ? rows.map((st, idx) => {
+        const tp = st.typing || {};
+        const wpm = tp.latest_wpm != null ? `${tp.latest_wpm} WPM` : "—";
+        const acc = tp.latest_accuracy != null ? `${tp.latest_accuracy}%` : "—";
+        return `
         <tr class="clickable" data-sidx="${idx}">
-          <td><strong>${esc(st.name || st.student_id)}</strong> ${st.avatar ? esc(st.avatar) : ""}</td>
+          <td><strong>${esc(st.name || st.student_id)}</strong></td>
           <td class="school-name" title="${esc(st.school)}">${esc(st.school)}</td>
           <td class="num">${esc(st.cls ?? "—")}</td>
           <td>${esc(st.lang || "—")}</td>
@@ -634,16 +656,19 @@
           <td class="num">${esc(st.sessions ?? 0)}</td>
           <td class="num">${esc(st.minutes ?? 0)}</td>
           <td class="num"><span class="pill good">${esc(st.lessons_done ?? 0)}</span></td>
+          <td class="num">${esc(wpm)}</td>
+          <td class="num">${esc(acc)}</td>
           <td class="num">⭐ ${esc(st.stars ?? 0)}</td>
-          <td class="num">${esc(st.attempts ?? 0)}</td>
           <td>${esc(fmtTime(st.last_session_at))}</td>
         </tr>
-      `).join("") : `<tr><td colspan="11" class="muted">No matching students found.</td></tr>`;
+      `; }).join("") : `<tr><td colspan="12" class="muted">No matching students found.</td></tr>`;
 
       document.querySelectorAll("#studentsTableBody tr[data-sidx]").forEach((tr) => {
         tr.addEventListener("click", () => {
           const st = rows[Number(tr.dataset.sidx)];
           if (!st) return;
+          const tp = st.typing || {};
+          const conf = st.confidence || {};
           const dailyRows = (st.daily || []).map((d) => `
             <tr>
               <td><strong>${esc(d.day)}</strong></td>
@@ -654,11 +679,20 @@
               <td class="num">⭐ ${esc(d.stars)}</td>
             </tr>
           `).join("");
-          const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(id)}</span>`).join("");
+          const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(lessonLabel(id))}</span>`).join("");
+          const wpmSummary = tp.typing_runs ? `${tp.first_wpm ?? "—"} → ${tp.latest_wpm ?? "—"} WPM (Best: ${tp.best_wpm ?? "—"} WPM, Accuracy: ${tp.latest_accuracy ?? "—"}%, ${st.typing_minutes ?? 0}m)` : "No typing tests yet";
+          const confSummary = Object.keys(conf).length ? Object.entries(conf).map(([k, v]) => `${k}: ${v}/3`).join(" · ") : "Not taken yet";
           $("studentDrawer").innerHTML = `
             <div class="section-head">
-              <h2>${esc(st.name || st.student_id)} — Daily Progress (${esc(st.school)})</h2>
+              <h2>${esc(st.name || st.student_id)} — Progress (${esc(st.school)})</h2>
               <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
+            </div>
+            <div class="sub" style="margin-bottom:10px;">
+              <span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>
+              <span>•</span>
+              <span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>
+              <span>•</span>
+              <span>🏅 <strong>Badges:</strong> ${esc((st.badges || []).length)}</span>
             </div>
             <div class="table-wrap" style="max-height:240px;">
               <table>
