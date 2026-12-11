@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import urllib.request
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -25,6 +26,9 @@ SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
 # Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
 # set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
 REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "").strip()
 ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history",
                  "badge", "skill", "help", "survey", "day", "review", "typing"}
 
@@ -93,6 +97,88 @@ app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan)
 def root() -> dict[str, str]:
     return {"service": "Pragati Sync Backend", "status": "ok", "health": "/health", "sync": "POST /sync",
             "report": "GET /report (Authorization: Bearer <REPORT_TOKEN>)", "analytics": "GET /analytics"}
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=400)
+    lang: str = Field(default="hi", max_length=10)
+    context: str = Field(default="", max_length=120)
+
+
+_DIDI_PROMPT = (
+    "You are Pragati Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
+    "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
+    "Write 2 to 3 short sentences, each under 15 words. Never ask for or share personal details, phone numbers, addresses, or passwords."
+)
+
+
+def _call_groq(question: str, system: str) -> str:
+    body = json.dumps({
+        "model": "llama-3.1-8b-instant",
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
+        "max_tokens": 160,
+        "temperature": 0.4,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.groq.com/openai/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_API_KEY}", "User-Agent": "PragatiAI/1.0"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12.0) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data["choices"][0]["message"]["content"]).strip()
+
+
+def _call_gemini(question: str, system: str) -> str:
+    body = json.dumps({
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": question}]}],
+        "generationConfig": {"maxOutputTokens": 160, "temperature": 0.4},
+    }).encode("utf-8")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=12.0) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data["candidates"][0]["content"]["parts"][0]["text"]).strip()
+
+
+def _call_mistral(question: str, system: str) -> str:
+    body = json.dumps({
+        "model": "mistral-small-latest",
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
+        "max_tokens": 160,
+        "temperature": 0.4,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.mistral.ai/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {MISTRAL_API_KEY}", "User-Agent": "PragatiAI/1.0"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12.0) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data["choices"][0]["message"]["content"]).strip()
+
+
+@app.post("/ask")
+def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Free lightweight online AI fallback (Groq / Mistral / Gemini) for laptops without a local GGUF model."""
+    _check_auth(authorization)
+    language = "Hindi" if body.lang == "hi" else "English"
+    system = _DIDI_PROMPT.format(language=language)
+    for name, key, fn, model in (
+        ("groq", GROQ_API_KEY, _call_groq, "groq:llama-3.1-8b-instant"),
+        ("mistral", MISTRAL_API_KEY, _call_mistral, "mistral:mistral-small-latest"),
+        ("gemini", GEMINI_API_KEY, _call_gemini, "gemini:2.0-flash"),
+    ):
+        if not key:
+            continue
+        try:
+            return {"ok": True, "text": fn(body.question, system), "model": model}
+        except Exception as e:  # noqa: BLE001
+            last_err = f"{name}: {e}"
+    return {"ok": False, "error": locals().get("last_err", "no online AI key configured")}
 
 
 @app.get("/analytics")

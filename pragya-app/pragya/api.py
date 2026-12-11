@@ -7,6 +7,7 @@ Keep internal objects in underscore attributes: pywebview exposes public attribu
 from __future__ import annotations
 
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -51,6 +52,10 @@ class Api:
         from .ai_memory import AiMemory
         self._helper.may_answer = bool(cfg.get("ai_answers", True))
         self._helper.memory = AiMemory(paths.data_dir() / "ai_answers.json")
+        self._helper.configure_online(
+            os.environ.get("PRAGYA_SYNC_URL") or cfg.get("sync_url") or "",
+            os.environ.get("PRAGYA_SYNC_TOKEN") or cfg.get("sync_token") or "",
+        )
         self._sync = SyncManager(store, cfg, log=log)
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))

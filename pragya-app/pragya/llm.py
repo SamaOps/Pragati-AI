@@ -273,6 +273,8 @@ class Helper:
         # Answering questions the answer bank does not cover (pragya.config.json "ai_answers", on by default).
         self.may_answer = False
         self.memory = None  # AiMemory: saved AI answers, checked by the teacher
+        self._ask_url = ""
+        self._ask_token = ""
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------ model server
@@ -470,10 +472,43 @@ class Helper:
                     return t
         return None
 
+    def configure_online(self, sync_url: str = "", sync_token: str = "") -> None:
+        """Derive /ask endpoint from sync_url so online laptops without a local GGUF model can answer open questions."""
+        u = (sync_url or "").strip().rstrip("/")
+        if u.endswith("/sync"):
+            self._ask_url = u[:-5] + "/ask"
+        elif u:
+            self._ask_url = u + "/ask"
+        else:
+            self._ask_url = ""
+        self._ask_token = (sync_token or "").strip()
+
+    def _online_answer(self, question: str, lang: str) -> str | None:
+        if not self._ask_url or not question.strip():
+            return None
+        headers = {"Content-Type": "application/json", "User-Agent": "PragatiAI/1.0"}
+        if self._ask_token:
+            headers["Authorization"] = f"Bearer {self._ask_token}"
+        payload = json.dumps({"question": question[:350], "lang": lang}).encode("utf-8")
+        try:
+            req = urllib.request.Request(self._ask_url, data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=8.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if not data.get("ok"):
+                return None
+            text = " ".join(str(data.get("text") or "").split())
+            if text and self.safety.check_output(text, max_sentences=5):
+                return text
+        except Exception as e:  # noqa: BLE001 - offline is normal
+            self.log(f"llm: online /ask skipped ({type(e).__name__})")
+        return None
+
     def open_answer(self, question: str, lang: str) -> str | None:
         """The model answers a new question from its own knowledge. None if not allowed, not ready or not safe."""
-        if not (self.ready and self.may_answer) or (lang == "hi" and not self.hindi_ok):
+        if not self.may_answer:
             return None
+        if not self.ready or (lang == "hi" and not self.hindi_ok):
+            return self._online_answer(question, lang)
         language = "Hindi" if lang == "hi" else "English"
         refusal = self.safety.messages["unknown"]["hi" if lang == "hi" else "en"]
         system = OPEN_SYSTEM.format(language=language, refusal=refusal) + "\n" + OPEN_EXAMPLES[language]
@@ -568,7 +603,7 @@ class Helper:
                 return {"text": saved["a"], "source": "ai", "saved": True, "alts": alts}
             if saved:  # the teacher removed this answer: do not ask the AI again
                 question = ""
-        if question and on_think and self.ready and self.may_answer and (lang == "en" or self.hindi_ok):
+        if question and on_think and self.may_answer and ((self.ready and (lang == "en" or self.hindi_ok)) or self._ask_url):
             on_think()  # the AI takes 5-15 s: tell the child she is thinking
         text = self.open_answer(question, lang) if question else None
         if text:

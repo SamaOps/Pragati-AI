@@ -214,6 +214,10 @@ class OrbApi:
             self._win.resize(w, h)
             self._win.move(x, y)
             _clip_orb_circle(self._win, not expanded)
+            if os.name == "nt":
+                # pywebview resizes asynchronously on the WinForms UI thread; re-apply after resize settles.
+                for delay in (0.15, 0.35):
+                    threading.Timer(delay, _clip_orb_circle, args=(self._win, not expanded)).start()
         except Exception as e:  # noqa: BLE001
             self._log(f"orb resize: {e}")
 
@@ -232,6 +236,31 @@ class OrbApi:
             pass
 
 
+def _win_hwnd(win) -> int:
+    import ctypes
+
+    native = getattr(win, "native", None)
+    if native is not None:
+        h = getattr(native, "Handle", None)
+        if h is not None:
+            for attr in ("ToInt64", "ToInt32"):
+                fn = getattr(h, attr, None)
+                if callable(fn):
+                    try:
+                        val = int(fn())
+                        if val:
+                            return val
+                    except Exception:  # noqa: BLE001
+                        pass
+            try:
+                val = int(h)
+                if val:
+                    return val
+            except Exception:  # noqa: BLE001
+                pass
+    return int(ctypes.windll.user32.FindWindowW(None, "Pragati") or 0)
+
+
 def _clip_orb_circle(win, circle: bool) -> None:
     """On Windows, clip the collapsed 84x84 window to a native Win32 circle so no square backdrop shows."""
     if os.name != "nt" or not win:
@@ -240,8 +269,7 @@ def _clip_orb_circle(win, circle: bool) -> None:
         import ctypes
         from ctypes import wintypes
 
-        native = getattr(win, "native", None)
-        hwnd = int(native.Handle.ToInt64()) if native is not None else ctypes.windll.user32.FindWindowW(None, "Pragati")
+        hwnd = _win_hwnd(win)
         if not hwnd:
             return
         if not circle:
@@ -251,7 +279,15 @@ def _clip_orb_circle(win, circle: bool) -> None:
         ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
         w = max(1, rect.right - rect.left)
         h = max(1, rect.bottom - rect.top)
-        rgn = ctypes.windll.gdi32.CreateEllipticRgn(0, 0, w + 1, h + 1)
+        try:
+            dpi = ctypes.windll.user32.GetDpiForWindow(hwnd) or 96
+            target_w = int(round(COLLAPSED[0] * (dpi / 96.0)))
+            target_h = int(round(COLLAPSED[1] * (dpi / 96.0)))
+            if w > target_w + 12 or h > target_h + 12:
+                w, h = target_w, target_h
+        except Exception:  # noqa: BLE001
+            pass
+        rgn = ctypes.windll.gdi32.CreateEllipticRgn(0, 0, w, h)
         if rgn:
             ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
     except Exception:  # noqa: BLE001
