@@ -108,26 +108,39 @@ class AskIn(BaseModel):
 _DIDI_PROMPT = (
     "You are Pragati Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
     "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
-    "Write 2 to 3 short sentences, each under 15 words. Never ask for or share personal details, phone numbers, addresses, or passwords."
+    "Write 2 to 3 short sentences, each under 15 words. Use plain text only: no emojis, no markdown, no asterisks, no bullet points. "
+    "Never ask for or share personal details, phone numbers, addresses, or passwords."
 )
 
 
-def _call_groq(question: str, system: str) -> str:
-    body = json.dumps({
-        "model": "llama-3.1-8b-instant",
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
-        "max_tokens": 160,
-        "temperature": 0.4,
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://api.groq.com/openai/v1/chat/completions",
-        data=body,
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_API_KEY}", "User-Agent": "PragatiAI/1.0"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=12.0) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return str(data["choices"][0]["message"]["content"]).strip()
+def _call_groq(question: str, system: str) -> tuple[str, str]:
+    last_err = None
+    for model in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
+            "max_tokens": 450,
+            "temperature": 0.4,
+        }
+        if "gpt-oss" in model:
+            payload["reasoning_effort"] = "low"
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.groq.com/openai/v1/chat/completions",
+            data=body,
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_API_KEY}", "User-Agent": "PragatiAI/1.0"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            text = str(data["choices"][0]["message"].get("content") or "").strip()
+            if not text:
+                raise ValueError(f"{model}: empty content")
+            return text, f"groq:{model}"
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+    raise last_err
 
 
 def _call_gemini(question: str, system: str) -> str:
@@ -136,7 +149,7 @@ def _call_gemini(question: str, system: str) -> str:
         "contents": [{"role": "user", "parts": [{"text": question}]}],
         "generationConfig": {"maxOutputTokens": 160, "temperature": 0.4},
     }).encode("utf-8")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=12.0) as resp:
         data = json.loads(resp.read().decode("utf-8"))
@@ -167,18 +180,23 @@ def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dic
     _check_auth(authorization)
     language = "Hindi" if body.lang == "hi" else "English"
     system = _DIDI_PROMPT.format(language=language)
+    errors = []
     for name, key, fn, model in (
-        ("groq", GROQ_API_KEY, _call_groq, "groq:llama-3.1-8b-instant"),
+        ("groq", GROQ_API_KEY, _call_groq, ""),
         ("mistral", MISTRAL_API_KEY, _call_mistral, "mistral:mistral-small-latest"),
-        ("gemini", GEMINI_API_KEY, _call_gemini, "gemini:2.0-flash"),
+        ("gemini", GEMINI_API_KEY, _call_gemini, "gemini:2.5-flash"),
     ):
         if not key:
             continue
         try:
-            return {"ok": True, "text": fn(body.question, system), "model": model}
+            res = fn(body.question, system)
+            text, used_model = res if isinstance(res, tuple) else (res, model)
+            if not str(text).strip():
+                raise ValueError("empty response")
+            return {"ok": True, "text": text, "model": used_model}
         except Exception as e:  # noqa: BLE001
-            last_err = f"{name}: {e}"
-    return {"ok": False, "error": locals().get("last_err", "no online AI key configured")}
+            errors.append(f"{name}: {e}")
+    return {"ok": False, "error": "; ".join(errors) or "no online AI key configured"}
 
 
 @app.get("/analytics")

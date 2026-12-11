@@ -76,8 +76,8 @@ OPEN_SYSTEM = (
     "Write exactly 3 short sentences, each under 15 words: what it is, what we use it for, and one simple "
     "example from a child's daily life (phone, school, home, village). Every sentence must be true. No lists, no headings, no numbers you are not sure of, "
     "no websites, no brand advice.\n"
-    "Questions about computers, phones, the internet, apps, staying safe online, and school subjects are welcome. "
-    "If the question is about anything else, unsafe, or you are not sure of the answer, say only: {refusal}\n"
+    "Questions about computers, phones, the internet, apps, staying safe online, school subjects, and general knowledge "
+    "(geography, science, math, history) are welcome. If the question is unsafe or you are not sure, say only: {refusal}\n"
     "Never ask for personal details."
 )
 OPEN_EXAMPLES = {
@@ -492,23 +492,34 @@ class Helper:
         payload = json.dumps({"question": question[:350], "lang": lang}).encode("utf-8")
         try:
             req = urllib.request.Request(self._ask_url, data=payload, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=8.0) as resp:
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             if not data.get("ok"):
+                self.log(f"llm: online /ask error: {data.get('error')}")
                 return None
-            text = " ".join(str(data.get("text") or "").split())
+            raw = str(data.get("text") or "").replace("**", "").replace("*", "").replace("`", "")
+            raw = raw.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+            raw = re.sub(r"[^\s\w\u0900-\u097F.,!?;:'\"()\-–—।%+*/=@&#₹]", "", raw)
+            text = " ".join(raw.split())[:380]
             if text and self.safety.check_output(text, max_sentences=5):
                 return text
+            self.log(f"llm: online /ask rejected by safety: {text[:80]!r}")
         except Exception as e:  # noqa: BLE001 - offline is normal
             self.log(f"llm: online /ask skipped ({type(e).__name__})")
         return None
 
     def open_answer(self, question: str, lang: str) -> str | None:
-        """The model answers a new question from its own knowledge. None if not allowed, not ready or not safe."""
+        """The model answers a new question: fast online /ask first when configured, else local GGUF model."""
         if not self.may_answer:
             return None
+        tried_online = False
+        if self._ask_url:
+            tried_online = True
+            online = self._online_answer(question, lang)
+            if online:
+                return online
         if not self.ready or (lang == "hi" and not self.hindi_ok):
-            return self._online_answer(question, lang)
+            return None
         language = "Hindi" if lang == "hi" else "English"
         refusal = self.safety.messages["unknown"]["hi" if lang == "hi" else "en"]
         system = OPEN_SYSTEM.format(language=language, refusal=refusal) + "\n" + OPEN_EXAMPLES[language]
@@ -516,7 +527,7 @@ class Helper:
             text = self._chat(question, "", language, max_tokens=110, timeout=25.0, system=system)
         except Exception as e:  # noqa: BLE001
             self.log(f"llm: open answer failed: {e}")
-            return None
+            return None if tried_online else self._online_answer(question, lang)
         text = " ".join(text.replace("A:", " ").split())
         if text and text[-1] not in "।.!?\"'”)":
             m = re.match(r"^(.*[।.!?])", text)
@@ -524,7 +535,7 @@ class Helper:
                 text = m.group(1).strip()
         if refusal[:12] in text or not (self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang)):
             self.log(f"llm: open answer not used: {text[:80]!r}")
-            return None
+            return None if tried_online else self._online_answer(question, lang)
         return text
 
     def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default") -> dict:

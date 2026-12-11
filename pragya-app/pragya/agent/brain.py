@@ -108,6 +108,7 @@ class Agent:
         self.guide: Runner | None = None
         self.how_told: dict[str, int] = {}
         self._lock = threading.RLock()
+        self._ask_seq = 0
         self.app_names = sorted(((n, a) for a, v in self.c["apps"].items() for n in v["names"]), key=lambda x: -len(x[0]))
 
     # ------------------------------------------------------------ output helpers
@@ -149,8 +150,19 @@ class Agent:
 
     def handle(self, text: str) -> str:
         """Returns the kind of thing that happened (for logs and tests)."""
+        my_seq = getattr(self, "_handle_seq", 0) + 1
+        self._handle_seq = my_seq
         with self._lock:
-            kind = self._handle(text)
+            if my_seq != self._handle_seq:
+                return "cancelled"
+            try:
+                kind = self._handle(text)
+            except Exception as e:  # noqa: BLE001 - never leave UI stuck in thinking/idle with no reply
+                self.log(f"agent handle error: {e}")
+                self._ui({"mode": "idle"})
+                self.say(L2("No worries, let's try that once more — please ask again.",
+                            "कोई बात नहीं, एक बार फिर से कोशिश करते हैं — अपना सवाल दोबारा पूछो।"))
+                kind = "error"
         s = self.student()
         if self.store:
             try:
@@ -240,22 +252,22 @@ class Agent:
             self.lang = "en"
             self.say(L2("Okay, I will speak English.", "ठीक है, अब मैं अंग्रेज़ी में बोलूँगी।"))
             return "lang"
-        if len(t.split()) <= 3 and has(t, W["hello"] + ["hi", "hey", "हाय", "हेलो", "प्रगति", "प्रगड्या"]):
+        if len(t.split()) <= 3 and (
+            has(t, W["hello"] + ["hi", "hey", "हाय", "हेलो", "प्रगति", "प्रगड्या"])
+            or ("प्रगति" in t or "pragati" in t)
+        ):
             self.say(L2("Hi! Ask me any question, or say: open Notepad, Tech Terms, or Live Task!",
                         "नमस्ते! मुझसे कोई भी सवाल पूछो, या बोलो: नोटपैड खोलो, कंप्यूटर शब्द, या लाइव टास्क!"))
+            return "hello"
+        m_name = re.match(r"^(?:i am|i'm|my name is|mera naam|main)\s+([a-zA-Z\u0900-\u097F]{2,20})(?:\s+hai|\s+hoon)?$", t.strip(), re.I)
+        if m_name:
+            nm = m_name.group(1).strip().title()
+            self.say(L2(f"Namaste {nm}! Nice to meet you. What would you like to learn or ask today?",
+                        f"नमस्ते {nm}! मिलकर बहुत अच्छा लगा। बताओ, आज क्या सीखना या पूछना है?"))
             return "hello"
         if len(t.split()) <= 3 and has(t, W["thanks"]):
             self.say(L2("You are welcome! Keep learning.", "कोई बात नहीं! सीखते रहो।"))
             return "thanks"
-
-        # 4. AI Intent & Tool Router (when LLM is ready): handles natural Hindi/English/Hinglish commands
-        if self.route_ai:
-            ctx = (self.os.foreground() or {}).get("title", "")
-            ai_route = self.route_ai(raw, self.lang, ctx)
-            if ai_route:
-                res = self._execute_ai_action(ai_route, raw)
-                if res is not None:
-                    return res
 
         how = has(t, W["how"])
         for_me = has(t, W["do_it"])
@@ -349,7 +361,17 @@ class Agent:
         if how:  # "how do I ..." that no guide covers: answer it as a question
             pass
 
-        # 6. a question: FAQ first, then the small model, both safety-checked. No actions.
+        # 6. AI Intent & Tool Router for natural commands (skip for plain questions so we don't call LLM twice)
+        is_plain_q = "?" in raw or has(t, ["what", "who", "when", "where", "why", "which", "kya", "kaun", "kab", "kahan", "kyon", "क्या", "कौन", "कब", "कहाँ", "क्यों", "कैसे"])
+        if self.route_ai and not is_plain_q:
+            ctx = (self.os.foreground() or {}).get("title", "")
+            ai_route = self.route_ai(raw, self.lang, ctx)
+            if ai_route:
+                res = self._execute_ai_action(ai_route, raw)
+                if res is not None:
+                    return res
+
+        # 7. a question: FAQ first, then the model (local or online /ask), both safety-checked. No actions.
         return self.answer(raw)
 
     def _execute_ai_action(self, route: dict, raw: str) -> str | None:
@@ -383,6 +405,8 @@ class Agent:
         if action == "make_folder":
             return self.make_folder()
         if action == "search_computer" and target:
+            if not has(norm(raw), W["search"]):
+                return self.answer(raw)
             self.os.keys("win")
             time.sleep(0.6)
             self.os.type_text(target)
@@ -733,10 +757,11 @@ class Agent:
             return "unknown"
         seq = getattr(self, "_ask_seq", 0) + 1
         self._ask_seq = seq
+        hseq = getattr(self, "_handle_seq", 0)
         w = self.os.last_user_window()
         res = self.ask(question, self.lang, w.get("title", ""),
                        on_think=lambda: seq == self._ask_seq and self._ui({"mode": "thinking", "text": L2("Thinking...", "सोच रही हूँ...")}))
-        if seq != self._ask_seq:
+        if seq != self._ask_seq or hseq != getattr(self, "_handle_seq", 0):
             return "cancelled"
         text = res["text"]
         gid = (res.get("show") or {}).get("guide")

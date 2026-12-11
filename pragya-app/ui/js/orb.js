@@ -59,7 +59,10 @@
       div.appendChild(sp);
     }
     div.appendChild(document.createTextNode(text));
+    const typing = $("#typingMsg");
+    if (who === "ai" && typing) typing.remove();
     feed.appendChild(div);
+    if (who === "user" && typing) feed.appendChild(typing);
     while (feed.children.length > 8) feed.removeChild(feed.firstChild);
     feed.scrollTop = feed.scrollHeight;
   }
@@ -277,11 +280,11 @@
         $("#cap").textContent = r.error;
         return;
       }
-      setState(r && r.ok && r.text && !r.unsure ? "thinking" : "idle");
       if (r && r.text && !r.unsure) {
         $("#you").textContent = "“" + r.text + "”";
         addFeed("user", r.text);
       }
+      setState(r && r.ok && r.text && !r.unsure ? "thinking" : "idle");
       setTimeout(() => document.body.classList.contains("thinking") && setState("idle"), 30000); // the AI can take 15 s+
     },
   });
