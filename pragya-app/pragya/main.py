@@ -147,6 +147,14 @@ def main() -> None:
         if not lock.ok:
             log("start refused: Pragati is already running")
             return
+        if getattr(sys, "frozen", False) and "--no-update" not in sys.argv:
+            from .updater import install_staged_at_start
+
+            try:
+                if install_staged_at_start(paths.install_dir(), log):
+                    return  # the installer replaces the app, then starts it again
+            except Exception as e:  # noqa: BLE001  never let an update stop the app from starting
+                log(f"updater: start install skipped: {e}")
         if guard.want_supervisor(sys.argv[1:]):
             log(f"guard: supervising {argv}")
             sys.exit(guard.supervise(argv, logger))

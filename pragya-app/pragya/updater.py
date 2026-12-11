@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -36,6 +37,71 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
 
 
 GITHUB_API = "https://api.github.com"
+CHUNK = 1 << 20  # downloads and hashes go 1 MB at a time: the installer is ~250 MB, laptops have 4 GB
+SETUP_PREFIX = "Pragati-Setup-"
+# After a failed check, try again after 5, 15, 30, then every 60 minutes (school wifi comes and goes).
+RETRY_S = (300, 900, 1800, 3600)
+RECHECK_S = 6 * 3600  # up to date: look again every 6 hours while the app stays open
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(CHUNK), b""):
+            h.update(block)
+    return h.hexdigest().lower()
+
+
+def _staged_version(path: Path) -> str:
+    return path.name[len(SETUP_PREFIX):-len(".exe")] if path.name.startswith(SETUP_PREFIX) else ""
+
+
+def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = print, launch=None) -> bool:
+    """At app start: if an earlier run downloaded and verified a newer installer, install it now and return
+    True (the caller exits; the installer starts Pragati again). Laptops are usually switched off, not closed
+    with the app's own exit, so waiting for "on exit" alone could keep an update waiting for weeks.
+    Also deletes installers that are not newer than this version."""
+    updates = Path(install_dir) / "updates"
+    if not updates.is_dir():
+        return False
+    for part in updates.glob(f"{SETUP_PREFIX}*.exe.part"):  # unfinished downloads of versions now superseded
+        if _ver_tuple(_staged_version(part.with_suffix(""))) <= _ver_tuple(__version__):
+            part.unlink(missing_ok=True)
+    best = None
+    for exe in updates.glob(f"{SETUP_PREFIX}*.exe"):
+        ver = _staged_version(exe)
+        if _ver_tuple(ver) <= _ver_tuple(__version__):
+            for old in (exe, exe.with_name(exe.name + ".sha256"), exe.with_name(exe.name + ".part")):
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+            continue
+        if best is None or _ver_tuple(ver) > _ver_tuple(_staged_version(best)):
+            best = exe
+    if best is None or os.name != "nt" and launch is None:
+        return False
+    side = best.with_name(best.name + ".sha256")
+    try:
+        want = side.read_text(encoding="utf-8").split()[0].strip().lower()
+        if _sha256_file(best) != want:
+            raise ValueError("installer does not match its checksum")
+    except (OSError, IndexError, ValueError) as e:
+        log(f"updater: staged {best.name} not usable ({e}); it will be downloaded again")
+        for bad in (best, side):
+            try:
+                bad.unlink()
+            except OSError:
+                pass
+        return False
+    log(f"updater: installing {best.name} at start")
+    # /SILENT shows a small progress window, so nobody thinks the laptop is stuck; /STARTAPP opens Pragati after.
+    args = [str(best), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/STARTAPP"]
+    if launch is not None:
+        launch(args)
+    else:
+        subprocess.Popen(args, creationflags=0x00000008, close_fds=True)  # DETACHED_PROCESS
+    return True
 
 
 class _DropAuthOnHostChange(urllib.request.HTTPRedirectHandler):
@@ -83,9 +149,16 @@ class AutoUpdater:
             return
 
         def run():
-            if self._stop.wait(15.0):
-                return
-            self.check_and_apply()
+            wait, fails = 15.0, 0
+            while not self._stop.wait(wait):
+                st = self.check_and_apply()["status"]
+                if st in ("installer_ready", "installer_launched", "updated", "available_manual"):
+                    return  # done until the next start
+                if st == "up_to_date":
+                    wait, fails = RECHECK_S, 0
+                else:
+                    wait = RETRY_S[min(fails, len(RETRY_S) - 1)]
+                    fails += 1
 
         threading.Thread(target=run, name="updater", daemon=True).start()
 
@@ -113,17 +186,55 @@ class AutoUpdater:
         self.log(f"updater: launched installer {os.path.basename(exe_str)}")
         return True
 
-    def _request(self, url: str, accept: str = "") -> urllib.request.Request:
-        headers = {"User-Agent": f"PragatiAI/{__version__}"}
+    def _request(self, url: str, accept: str = "", extra: dict | None = None) -> urllib.request.Request:
+        headers = {"User-Agent": f"PragatiAI/{__version__}", **(extra or {})}
         if accept:
             headers["Accept"] = accept
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         return urllib.request.Request(url, headers=headers)
 
+    def _open(self, url: str, timeout: float, accept: str = "", extra: dict | None = None):
+        try:
+            return _OPENER.open(self._request(url, accept, extra), timeout=timeout)
+        except urllib.error.HTTPError as e:
+            # An expired or revoked token is refused even for a public repo: try once without it.
+            if e.code in (401, 403) and self.token and self.github_repo:
+                self.log(f"updater: token refused (HTTP {e.code}); trying without it")
+                self.token = ""
+                return _OPENER.open(self._request(url, accept, extra), timeout=timeout)
+            raise
+
     def _get(self, url: str, timeout: float, accept: str = "") -> bytes:
-        with _OPENER.open(self._request(url, accept), timeout=timeout) as r:
+        with self._open(url, timeout, accept) as r:
             return r.read()
+
+    def _download(self, url: str, accept: str, dest: Path) -> str:
+        """Stream `url` into `dest` (a .part file), continuing a download an earlier try left unfinished.
+        Returns the SHA-256 of the whole file. Never holds the file in memory."""
+        have = dest.stat().st_size if dest.is_file() else 0
+        h = hashlib.sha256()
+        try:
+            resp = self._open(url, 60.0, accept, {"Range": f"bytes={have}-"} if have else None)
+        except urllib.error.HTTPError as e:
+            if e.code == 416:  # the saved part is already complete or wrong: start again from zero
+                dest.unlink(missing_ok=True)
+            raise
+        with resp as r:
+            if have and getattr(r, "status", 200) != 206:  # the server sent the whole file again
+                have = 0
+            if have:
+                with open(dest, "rb") as f:
+                    for block in iter(lambda: f.read(CHUNK), b""):
+                        h.update(block)
+            with open(dest, "ab" if have else "wb") as out:
+                while True:
+                    block = r.read(CHUNK)
+                    if not block:
+                        break
+                    out.write(block)
+                    h.update(block)
+        return h.hexdigest().lower()
 
     def _github_manifest(self) -> dict:
         """Turn the latest GitHub release into the same shape as a manifest file."""
@@ -182,7 +293,7 @@ class AutoUpdater:
             updates_dir = self.install_dir / "updates"
             exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
             if is_exe and exe_path.is_file():
-                cached_sha = hashlib.sha256(exe_path.read_bytes()).hexdigest().lower()
+                cached_sha = _sha256_file(exe_path)
                 if cached_sha == expected_sha:
                     self.state["installer_path"] = str(exe_path)
                     self.state["status"] = "installer_ready"
@@ -192,16 +303,18 @@ class AutoUpdater:
                     return dict(self.state)
 
             self.state["status"] = "downloading"
-            data = self._get(bundle_url, 300.0, str(manifest.get("_accept") or ""))
-            actual_sha = hashlib.sha256(data).hexdigest().lower()
+            updates_dir.mkdir(parents=True, exist_ok=True)
+            part = updates_dir / ((exe_path.name if is_exe else f"content-{latest}.zip") + ".part")
+            self.log(f"updater: downloading {latest}" + (f" (continuing from {part.stat().st_size // CHUNK} MB)"
+                                                         if part.is_file() else ""))
+            actual_sha = self._download(bundle_url, str(manifest.get("_accept") or ""), part)
             if actual_sha != expected_sha:
+                part.unlink(missing_ok=True)  # corrupt: start again from zero next time
                 raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")
 
             if is_exe:
-                updates_dir.mkdir(parents=True, exist_ok=True)
-                tmp_exe = exe_path.with_suffix(".tmp")
-                tmp_exe.write_bytes(data)
-                os.replace(tmp_exe, exe_path)
+                os.replace(part, exe_path)
+                exe_path.with_name(exe_path.name + ".sha256").write_text(expected_sha, encoding="utf-8")
                 self.state["installer_path"] = str(exe_path)
                 self.state["status"] = "installer_ready"
                 self.state["error"] = ""
@@ -212,7 +325,7 @@ class AutoUpdater:
 
             with tempfile.TemporaryDirectory() as tmp:
                 zip_path = Path(tmp) / "update.zip"
-                zip_path.write_bytes(data)
+                shutil.move(str(part), str(zip_path))
                 self._apply_zip(zip_path, Path(tmp) / "stage")
 
             self.state["applied"] = True
@@ -221,6 +334,8 @@ class AutoUpdater:
             self.log(f"updater: applied version {latest}")
         except Exception as e:  # noqa: BLE001 - offline or network error is expected
             self.state["status"] = "offline_or_error"
+            if str(e) != self.state.get("error"):  # say each new problem once, so the log shows why
+                self.log(f"updater: {type(e).__name__}: {e}")
             self.state["error"] = str(e)
         return dict(self.state)
 

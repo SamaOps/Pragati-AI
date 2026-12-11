@@ -174,6 +174,8 @@ class Api:
             self._store.log(sid, "explain_ai", {"mode": mode, "topic": topic})
         return r
 
+    REHEAR_MIN_CONF = 0.6
+
     def listen(self, lang: str, phrases: list | None = None, max_seconds: float = 8.0, mode: str = "auto") -> dict:
         def partial(text):
             self._js(f"window.Pragya && Pragya.onPartial({json.dumps(text, ensure_ascii=False)})")
@@ -183,7 +185,8 @@ class Api:
             return r
         # The words made no sense to us: hear the same recording again with only words we know.
         again = self._stt.rehear(self._vocab(lang))
-        if again and again.get("text") and self._understood(again["text"]):
+        # Only when the second hearing is sure: a forced guess turned unclear sounds into "हां" (log, 10 Dec).
+        if again and again.get("text") and again.get("conf", 0) >= self.REHEAR_MIN_CONF and self._understood(again["text"]):
             again["first"] = r.get("text", "")
             self._log(f"stt: second pass {r.get('text')!r} -> {again['text']!r}")
             return again

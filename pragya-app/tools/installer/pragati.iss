@@ -59,6 +59,8 @@ Filename: "{src}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/si
   StatusMsg: "Installing Microsoft Edge WebView2 (needed for Pragati's window)..."; \
   Check: NeedWebView2 and WebView2InstallerOnUsb; Flags: waituntilterminated
 Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Description: "Start Pragati now"; Flags: postinstall nowait skipifsilent
+; An auto-update started by Pragati itself (/STARTAPP) opens Pragati again when it is done.
+Filename: "{app}\Pragati.exe"; Flags: nowait; Check: StartAppAfterUpdate
 
 [Code]
 const
@@ -71,6 +73,15 @@ begin
     (RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\' + WV2, 'pv', v) and (v <> '') and (v <> '0.0.0.0')) or
     (RegQueryStringValue(HKLM, 'SOFTWARE\' + WV2, 'pv', v) and (v <> '') and (v <> '0.0.0.0')) or
     (RegQueryStringValue(HKCU, 'Software\' + WV2, 'pv', v) and (v <> '') and (v <> '0.0.0.0'));
+end;
+
+function StartAppAfterUpdate(): Boolean;
+var i: Integer;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+    if CompareText(ParamStr(i), '/STARTAPP') = 0 then
+      Result := True;
 end;
 
 function NeedWebView2(): Boolean;
