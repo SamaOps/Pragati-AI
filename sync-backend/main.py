@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import hmac
 import io
+import json
 import os
 import re
 from contextlib import asynccontextmanager
@@ -24,7 +25,8 @@ SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
 # Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
 # set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
 REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
-ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history"}
+ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history",
+                 "badge", "skill", "help", "survey", "day", "review", "typing"}
 
 
 class SyncEventIn(BaseModel):
@@ -258,14 +260,124 @@ def _save_attempt(cur, laptop_id: str, student_id: str, p: dict[str, Any], at: s
     _ensure_student(cur, laptop_id, student_id, p, at)
     cur.execute(
         """INSERT INTO lesson_attempts (laptop_id, attempt_id, student_id, udise, lesson_id, passed, stars,
-                                        mistakes, placed, attempted_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz))
+                                        mistakes, placed, attempted_at, wpm, accuracy, helped)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz), %s, %s, %s)
            ON CONFLICT (laptop_id, attempt_id) DO NOTHING""",
         (laptop_id, _int(p.get("attempt_id"), None) or -event_id, student_id,
          _student_school(cur, laptop_id, student_id, p), lesson_id, bool(p.get("passed")),
          max(0, min(3, _int(p.get("stars")) or 0)), max(0, min(999, _int(p.get("mistakes")) or 0)),
-         bool(p.get("placed")), _txt(p.get("at"), 40), at),
+         bool(p.get("placed")), _txt(p.get("at"), 40), at, _real(p.get("wpm"), 0, 300), _real(p.get("accuracy"), 0, 100),
+         bool(p["helped"]) if p.get("helped") is not None else None),
     )
+
+
+# Lessons in levels 0-5 (Stage 1: laptop confidence), from pragya-app/ui/content/curriculum.json.
+STAGE1_LESSONS = int(os.environ.get("STAGE1_LESSONS", "32"))
+
+
+def _learning_measures(students: list[dict[str, Any]]) -> dict[str, Any]:
+    """The concept note's "how we will know it works", from the children in this report."""
+    now = datetime.now(timezone.utc)
+
+    def age_days(st):
+        try:
+            return (now - datetime.fromisoformat(str(st["created_at"]))).days
+        except (TypeError, ValueError):
+            return -1
+
+    def active_after(st, weeks):  # still learning `weeks` weeks after they started
+        try:
+            return (datetime.fromisoformat(str(st["last_session_at"])) - datetime.fromisoformat(str(st["created_at"]))).days >= 7 * weeks
+        except (TypeError, ValueError):
+            return False
+
+    def pct(part, whole):
+        return round(100 * part / whole) if whole else None
+
+    typed = [st["typing"] for st in students if (st.get("typing") or {}).get("typing_runs")]
+    gains = [t["latest_wpm"] - t["first_wpm"] for t in typed if (t.get("typing_runs") or 0) >= 2]
+    old4 = [st for st in students if age_days(st) >= 28]
+    old8 = [st for st in students if age_days(st) >= 56]
+    conf = [st["confidence"] for st in students if st.get("confidence")]
+    both = [c for c in conf if "start" in c and ("week4" in c or "week8" in c)]
+    return {
+        "laptop_basics_pct": pct(sum(1 for st in students if (st.get("stage") or 0) >= 6), len(students)),  # reached level 6 (tools)
+        "stage1_done_pct": pct(sum(1 for st in students if st.get("stage1_done")), len(students)),
+        "stage1_independent_pct": pct(sum(1 for st in students if st.get("stage1_alone")), len(students)),
+        "typing_daily_children": sum(1 for st in students if st.get("typing_days")),  # did a (nearly) full 15-minute day
+        "capstone_built": sum(1 for st in students if "built" in (st.get("capstone") or [])),
+        "capstone_presented": sum(1 for st in students if "presented" in (st.get("capstone") or [])),
+        "typing_children": len(typed),
+        "typing_avg_wpm": round(sum(t["latest_wpm"] for t in typed) / len(typed), 1) if typed else None,
+        "typing_avg_gain_wpm": round(sum(gains) / len(gains), 1) if gains else None,
+        "retention_4w_pct": pct(sum(1 for st in old4 if active_after(st, 4)), len(old4)),
+        "retention_8w_pct": pct(sum(1 for st in old8 if active_after(st, 8)), len(old8)),
+        "confidence_start_avg": round(sum(c["start"] for c in conf if "start" in c) / max(1, sum(1 for c in conf if "start" in c)), 2) if conf else None,
+        "confidence_gain_avg": round(sum((c.get("week8") or c.get("week4")) - c["start"] for c in both) / len(both), 2) if both else None,
+        "children_needing_teacher": sum(1 for st in students if st.get("needs_teacher")),
+    }
+
+
+def _real(v: Any, lo: float, hi: float) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(min(max(f, lo), hi), 2) if f == f else None
+
+
+def _save_didi(cur, kind: str, laptop_id: str, student_id: str, p: dict[str, Any], at: str, event_id: int) -> None:
+    """Badges, skill scores, help when stuck, confidence surveys and day plans: one row per id, never twice."""
+    when = _txt(p.get("at"), 40)
+    ts = "COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz)"
+    if kind == "badge":
+        cur.execute("INSERT INTO student_badges (laptop_id, student_id, badge_id, earned_at) "
+                    f"VALUES (%s, %s, %s, {ts}) ON CONFLICT DO NOTHING",
+                    (laptop_id, student_id, _txt(p.get("badge_id"), 30), when, at))
+    elif kind == "skill":
+        value = _real(p.get("value"), -1e6, 1e6)
+        if value is None:
+            return
+        cur.execute("INSERT INTO skill_scores (laptop_id, score_id, student_id, skill, metric, value, lesson_id, scored_at) "
+                    f"VALUES (%s, %s, %s, %s, %s, %s, %s, {ts}) ON CONFLICT DO NOTHING",
+                    (laptop_id, _int(p.get("score_id"), None) or -event_id, student_id, _txt(p.get("skill"), 30),
+                     _txt(p.get("metric"), 30), value, _txt(p.get("lesson_id"), 40) or None, when, at))
+    elif kind == "typing":
+        secs, chars = max(0, min(14400, _int(p.get("active_seconds")) or 0)), max(0, min(99999, _int(p.get("chars")) or 0))
+        if secs < 5 or not chars:
+            return
+        tricky = {str(k)[:2]: int(v) for k, v in (p.get("tricky_keys") or {}).items() if isinstance(v, int) and 0 < v < 10000}
+        cur.execute("INSERT INTO typing_sessions (laptop_id, session_id, student_id, source, level, active_seconds, lines, chars, "
+                    "errors, wpm, accuracy, best_wpm, tricky_keys, typed_at) "
+                    f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, {ts}) ON CONFLICT DO NOTHING",
+                    (laptop_id, _int(p.get("session_id"), None) or -event_id, student_id, _txt(p.get("source"), 10) or "gym",
+                     _txt(p.get("level"), 20) or None, secs, max(0, min(9999, _int(p.get("lines")) or 0)), chars,
+                     max(0, min(chars, _int(p.get("errors")) or 0)), _real(p.get("wpm"), 0, 150), _real(p.get("accuracy"), 0, 100),
+                     _real(p.get("best_wpm"), 0, 150), json.dumps(tricky), when, at))
+    elif kind == "help":
+        cur.execute("INSERT INTO help_events (laptop_id, help_id, student_id, lesson_id, step, kind, level, seconds, happened_at) "
+                    f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, {ts}) ON CONFLICT DO NOTHING",
+                    (laptop_id, _int(p.get("help_id"), None) or -event_id, student_id, _txt(p.get("lesson_id"), 40) or None,
+                     max(0, min(999, _int(p.get("step")) or 0)), _txt(p.get("kind"), 20), max(0, min(9, _int(p.get("level")) or 0)),
+                     max(0, min(86400, _int(p.get("seconds")) or 0)), when, at))
+    elif kind == "survey":
+        ans = {str(k)[:20]: v for k, v in (p.get("answers") or {}).items() if isinstance(v, int) and 1 <= v <= 3}
+        wave = _txt(p.get("wave"), 10)
+        if not ans or wave not in ("start", "week4", "week8"):
+            return
+        cur.execute("INSERT INTO confidence_surveys (laptop_id, student_id, wave, answers, score, answered_at) "
+                    f"VALUES (%s, %s, %s, %s::jsonb, %s, {ts}) ON CONFLICT DO NOTHING",
+                    (laptop_id, student_id, wave, json.dumps(ans), round(sum(ans.values()) / len(ans), 2), when, at))
+    elif kind == "day":
+        day = _txt(p.get("day"), 10)
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or ""):
+            return
+        cur.execute("INSERT INTO day_plans (laptop_id, student_id, day, lessons, warmup, goal_next, closed_at) "
+                    f"VALUES (%s, %s, %s, %s, %s, %s, {ts}) ON CONFLICT (laptop_id, student_id, day) DO UPDATE SET "
+                    "lessons = EXCLUDED.lessons, goal_next = EXCLUDED.goal_next, closed_at = EXCLUDED.closed_at, "
+                    "warmup = COALESCE(NULLIF(EXCLUDED.warmup, ''), day_plans.warmup)",
+                    (laptop_id, student_id, day, max(0, min(99, _int(p.get("lessons")) or 0)), _txt(p.get("warmup"), 40),
+                     _txt(p.get("goal_next"), 120), when, at))
 
 
 def _link_unschooled(cur, laptop_id: str) -> None:
@@ -345,6 +457,12 @@ def ingest_sync(
                     # The laptop is about to send every attempt with its real id: copies kept from the old
                     # upload format (negative ids) would count twice.
                     cur.execute("DELETE FROM lesson_attempts WHERE laptop_id = %s AND attempt_id < 0", (batch.laptop_id,))
+                elif ev.kind == "review":  # the teacher's weekly review: about the group, not one child
+                    cur.execute("INSERT INTO mentor_reviews (laptop_id, review_id, udise, students, note, reviewed_at) "
+                                "VALUES (%s, %s, %s, %s, %s, COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz)) "
+                                "ON CONFLICT DO NOTHING",
+                                (batch.laptop_id, _int(p.get("review_id"), None) or -int(ev.id), _udise(p.get("udise") or "") or current or None,
+                                 max(0, min(500, _int(p.get("students")) or 0)), _txt(p.get("note"), 500), _txt(p.get("at"), 40), at))
                 elif not student_id:
                     continue
                 elif ev.kind == "student_profile":
@@ -353,6 +471,8 @@ def ingest_sync(
                     _save_session(cur, batch.laptop_id, student_id, p, at)
                 elif ev.kind == "attempt":
                     _save_attempt(cur, batch.laptop_id, student_id, p, at, int(ev.id))
+                elif ev.kind in ("badge", "skill", "help", "survey", "day", "typing"):
+                    _save_didi(cur, ev.kind, batch.laptop_id, student_id, p, at, int(ev.id))
                 # "turn" and "rating": not kept
             if current:
                 cur.execute("SELECT 1 FROM laptop_assignments WHERE laptop_id = %s LIMIT 1", (batch.laptop_id,))
@@ -501,10 +621,90 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
             FROM daily_student_usage
             WHERE udise = ANY(%s::text[]) AND day >= (now() AT TIME ZONE 'Asia/Kolkata')::date - %s
             ORDER BY day DESC""", [wanted, days])
+        # Pragati didi: typing, badges, help when stuck, confidence surveys, for every child shown.
+        typing = _rows(cur, """
+            SELECT k.laptop_id, k.student_id,
+                   (array_agg(k.value ORDER BY k.scored_at, k.score_id))[1] AS first_wpm,
+                   (array_agg(k.value ORDER BY k.scored_at DESC, k.score_id DESC))[1] AS latest_wpm,
+                   MAX(k.value) AS best_wpm, COUNT(*) AS typing_runs
+            FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
+            WHERE k.skill = 'typing' AND k.metric = 'wpm' AND s.udise = ANY(%s::text[])
+            GROUP BY 1, 2""", [wanted])
+        acc = _rows(cur, """
+            SELECT k.laptop_id, k.student_id, (array_agg(k.value ORDER BY k.scored_at DESC, k.score_id DESC))[1] AS latest_accuracy
+            FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
+            WHERE k.skill = 'typing' AND k.metric = 'accuracy' AND s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        badges = _rows(cur, """
+            SELECT b.laptop_id, b.student_id, array_agg(b.badge_id ORDER BY b.earned_at) AS badges
+            FROM student_badges b JOIN students s ON s.laptop_id = b.laptop_id AND s.student_id = b.student_id
+            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        helps = _rows(cur, """
+            SELECT h.laptop_id, h.student_id, COUNT(*) AS hints,
+                   COUNT(*) FILTER (WHERE h.kind = 'mentor') AS needs_teacher,
+                   (array_agg(h.lesson_id ORDER BY h.happened_at DESC) FILTER (WHERE h.kind = 'mentor'))[1] AS stuck_on
+            FROM help_events h JOIN students s ON s.laptop_id = h.laptop_id AND s.student_id = h.student_id
+            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        alone = _rows(cur, """
+            SELECT a.laptop_id, a.student_id,
+                   COUNT(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped IS NOT NULL) AS lessons_tracked,
+                   COUNT(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped = false) AS lessons_alone,
+                   array_agg(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped = false) AS alone_ids
+            FROM lesson_attempts a JOIN students s ON s.laptop_id = a.laptop_id AND s.student_id = a.student_id
+            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        capstones = _rows(cur, """
+            SELECT k.laptop_id, k.student_id, array_agg(DISTINCT k.metric) AS capstone
+            FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
+            WHERE k.skill = 'capstone' AND s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        typing_days = _rows(cur, """
+            SELECT laptop_id, student_id, COUNT(*) AS typing_days FROM (
+              SELECT k.laptop_id, k.student_id, (k.scored_at AT TIME ZONE 'Asia/Kolkata')::date AS d
+              FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
+              WHERE k.skill = 'typing' AND k.metric = 'minutes' AND s.udise = ANY(%s::text[])
+              GROUP BY 1, 2, 3 HAVING SUM(k.value) >= 12) x GROUP BY 1, 2""", [wanted])
+        practice = _rows(cur, """
+            SELECT t.laptop_id, t.student_id, COUNT(*) AS typing_sessions,
+                   ROUND(SUM(t.active_seconds) / 60.0, 1) AS typing_minutes,
+                   ROUND(SUM(t.active_seconds) FILTER (WHERE t.typed_at >= now() - interval '7 days') / 60.0, 1) AS typing_minutes_week
+            FROM typing_sessions t JOIN students s ON s.laptop_id = t.laptop_id AND s.student_id = t.student_id
+            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+        reviews = _rows(cur, """
+            SELECT udise, MAX(reviewed_at) AS last_mentor_review, COUNT(*) AS mentor_reviews
+            FROM mentor_reviews WHERE udise = ANY(%s::text[]) GROUP BY 1""", [wanted])
+        surveys = _rows(cur, """
+            SELECT c.laptop_id, c.student_id, jsonb_object_agg(c.wave, c.score) AS confidence
+            FROM confidence_surveys c JOIN students s ON s.laptop_id = c.laptop_id AND s.student_id = c.student_id
+            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
         unassigned = [] if code else _rows(cur, """
             SELECT laptop_id, serial_number, model, app_version, last_seen_at AS last_sync_at
             FROM laptop_directory WHERE udise IS NULL ORDER BY last_seen_at DESC""", [])
 
+    extra: dict[tuple, dict[str, Any]] = {}
+    for rows in (typing, acc, badges, helps, surveys, alone, capstones, typing_days, practice):
+        for r in rows:
+            extra.setdefault((r.pop("laptop_id"), r.pop("student_id")), {}).update(r)
+    for st in students:
+        x = extra.get((st["laptop_id"], st["student_id"]), {})
+        st["typing"] = {k: x.get(k) for k in ("first_wpm", "latest_wpm", "best_wpm", "latest_accuracy", "typing_runs")}
+        st["badges"] = x.get("badges") or []
+        st["hints"] = x.get("hints") or 0
+        st["needs_teacher"] = x.get("needs_teacher") or 0
+        st["stuck_on"] = x.get("stuck_on")
+        st["confidence"] = x.get("confidence") or {}
+        st["lessons_alone"] = x.get("lessons_alone") or 0
+        st["lessons_alone_ids"] = x.pop("alone_ids", None) or []
+        st["capstone"] = x.get("capstone") or []
+        st["typing_days"] = x.get("typing_days") or 0
+        st["typing_sessions"] = x.get("typing_sessions") or 0
+        st["typing_minutes"] = float(x.get("typing_minutes") or 0)
+        st["typing_minutes_week"] = float(x.get("typing_minutes_week") or 0)
+    for st in students:
+        done = st.get("done_lessons") or []
+        s1 = [x for x in done if re.match(r"l[0-5]_", x or "")]
+        alone = set(st.get("lessons_alone_ids") or [])
+        # Stage 1 (laptop confidence) = levels 0-5. "Independently" = at least 80% of them with no hint.
+        st["stage1_done"] = len(set(s1)) >= STAGE1_LESSONS
+        st["stage1_alone"] = st["stage1_done"] and len(alone & set(s1)) >= 0.8 * STAGE1_LESSONS
+        st.pop("lessons_alone_ids", None)
     for st in students:
         done = st.pop("done_lessons") or []
         st["stage"] = _stage(done)
@@ -517,12 +717,17 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
         names = {s["udise"]: s["school"] for s in schools}
         cols = ["udise", "school", "laptop_id", "student_id", "name", "avatar", "cls", "lang", "experience",
                 "created_at", "sessions", "minutes", "last_session_at", "stage", "lessons_done",
-                "lessons_already_known", "stars", "attempts"]
+                "lessons_already_known", "stars", "attempts", "first_wpm", "latest_wpm", "best_wpm",
+                "latest_accuracy", "badges", "hints", "needs_teacher", "confidence_start", "confidence_week4",
+                "confidence_week8", "lessons_alone", "stage1_done", "stage1_alone", "typing_days", "typing_sessions", "typing_minutes", "typing_minutes_week", "capstone"]
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(cols)
         for st in students:
-            w.writerow([names.get(st["udise"], "") if c == "school" else ("" if st.get(c) is None else st.get(c)) for c in cols])
+            flat = dict(st, **(st.get("typing") or {}), badges=" ".join(st.get("badges") or []),
+                        capstone=" ".join(st.get("capstone") or []),
+                        **{f"confidence_{k}": v for k, v in (st.get("confidence") or {}).items()})
+            w.writerow([names.get(st["udise"], "") if c == "school" else ("" if flat.get(c) is None else flat.get(c)) for c in cols])
         return Response(buf.getvalue().encode("utf-8-sig"), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="pragati-report.csv"'})
 
@@ -531,6 +736,8 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
         s["student_count"] = s.pop("students")
         s["last_sync_at"] = max((l["last_sync_at"] for l in laptops if l["udise"] == u and l["last_sync_at"]), default=None)
         s["laptops"] = [{k: v for k, v in l.items() if k != "udise"} for l in laptops if l["udise"] == u]
+        rv = next((r for r in reviews if r["udise"] == u), {})
+        s["last_mentor_review"], s["mentor_reviews"] = rv.get("last_mentor_review"), rv.get("mentor_reviews") or 0
         s["daily"] = [{k: v for k, v in d.items() if k != "udise"} for d in daily if d["udise"] == u]
         s["students"] = [{k: v for k, v in st.items() if k != "udise"} for st in students if st["udise"] == u]
 
@@ -551,6 +758,7 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
         "lessons_done": sum(s["lessons_done"] or 0 for s in schools),
         "last_sync_at": max((s["last_sync_at"] for s in schools if s["last_sync_at"]), default=None),
     }
+    summary["learning"] = _learning_measures(students)
     return {
         "generated_at": _out(datetime.now(timezone.utc)),
         "timezone": "Asia/Kolkata",

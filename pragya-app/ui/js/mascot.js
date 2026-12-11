@@ -1,7 +1,7 @@
 /* Pragati didi: the friendly face used in the lessons app and in the floating helper.
    The face is plain SVG. Its look comes from two attributes on the element that holds it:
      class  idle | listening | thinking | speaking   (what Pragati is doing)
-     data-mood  happy | oops | think | ""            (a short feeling after an answer)
+     data-mood  happy | oops | think | nod | clap | ""            (a short feeling after an answer)
    Her eyes follow the mouse pointer and she blinks now and then. */
 "use strict";
 (function () {

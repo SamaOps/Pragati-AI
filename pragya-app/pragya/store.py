@@ -47,6 +47,28 @@ CREATE TABLE IF NOT EXISTS device(
 CREATE TABLE IF NOT EXISTS school_assignment(
   id INTEGER PRIMARY KEY AUTOINCREMENT, udise TEXT NOT NULL, school_json TEXT NOT NULL,
   assigned_at TEXT NOT NULL, assigned_by TEXT NOT NULL, ended_at TEXT);
+CREATE TABLE IF NOT EXISTS badges(
+  student_id TEXT NOT NULL, badge_id TEXT NOT NULL, earned_at TEXT NOT NULL, PRIMARY KEY(student_id, badge_id));
+CREATE TABLE IF NOT EXISTS skill_scores(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT NOT NULL, skill TEXT NOT NULL, metric TEXT NOT NULL,
+  value REAL NOT NULL, lesson_id TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS help_events(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT NOT NULL, lesson_id TEXT, step INTEGER, kind TEXT NOT NULL,
+  level INTEGER DEFAULT 0, seconds INTEGER DEFAULT 0, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS surveys(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT NOT NULL, wave TEXT NOT NULL, answers TEXT NOT NULL,
+  created_at TEXT NOT NULL, UNIQUE(student_id, wave));
+CREATE TABLE IF NOT EXISTS day_plans(
+  student_id TEXT NOT NULL, day TEXT NOT NULL, warmup TEXT, lessons INTEGER DEFAULT 0, goal_next TEXT,
+  closed_at TEXT, PRIMARY KEY(student_id, day));
+CREATE TABLE IF NOT EXISTS typing_sessions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT NOT NULL, source TEXT NOT NULL, level TEXT,
+  started_at TEXT, active_seconds INTEGER DEFAULT 0, lines INTEGER DEFAULT 0, chars INTEGER DEFAULT 0,
+  errors INTEGER DEFAULT 0, wpm REAL, accuracy REAL, best_wpm REAL, tricky_keys TEXT, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_typing_student ON typing_sessions(student_id, created_at);
+CREATE TABLE IF NOT EXISTS mentor_reviews(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, note TEXT, students INTEGER DEFAULT 0, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_skill_student ON skill_scores(student_id, skill);
 CREATE INDEX IF NOT EXISTS ix_attempts_student ON attempts(student_id);
 CREATE INDEX IF NOT EXISTS ix_events_student ON events(student_id);
 CREATE INDEX IF NOT EXISTS ix_sync_pending ON sync_queue(synced_at);
@@ -54,6 +76,10 @@ CREATE INDEX IF NOT EXISTS ix_turns_student ON turns(student_id);
 """
 
 DEFAULT_TEACHER_PIN = "123456"
+
+
+def _num(v):
+    return round(float(v), 1) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
 def now() -> str:
@@ -189,6 +215,10 @@ class Store:
                    "ON CONFLICT(student_id,lesson_id) DO UPDATE SET status=?, stars=?, attempts=attempts+1, updated_at=?",
                    (sid, lesson_id, status, best, now(), status, best, now()))
         self.enqueue_sync("attempt", self._attempt_payload(self._all("SELECT * FROM attempts WHERE id=?", (aid,))[0]))
+        d = detail if isinstance(detail, dict) else {}
+        for metric in ("wpm", "accuracy"):  # typing results: kept as skill scores, for the progress chart
+            if isinstance(d.get(metric), (int, float)) and not d.get("fluency"):
+                self.add_skill(sid, "typing", metric, float(d[metric]), lesson_id)
         return self.progress(sid)[lesson_id]
 
     @staticmethod
@@ -201,7 +231,12 @@ class Store:
         return {"attempt_id": r["id"], "student_id": r["student_id"], "lesson_id": r["lesson_id"],
                 "passed": bool(r["passed"]), "stars": int(r["stars"] or 0), "at": r["created_at"],
                 "mistakes": int(mistakes) if isinstance(mistakes, int) and mistakes >= 0 else 0,
-                "placed": bool(isinstance(d, dict) and d.get("placed"))}
+                "placed": bool(isinstance(d, dict) and d.get("placed")),
+                "wpm": _num(d.get("wpm")) if isinstance(d, dict) and not d.get("fluency") else None,
+                "accuracy": _num(d.get("accuracy")) if isinstance(d, dict) else None,
+                # Finished without any hint, "together" or teacher: the concept note's "independently".
+                # None: not known (an older app, or marked done by the placement check).
+                "helped": bool(d["helped"]) if isinstance(d, dict) and "helped" in d and not d.get("placed") else None}
 
     def attempts(self, sid: str) -> list[dict]:
         return self._all("SELECT * FROM attempts WHERE student_id=? ORDER BY id", (sid,))
@@ -335,6 +370,229 @@ class Store:
         self._exec("INSERT INTO ratings(student_id,lesson_id,face,created_at) VALUES(?,?,?,?)",
                    (sid, lesson_id, int(face), now()))
         # kept on the laptop for the teacher screen only
+
+    # ------------------------------------------------------------ Pragati didi: badges, skills, help, surveys, days
+    BADGES = ("first_words", "first_lesson", "first_real", "streak_3", "streak_7",
+              "typing_10", "typing_20", "sharp_90", "no_help", "brave",
+              "typing_week", "prompt_pro", "capstone")
+
+    def award_badge(self, sid: str, badge_id: str) -> bool:
+        """True only the first time (so the celebration plays once)."""
+        if badge_id not in self.BADGES or not self.student(sid):
+            return False
+        t = now()
+        cur = self._exec("INSERT OR IGNORE INTO badges(student_id,badge_id,earned_at) VALUES(?,?,?)", (sid, badge_id, t))
+        if not cur.rowcount:
+            return False
+        self.enqueue_sync("badge", {"student_id": sid, "badge_id": badge_id, "at": t})
+        return True
+
+    def badges(self, sid: str) -> list[dict]:
+        return self._all("SELECT badge_id, earned_at FROM badges WHERE student_id=? ORDER BY earned_at", (sid,))
+
+    def add_skill(self, sid: str, skill: str, metric: str, value: float, lesson_id: str | None = None) -> None:
+        t = now()
+        sid_ = self._exec("INSERT INTO skill_scores(student_id,skill,metric,value,lesson_id,created_at) VALUES(?,?,?,?,?,?)",
+                          (sid, skill[:30], metric[:30], float(value), lesson_id, t)).lastrowid
+        self.enqueue_sync("skill", {"score_id": sid_, "student_id": sid, "skill": skill[:30], "metric": metric[:30],
+                                    "value": round(float(value), 2), "lesson_id": lesson_id, "at": t})
+
+    def skill_history(self, sid: str, skill: str, metric: str, limit: int = 30) -> list[dict]:
+        rows = self._all("SELECT value, lesson_id, created_at FROM skill_scores WHERE student_id=? AND skill=? AND metric=? "
+                         "ORDER BY id DESC LIMIT ?", (sid, skill, metric, int(limit)))
+        return rows[::-1]
+
+    def log_help(self, sid: str, lesson_id: str | None, step: int, kind: str, level: int, seconds: int) -> None:
+        """A hint, a "do it together", or a child stuck long enough to tell the teacher."""
+        t = now()
+        hid = self._exec("INSERT INTO help_events(student_id,lesson_id,step,kind,level,seconds,created_at) VALUES(?,?,?,?,?,?,?)",
+                         (sid, lesson_id, int(step or 0), kind[:20], int(level or 0), int(seconds or 0), t)).lastrowid
+        self.enqueue_sync("help", {"help_id": hid, "student_id": sid, "lesson_id": lesson_id, "step": int(step or 0),
+                                   "kind": kind[:20], "level": int(level or 0), "seconds": int(seconds or 0), "at": t})
+
+    def save_survey(self, sid: str, wave: str, answers: dict) -> bool:
+        clean = {str(k)[:20]: int(v) for k, v in (answers or {}).items() if isinstance(v, int) and 1 <= v <= 3}
+        if wave not in ("start", "week4", "week8") or not clean:
+            return False
+        t = now()
+        cur = self._exec("INSERT OR IGNORE INTO surveys(student_id,wave,answers,created_at) VALUES(?,?,?,?)",
+                         (sid, wave, json.dumps(clean), t))
+        if cur.rowcount:
+            self.enqueue_sync("survey", {"student_id": sid, "wave": wave, "answers": clean, "at": t})
+        return bool(cur.rowcount)
+
+    def close_day(self, sid: str, day: str, lessons: int, goal_next: str, warmup: str = "") -> None:
+        t = now()
+        self._exec("INSERT INTO day_plans(student_id,day,warmup,lessons,goal_next,closed_at) VALUES(?,?,?,?,?,?) "
+                   "ON CONFLICT(student_id,day) DO UPDATE SET lessons=?, goal_next=?, closed_at=?, "
+                   "warmup=COALESCE(NULLIF(?, ''), warmup)",
+                   (sid, day, warmup, int(lessons), goal_next[:120], t, int(lessons), goal_next[:120], t, warmup))
+        self.enqueue_sync("day", {"student_id": sid, "day": day, "lessons": int(lessons), "goal_next": goal_next[:120],
+                                  "warmup": warmup, "at": t})
+
+    def mark_warmup(self, sid: str, day: str, warmup: str) -> None:
+        self._exec("INSERT INTO day_plans(student_id,day,warmup) VALUES(?,?,?) "
+                   "ON CONFLICT(student_id,day) DO UPDATE SET warmup=?", (sid, day, warmup[:40], warmup[:40]))
+
+    def learner_summary(self, sid: str, today: str) -> dict:
+        """Everything the child's own screens need: streak, today's lessons, badges, typing, surveys, goal."""
+        days = {r["d"] for r in self._all(
+            "SELECT DISTINCT substr(created_at,1,10) AS d FROM attempts WHERE student_id=? AND passed=1 "
+            "UNION SELECT DISTINCT substr(started_at,1,10) FROM sessions WHERE student_id=? AND ended_at > started_at",
+            (sid, sid))}
+        from datetime import date, timedelta
+        d = date.fromisoformat(today)
+        if today not in days:
+            d -= timedelta(days=1)
+        streak = 0
+        while d.isoformat() in days:
+            streak += 1
+            d -= timedelta(days=1)
+        lessons_today = self._all("SELECT COUNT(DISTINCT lesson_id) AS n FROM attempts WHERE student_id=? AND passed=1 "
+                                  "AND substr(created_at,1,10)=?", (sid, today))[0]["n"]
+        plan = self._all("SELECT * FROM day_plans WHERE student_id=? AND day<? AND goal_next IS NOT NULL "
+                         "ORDER BY day DESC LIMIT 1", (sid, today))
+        todays = self._all("SELECT * FROM day_plans WHERE student_id=? AND day=?", (sid, today))
+        st = self.student(sid) or {}
+        return {"streak": streak, "lessons_today": lessons_today, "badges": self.badges(sid),
+                "wpm": self.skill_history(sid, "typing", "wpm", 12),
+                "accuracy": self.skill_history(sid, "typing", "accuracy", 12),
+                "surveys": [r["wave"] for r in self._all("SELECT wave FROM surveys WHERE student_id=?", (sid,))],
+                "goal_today": plan[0]["goal_next"] if plan else "",
+                "warmup_done": bool(todays and todays[0]["warmup"]),
+                "closed_today": bool(todays and todays[0]["closed_at"]),
+                "attempts": self._all("SELECT lesson_id, passed, stars, detail, created_at FROM attempts WHERE student_id=? "
+                                      "ORDER BY id DESC LIMIT 200", (sid,)),
+                "help_count": self._all("SELECT COUNT(*) AS n FROM help_events WHERE student_id=?", (sid,))[0]["n"],
+                "typing_today_min": self._all(
+                    "SELECT COALESCE(SUM(value),0) AS m FROM skill_scores WHERE student_id=? AND skill='typing' "
+                    "AND metric='minutes' AND substr(created_at,1,10)=?", (sid, today))[0]["m"],
+                "typing_days": self.typing_days(sid),
+                "typing": self.typing_stats(sid, today),
+                "coach_today": self._all("SELECT COUNT(*) AS n FROM skill_scores WHERE student_id=? AND skill IN ('prompt','coach') "
+                                         "AND substr(created_at,1,10)=?", (sid, today))[0]["n"],
+                # AI coach lessons passed (lesson_id = the lesson, value = quiz score in %)
+                "coach": {r["lesson_id"]: r["v"] for r in self._all(
+                    "SELECT lesson_id, MAX(value) AS v FROM skill_scores WHERE student_id=? AND skill='coach' AND metric='quiz' "
+                    "AND lesson_id IS NOT NULL GROUP BY lesson_id", (sid,))},
+                "prompt_best": self._all("SELECT COALESCE(MAX(value),0) AS v FROM skill_scores WHERE student_id=? "
+                                         "AND skill='prompt' AND metric='parts'", (sid,))[0]["v"],
+                "capstone": {m: bool(self._all("SELECT 1 FROM skill_scores WHERE student_id=? AND skill='capstone' AND metric=?",
+                                               (sid, m))) for m in ("built", "presented")},
+                "created_at": st.get("created_at", "")}
+
+    TYPING_GOAL_MIN = 15  # minutes of typing practice a day
+
+    def add_typing_session(self, sid: str, d: dict) -> dict | None:
+        """One typing practice (Typing gym, a typing lesson or a warm-up), with what the child really typed.
+        wpm = correct characters / 5 per minute of typing; accuracy = correct / typed characters."""
+        if not self.student(sid):
+            return None
+        num = lambda k, lo, hi: max(lo, min(hi, float(d.get(k) or 0)))  # noqa: E731
+        lines, chars, errors = int(num("lines", 0, 9999)), int(num("chars", 0, 99999)), int(num("errors", 0, 99999))
+        secs = int(num("active_seconds", 0, 4 * 3600))
+        if not lines or not chars or secs < 5:
+            return None  # nothing typed: nothing to keep (and no fake praise)
+        acc = round(100.0 * max(0, chars - errors) / chars, 1)
+        wpm = round(min(150.0, max(0, chars - errors) / 5 / (secs / 60)), 1)
+        best = round(min(150.0, num("best_wpm", 0, 150)), 1) or wpm
+        tricky = {str(k)[:2]: int(v) for k, v in (d.get("tricky_keys") or {}).items() if isinstance(v, (int, float)) and v > 0}
+        tricky = dict(sorted(tricky.items(), key=lambda x: -x[1])[:5])
+        source = str(d.get("source") or "gym")[:10]
+        t = now()
+        row = dict(student_id=sid, source=source, level=str(d.get("level") or "")[:20], started_at=str(d.get("started_at") or t)[:40],
+                   active_seconds=secs, lines=lines, chars=chars, errors=errors, wpm=wpm, accuracy=acc, best_wpm=best,
+                   tricky_keys=json.dumps(tricky), created_at=t)
+        tid = self._exec(f"INSERT INTO typing_sessions({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values())).lastrowid
+        self.enqueue_sync("typing", dict(row, session_id=tid, tricky_keys=tricky, at=t))
+        self.add_skill(sid, "typing", "minutes", round(secs / 60, 1), f"{source}:{row['level']}")
+        if source != "lesson":  # a lesson's speed is already kept with the lesson attempt
+            self.add_skill(sid, "typing", "wpm", wpm, f"{source}:{row['level']}")
+            self.add_skill(sid, "typing", "accuracy", acc, f"{source}:{row['level']}")
+        return dict(row, id=tid, tricky_keys=tricky)
+
+    def typing_stats(self, sid: str, today: str) -> dict:
+        """Today's minutes against the daily goal, personal bests and the last sessions, for the Typing gym."""
+        rows = self._all("SELECT * FROM typing_sessions WHERE student_id=? ORDER BY id DESC LIMIT 30", (sid,))
+        for r in rows:
+            r["tricky_keys"] = json.loads(r["tricky_keys"] or "{}")
+        tdy = [r for r in rows if str(r["created_at"])[:10] == today]
+        prev = [r for r in rows if str(r["created_at"])[:10] < today]
+        keys: dict = {}
+        for r in rows[:5]:
+            for k, v in r["tricky_keys"].items():
+                keys[k] = keys.get(k, 0) + v
+        return {"goal_min": self.TYPING_GOAL_MIN, "today_min": round(sum(r["active_seconds"] for r in tdy) / 60, 1),
+                "today_sessions": len(tdy), "today_wpm": max((r["wpm"] for r in tdy), default=None),
+                "best_wpm": max((r["wpm"] for r in rows), default=None), "best_accuracy": max((r["accuracy"] for r in rows), default=None),
+                "last_day_wpm": prev[0]["wpm"] if prev else None, "days": self.typing_days(sid),
+                "tricky_keys": [k for k, _ in sorted(keys.items(), key=lambda x: -x[1])[:5]],
+                "recent": [{k: r[k] for k in ("wpm", "accuracy", "active_seconds", "lines", "level", "source", "created_at")} for r in rows[:10]][::-1]}
+
+    def typing_days(self, sid: str, min_minutes: float = 12.0) -> int:
+        """Days with a (nearly) full 15-minute typing practice: Stage 2's daily habit."""
+        return self._all("SELECT COUNT(*) AS n FROM (SELECT substr(created_at,1,10) d FROM skill_scores WHERE student_id=? "
+                         "AND skill='typing' AND metric='minutes' GROUP BY d HAVING SUM(value) >= ?)", (sid, min_minutes))[0]["n"]
+
+    def my_words(self, sid: str) -> dict:
+        """Words from the child's own life for typing practice. Kept on this laptop only, never uploaded."""
+        try:
+            return json.loads(self.get_setting(f"words:{sid}") or "{}")
+        except ValueError:
+            return {}
+
+    def set_my_words(self, sid: str, words: dict) -> dict:
+        keep = {}
+        for k in ("place", "family", "likes", "school", "dream"):
+            v = " ".join(str((words or {}).get(k) or "").split())[:60]
+            if v:
+                keep[k] = v
+        self.set_setting(f"words:{sid}", json.dumps(keep, ensure_ascii=False))
+        return keep
+
+    def teacher_week(self, since: str) -> list[dict]:
+        """The weekly mentor review: one row per child, for the days since `since` (ISO date)."""
+        out = []
+        for st in self.students():
+            sid = st["id"]
+            q = lambda sql, *a: self._all(sql, (sid, *a))  # noqa: E731
+            passed = q("SELECT lesson_id, detail FROM attempts WHERE student_id=? AND passed=1 AND created_at>=?", since)
+            helped = 0
+            for r in passed:
+                try:
+                    helped += bool(json.loads(r["detail"] or "{}").get("helped"))
+                except ValueError:
+                    pass
+            wpm = q("SELECT value FROM skill_scores WHERE student_id=? AND skill='typing' AND metric='wpm' ORDER BY id")
+            stuck = q("SELECT lesson_id FROM help_events WHERE student_id=? AND kind='mentor' AND created_at>=? ORDER BY id DESC", since)
+            last = q("SELECT MAX(created_at) AS t FROM attempts WHERE student_id=?")[0]["t"]
+            out.append({
+                "id": sid, "name": st["name"], "avatar": st.get("avatar"), "cls": st.get("cls"), "last_active": last,
+                "lessons_week": len({r["lesson_id"] for r in passed}), "lessons_alone": len(passed) - helped,
+                "minutes_week": round(q("SELECT COALESCE(SUM((julianday(ended_at)-julianday(started_at))*1440),0) AS m FROM sessions "
+                                        "WHERE student_id=? AND started_at>=? AND ended_at>started_at", since)[0]["m"], 1),
+                "typing_min_week": round(q("SELECT COALESCE(SUM(value),0) AS m FROM skill_scores WHERE student_id=? AND skill='typing' "
+                                           "AND metric='minutes' AND created_at>=?", since)[0]["m"], 1),
+                "wpm_first": wpm[0]["value"] if wpm else None, "wpm_latest": wpm[-1]["value"] if wpm else None,
+                "badges_week": [r["badge_id"] for r in q("SELECT badge_id FROM badges WHERE student_id=? AND earned_at>=?", since)],
+                "hints_week": q("SELECT COUNT(*) AS n FROM help_events WHERE student_id=? AND created_at>=?", since)[0]["n"],
+                "stuck_on": sorted({r["lesson_id"] for r in stuck if r["lesson_id"]}),
+                "confidence": {r["wave"]: json.loads(r["answers"]) for r in q("SELECT wave, answers FROM surveys WHERE student_id=?")},
+                "capstone": [r["metric"] for r in q("SELECT DISTINCT metric FROM skill_scores WHERE student_id=? AND skill='capstone'")],
+            })
+        return out
+
+    def mentor_review(self, note: str, students: int) -> dict:
+        """The teacher's weekly check-in with the group (concept note: a human mentor reviews once a week)."""
+        t = now()
+        rid = self._exec("INSERT INTO mentor_reviews(note,students,created_at) VALUES(?,?,?)",
+                         (str(note or "")[:500], int(students or 0), t)).lastrowid
+        self.enqueue_sync("review", {"review_id": rid, "note": str(note or "")[:500], "students": int(students or 0), "at": t})
+        return {"id": rid, "at": t}
+
+    def last_mentor_review(self) -> dict | None:
+        rows = self._all("SELECT * FROM mentor_reviews ORDER BY id DESC LIMIT 1")
+        return rows[0] if rows else None
 
     # ------------------------------------------------------------ offline sync queue
     def enqueue_sync(self, kind: str, payload: dict) -> int:

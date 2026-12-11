@@ -16,6 +16,7 @@ const VOICE_MODELS = {
 
 // Same sentence ends the chatbot uses: . ! ? । and a new line.
 const SENTENCE_PATTERN = /[^.!?।\n]+[.!?।]*/g;
+const SENTENCE_PAUSE_MS = 280;
 
 // Worker start-up is allowed this long (model + phonemizer load) before we give up.
 const WORKER_START_TIMEOUT_MS = 60000;
@@ -228,11 +229,14 @@ export async function speak(text, language) {
     const wavPromises = sentences.map((sentence) => voice.synthesize(sentence, () => speech.stopped));
     wavPromises.forEach((promise) => promise.catch(() => {})); // errors are reported below, not as "unhandled"
 
-    for (const wavPromise of wavPromises) {
-      const wavBlob = await wavPromise;
+    for (let i = 0; i < wavPromises.length; i++) {
+      const wavBlob = await wavPromises[i];
       if (speech.stopped) return;
       await playWavBlob(wavBlob, speech);
       if (speech.playError) throw speech.playError;
+      if (speech.stopped) return;
+      // A short pause after each sentence: one idea at a time, time to understand it.
+      if (i < wavPromises.length - 1) await new Promise((resolve) => setTimeout(resolve, SENTENCE_PAUSE_MS));
       if (speech.stopped) return;
     }
   } finally {

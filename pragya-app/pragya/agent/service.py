@@ -5,6 +5,7 @@ and the link to the lessons window. Methods of OrbApi are callable from ui/orb.h
 from __future__ import annotations
 
 import json
+import os
 import threading
 
 from .. import paths
@@ -212,6 +213,7 @@ class OrbApi:
                 y = max(24, min(cur_y - (EXPANDED[1] - COLLAPSED[1]) if cur_y > scr.height - EXPANDED[1] else cur_y, scr.height - h - 72))
             self._win.resize(w, h)
             self._win.move(x, y)
+            _clip_orb_circle(self._win, not expanded)
         except Exception as e:  # noqa: BLE001
             self._log(f"orb resize: {e}")
 
@@ -228,6 +230,32 @@ class OrbApi:
             self._win.move(nx, ny)
         except Exception:  # noqa: BLE001
             pass
+
+
+def _clip_orb_circle(win, circle: bool) -> None:
+    """On Windows, clip the collapsed 84x84 window to a native Win32 circle so no square backdrop shows."""
+    if os.name != "nt" or not win:
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        native = getattr(win, "native", None)
+        hwnd = int(native.Handle.ToInt64()) if native is not None else ctypes.windll.user32.FindWindowW(None, "Pragati")
+        if not hwnd:
+            return
+        if not circle:
+            ctypes.windll.user32.SetWindowRgn(hwnd, 0, True)
+            return
+        rect = wintypes.RECT()
+        ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        w = max(1, rect.right - rect.left)
+        h = max(1, rect.bottom - rect.top)
+        rgn = ctypes.windll.gdi32.CreateEllipticRgn(0, 0, w + 1, h + 1)
+        if rgn:
+            ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def place_orb():

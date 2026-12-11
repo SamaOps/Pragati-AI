@@ -14,7 +14,8 @@
     const run = (S.run = S.run && S.run.id === lesson.id ? S.run : { id: lesson.id, i: 0, mistakes: 0, detail: {} });
     if (run.i >= lesson.steps.length) return finish(lesson, run);
     const step = lesson.steps[run.i];
-    S.pendingYes = S.pendingNo = S.onDontKnow = null; // a new step: old questions are over
+    S.pendingYes = S.pendingNo = S.onDontKnow = S.expect = null; // a new step: old questions are over
+    if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
     P.setExplain({ say: step.say, simple: step.simple, example: step.example, topic: lesson.title.en });
     const app = P.$("#app");
     app.innerHTML = `<button class="back" data-back>← ${esc(P.tx(lv.title))}</button>
@@ -34,6 +35,17 @@
     const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview };
     P.setChips([{ icon: "➡️", label: L2("Next", "आगे"), cmd: "next" }, { icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
     (kinds[step.kind] || talk)(body, step, { lesson, run, unlock, announce, idx: run.i });
+    // Hands-on steps: gentle help only when the child is stuck for a while (concept note's hint ladder).
+    if (["game", "sim", "real", "typing"].includes(step.kind) && P.helpLadder)
+      P.helpLadder({ body, run, lessonId: lesson.id, step: run.i, say: step, target: () => body.querySelector(".kb-key.next, .hot.lit, [data-target], .target"),
+        together: () => P.say(step.simple || step.hint || step.say, { remember: false }) });
+  };
+  P.typingStep = (body, step, ctx) => typing(body, step, ctx);
+  /** A personal typing target (words a minute): by class to begin with, then a little above your best. */
+  P.typingTarget = function () {
+    const cls = parseInt(S.student && S.student.cls, 10) || 6, base = cls <= 6 ? 10 : cls <= 8 ? 15 : 20;
+    const best = Math.max(0, ...((S.summary && S.summary.wpm) || []).map((r) => r.value));
+    return best >= base ? Math.round(best) + 3 : base;
   };
 
   /* ---------------------------------------------------------------- step kinds */
@@ -79,6 +91,7 @@
       const ord = [["1", "first", "pehla", "पहला", "one", "a"], ["2", "second", "doosra", "दूसरा", "two", "b"], ["3", "third", "teesra", "तीसरा", "three", "c"]];
       const opts = step.options.map((o, k) => ({ id: o.id, words: [o.label.en, o.label.hi, ...(o.voice || []), ...(ord[k] || [])] }));
       S.hook = async (text) => { const id = P.matchOption(text, opts); if (id) { pick(id); return true; } return false; };
+      S.expect = opts.flatMap((o) => o.words).filter((w) => typeof w === "string" && w.length > 1); // heard first
     }
     if (ctx.announce) P.say(step.say).then(() => { if (S.hook && S.run === ctx.run && ctx.run.i === ctx.idx) P.converse(7); });
   }
@@ -137,25 +150,37 @@
   function typing(body, step, ctx) {
     const lines = step.useName ? [S.student.name.replace(/^./, (c) => c.toUpperCase())] : step.lines;
     let li = 0, t0 = null, results = [];
+    const tricky = {};
     const draw = () => {
       const target = lines[li];
       body.innerHTML = `<div class="dots" style="margin-bottom:10px">${lines.map((_, k) => `<i class="${k < li ? "done" : k === li ? "on" : ""}"></i>`).join("")}</div>
         <div class="target" id="tg"></div><input class="inp" id="ty" autocomplete="off" spellcheck="false" style="margin-top:16px;font:600 30px Consolas,monospace">
-        <p class="lead" style="margin-top:10px">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}</p>`;
+        <p class="lead" style="margin-top:10px">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}
+        <span class="wpm-goal">🎯 ${esc(P.tx(L2("Your target", "तुम्हारा लक्ष्य")))}: ${P.typingTarget()} ${esc(P.tx(L2("words/min", "शब्द/मिनट")))}</span></p>${P.kbd ? P.kbd() : ""}`;
       const inp = P.$("#ty", body), tg = P.$("#tg", body);
-      const paint = () => { const v = inp.value; if (!t0 && v) t0 = Date.now(); tg.innerHTML = [...target].map((ch, i) => i < v.length ? `<span class="${v[i] === ch ? "g" : "r"}">${esc(ch)}</span>` : i === v.length ? `<span class="c">${esc(ch)}</span>` : esc(ch)).join(""); };
+      const paint = () => { const v = inp.value; if (!t0 && v) t0 = Date.now(); tg.innerHTML = [...target].map((ch, i) => i < v.length ? `<span class="${v[i] === ch ? "g" : "r"}">${esc(ch)}</span>` : i === v.length ? `<span class="c">${esc(ch)}</span>` : esc(ch)).join("");
+        if (P.kbdNext) { const ok = target.startsWith(v); P.kbdNext(body, ok ? (v.length < target.length ? target[v.length] : "\n") : null, !ok); } };
       inp.addEventListener("input", paint);
+      inp.addEventListener("paste", (e) => e.preventDefault()); // typed, not pasted: the speed must be real
       inp.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
         const v = inp.value.trim();
         if (v.length < target.length * 0.6) return P.say(L2("Keep typing, you are not finished.", "टाइप करते रहो, अभी पूरा नहीं हुआ।"), { remember: false });
         const acc = Math.max(0, 1 - lev(v, target) / target.length);
-        results.push({ acc, wpm: v.length / 5 / Math.max((Date.now() - (t0 || Date.now())) / 60000, 0.05) });
+        const secs = Math.max((Date.now() - (t0 || Date.now())) / 1000, 3);
+        results.push({ acc, wpm: v.length / 5 / (secs / 60), secs, chars: v.length, errors: Math.min(v.length, lev(v, target)) });
+        [...target].forEach((ch, i) => { if (v[i] !== ch && ch !== " ") tricky[ch.toLowerCase()] = (tricky[ch.toLowerCase()] || 0) + 1; });
         P.sound(acc > 0.9 ? "ok" : "pop"); li++; t0 = null;
         if (li < lines.length) { P.say(L2("Good! Next one.", "बढ़िया! अगला।"), { remember: false }); draw(); }
         else {
           const acc2 = results.reduce((a, r) => a + r.acc, 0) / results.length, wpm = results.reduce((a, r) => a + r.wpm, 0) / results.length;
+          const goal = P.typingTarget(), best = Math.max(0, ...((S.summary && S.summary.wpm) || []).map((r) => r.value));
           ctx.run.detail = { accuracy: Math.round(acc2 * 100), wpm: Math.round(wpm) };
+          P.api.save_typing_session && P.api.save_typing_session(S.student.id, { source: ctx.lesson.id === "warmup" ? "warmup" : "lesson", level: ctx.lesson.id,
+            active_seconds: Math.round(results.reduce((x, r) => x + r.secs, 0)), lines: results.length, chars: results.reduce((x, r) => x + r.chars, 0),
+            errors: results.reduce((x, r) => x + r.errors, 0), tricky_keys: tricky });
+          if (best && wpm > best) setTimeout(() => P.say(L2("A new personal best speed!", "तुम्हारी अब तक की सबसे तेज़ स्पीड!"), { remember: false }), 2600);
+          else if (wpm >= goal) setTimeout(() => P.say(L2("You reached your target!", "तुमने अपना लक्ष्य पा लिया!"), { remember: false }), 2600);
           ctx.run.mistakes += acc2 >= 0.95 ? 0 : acc2 >= 0.85 ? 1 : 3;
           body.innerHTML = `<div class="grid g2"><div class="card center"><div class="stars" style="font-size:54px">🎯</div><h2>${Math.round(acc2 * 100)}%</h2>${esc(P.tx(L2("correct", "सही")))}</div>
             <div class="card center"><div class="stars" style="font-size:54px">⚡</div><h2>${Math.round(wpm)}</h2>${esc(P.tx(L2("words per minute", "शब्द प्रति मिनट")))}</div></div>`;
@@ -468,7 +493,7 @@
     let newBadge = false, fresh = false;
     if (!run.saved) {
       run.saved = true; const before = lvDone(S.progress || {}); const had = S.progress && S.progress[lesson.id] && S.progress[lesson.id].status === "done" ? S.progress[lesson.id].stars : 0;
-      await P.api.record(S.student.id, lesson.id, true, stars, Object.assign({ mistakes: run.mistakes }, run.detail)); S.progress = await P.api.progress(S.student.id);
+      await P.api.record(S.student.id, lesson.id, true, stars, Object.assign({ mistakes: run.mistakes, helped: !!run.helped }, run.detail)); S.progress = await P.api.progress(S.student.id);
       newBadge = !before && lvDone(S.progress); fresh = Math.max(0, stars - had);
     }
     const all = P.allLessons(), idx = all.findIndex((l) => l.id === lesson.id), next = all[idx + 1];
@@ -491,7 +516,16 @@
     P.mood("happy", 2500);
     setTimeout(() => { if (fresh) P.starBurst(P.$("#bigStars"), fresh); setTimeout(() => P.refreshStats(), 1300); }, 700);
     P.say(L2(`Lesson complete! You got ${stars} stars. If you liked it, tap the happy face!`, `पाठ पूरा हुआ! तुम्हें ${stars} स्टार मिले। अगर अच्छा लगा तो हँसते चेहरे पर दबाओ, या कोई चेहरा चुनो!`))
-      .then(() => { if (newBadge && S.screen === "lesson") P.badge(lesson.level); });
+      .then(async () => {
+        if (newBadge && S.screen === "lesson") P.badge(lesson.level);
+        if (!P.award || !fresh && !newBadge && run.badged) return;
+        run.badged = true; // the mini-win: badges for what the child just did
+        await P.award("first_lesson");
+        if (lesson.steps.some((st) => st.kind === "real")) await P.award("first_real");
+        if (!run.helped && run.mistakes === 0) await P.award("no_help");
+        if (run.mistakes >= 3) await P.award("brave");
+        if (S.student) P.checkBadges(await P.api.learner_summary(S.student.id));
+      });
     P.setChips([{ icon: "➡️", label: L2("Next lesson", "अगला पाठ"), cmd: "next" }]);
   }
 

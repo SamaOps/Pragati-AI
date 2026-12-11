@@ -268,6 +268,7 @@ class STT:
         on_partial: Callable[[str], None] | None = None,
         mode: str = "auto",
         commands: list[str] | None = None,
+        hints: list[str] | None = None,
     ) -> dict:
         """Blocking. Returns {'ok', 'text', 'conf', 'seconds', 'words', 'engine'}.
         mode:
@@ -282,7 +283,7 @@ class STT:
         self._jobs.put((
             "listen",
             dict(lang=lang, phrases=phrases, max_seconds=max_seconds, on_partial=on_partial, mode=mode,
-                 commands=commands),
+                 commands=commands, hints=hints),
             fut,
         ))
         try:
@@ -363,7 +364,7 @@ class STT:
         if model is None:
             return None
         cache = self.__dict__.setdefault("_cmd_cache", {})
-        key = (lang, len(commands), commands[0] if commands else "")
+        key = (lang, hash(tuple(commands)))
         if key not in cache:  # only phrases whose every word the model knows
             cache[key] = sorted({c for c in commands if c.split() and all(model.vosk_model_find_word(w) >= 0 for w in c.split())})
         keep = cache[key]
@@ -383,7 +384,7 @@ class STT:
             return out
         return None
 
-    def _do_listen(self, lang, phrases, max_seconds, on_partial, mode="auto", commands=None) -> dict:
+    def _do_listen(self, lang, phrases, max_seconds, on_partial, mode="auto", commands=None, hints=None) -> dict:
         use_whisper = self._should_use_whisper(phrases, mode)
         rec = self._recognizer(lang, phrases) if (not use_whisper or self._vosk_ok) else None
         if not use_whisper and rec is None:
@@ -459,7 +460,7 @@ class STT:
                 return cmd
 
         if use_whisper and heard_speech:
-            w_res = self._transcribe_whisper(pcm_bytes, lang, mode)
+            w_res = self._transcribe_whisper(pcm_bytes, lang, mode, hints)
             if w_res.get("ok") and w_res.get("text"):
                 return w_res
 
@@ -477,11 +478,14 @@ class STT:
             self._vocab = Vocab(paths.CONTENT_DIR)
         return self._vocab
 
-    def _transcribe_whisper(self, pcm_bytes: bytes, lang: str, mode: str) -> dict:
+    def _transcribe_whisper(self, pcm_bytes: bytes, lang: str, mode: str, hints: list[str] | None = None) -> dict:
         t0 = time.time()
         # The language is the one the child chose: guessing it turned Hindi into "hai negara jola ka tv".
         w_lang = "hi" if lang == "hi" else "en"
         prompt = DISFLUENCY_PROMPT if mode in ("b2", "b3") else (HINDI_PROMPT if w_lang == "hi" else ENGLISH_PROMPT)
+        if hints and mode not in ("b2", "b3"):
+            # The answers this screen expects, as a plain word list: Whisper then spells them our way.
+            prompt = prompt + " " + ", ".join(h for h in hints[:20] if h) + "."
 
         model = self._get_whisper()
         if model is not None:
@@ -500,7 +504,8 @@ class STT:
                         language=try_lang,
                         initial_prompt=try_prompt,
                         temperature=0.0,
-                        beam_size=2,
+                        # Short answers ("हाँ", "माउस") are where it went wrong; a wider search costs little there.
+                        beam_size=5 if secs < 3.0 else 2,
                         condition_on_previous_text=False,
                         vad_filter=True,
                         word_timestamps=True,

@@ -160,6 +160,103 @@ class Api:
     def record(self, sid: str, lesson_id: str, passed: bool, stars: int, detail: dict | None = None) -> dict:
         return self._store.record_attempt(sid, lesson_id, passed, stars, detail)
 
+    # ------------------------------------------------------------ Pragati didi: the child's own progress
+    @staticmethod
+    def _today() -> str:
+        from .store import now
+        return now()[:10]
+
+    def learner_summary(self, sid: str) -> dict:
+        if not self._store.student(sid):
+            return {"ok": False}
+        return dict(self._store.learner_summary(sid, self._today()), ok=True, today=self._today())
+
+    def award_badge(self, sid: str, badge_id: str) -> dict:
+        return {"ok": True, "new": self._store.award_badge(sid, str(badge_id))}
+
+    def log_skill(self, sid: str, skill: str, metric: str, value: float, lesson_id: str | None = None) -> dict:
+        if not self._store.student(sid) or not isinstance(value, (int, float)):
+            return {"ok": False}
+        self._store.add_skill(sid, str(skill), str(metric), float(value), lesson_id)
+        return {"ok": True}
+
+    def log_help(self, sid: str, lesson_id: str | None, step: int, kind: str, level: int = 0, seconds: int = 0) -> dict:
+        if not self._store.student(sid):
+            return {"ok": False}
+        self._store.log_help(sid, lesson_id, step, str(kind), level, seconds)
+        return {"ok": True}
+
+    def save_survey(self, sid: str, wave: str, answers: dict) -> dict:
+        return {"ok": self._store.save_survey(sid, str(wave), answers if isinstance(answers, dict) else {})}
+
+    def start_warmup(self, sid: str, game: str) -> dict:
+        if self._store.student(sid):
+            self._store.mark_warmup(sid, self._today(), str(game))
+        return {"ok": True}
+
+    def close_day(self, sid: str, lessons: int, goal_next: str) -> dict:
+        if not self._store.student(sid):
+            return {"ok": False}
+        self._store.close_day(sid, self._today(), int(lessons or 0), str(goal_next or ""))
+        return {"ok": True}
+
+    def save_note(self, sid: str, name: str, text: str) -> dict:
+        """Day 1: the child's first page ("Mera Naam") saved as a real file in their own folder."""
+        s = self._store.student(sid)
+        safe = "".join(c for c in str(name or "") if c.isalnum() or c in " -_").strip()[:40]
+        if not s or not safe:
+            return {"ok": False}
+        folder = paths.student_folder(s["name"], s["id"])
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{safe}.txt").write_text(str(text or "")[:2000], encoding="utf-8")
+            return {"ok": True, "file": f"{safe}.txt"}
+        except OSError as e:
+            self._log(f"save_note: {e}")
+            return {"ok": False}
+
+    def save_project(self, sid: str, name: str, html: str) -> dict:
+        """Capstone: the child's project page saved as a real .html file in their folder (opens in any browser)."""
+        s = self._store.student(sid)
+        safe = "".join(c for c in str(name or "") if c.isalnum() or c in " -_").strip()[:40]
+        if not s or not safe:
+            return {"ok": False}
+        folder = paths.student_folder(s["name"], s["id"])
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{safe}.html").write_text(str(html or "")[:60000], encoding="utf-8")
+            return {"ok": True, "file": f"{safe}.html"}
+        except OSError as e:
+            self._log(f"save_project: {e}")
+            return {"ok": False}
+
+    def save_typing_session(self, sid: str, data: dict) -> dict:
+        r = self._store.add_typing_session(sid, data if isinstance(data, dict) else {})
+        return {"ok": bool(r), "session": r, "stats": self._store.typing_stats(sid, self._today()) if r else None}
+
+    def my_words(self, sid: str) -> dict:
+        return self._store.my_words(sid) if self._store.student(sid) else {}
+
+    def set_my_words(self, sid: str, words: dict) -> dict:
+        if not self._store.student(sid):
+            return {"ok": False}
+        return {"ok": True, "words": self._store.set_my_words(sid, words if isinstance(words, dict) else {})}
+
+    def check_prompt(self, sid: str, prompt: str) -> dict:
+        from .prompting import check_prompt
+        r = check_prompt(prompt)
+        if self._store.student(sid) and r["words"] >= 4:
+            self._store.add_skill(sid, "prompt", "parts", r["score"])
+        return r
+
+    def try_prompt(self, sid: str, prompt: str, lang: str) -> dict:
+        from .prompting import check_prompt
+        if check_prompt(prompt)["score"] < 3:  # didi coaches first: the AI runs only a complete prompt
+            return {"text": None, "source": "coach"}
+        r = self._helper.try_prompt(str(prompt or ""), lang)
+        self._store.log(sid, "prompt_try", {"source": r["source"]})
+        return r
+
     def rate(self, sid: str, lesson_id: str, face: int) -> None:
         self._store.rate(sid, lesson_id, face)
 
@@ -176,12 +273,20 @@ class Api:
 
     REHEAR_MIN_CONF = 0.6
 
-    def listen(self, lang: str, phrases: list | None = None, max_seconds: float = 8.0, mode: str = "auto") -> dict:
+    def listen(self, lang: str, phrases: list | None = None, max_seconds: float = 8.0, mode: str = "auto",
+               expect: list | None = None) -> dict:
+        """`expect`: the answers this screen is waiting for (quiz options, "yes"/"no", a word to repeat).
+        They are tried first as a closed list, and given to Whisper as spelling hints."""
         def partial(text):
             self._js(f"window.Pragya && Pragya.onPartial({json.dumps(text, ensure_ascii=False)})")
+        want = [str(w).strip().lower()[:40] for w in (expect or []) if str(w).strip()][:30]
+        deva = lambda p: any("\u0900" <= c <= "\u097f" for c in p)  # noqa: E731
+        mine = [w for w in want if (deva(w) if lang == "hi" else not deva(w))]
+        commands = None if phrases else mine + [c for c in self._command_phrases(lang) if c not in mine]
         r = self._stt.listen(lang, phrases or None, float(max_seconds), on_partial=partial, mode=mode,
-                             commands=None if phrases else self._command_phrases(lang))
-        if phrases or not r.get("ok") or self._understood(r.get("text", "")):
+                             commands=commands, hints=want or None)
+        text = (r.get("text") or "").lower()
+        if phrases or not r.get("ok") or any(w in text for w in want) or self._understood(r.get("text", "")):
             return r
         # The words made no sense to us: hear the same recording again with only words we know.
         again = self._stt.rehear(self._vocab(lang))
@@ -377,6 +482,20 @@ class Api:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required", "students": []}
         return self._store.overview(len(self._lesson_ids))
+
+    def teacher_week(self, days: int = 7) -> dict:
+        """The weekly mentor review: each child's week, and when the group was last reviewed."""
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required", "students": []}
+        from datetime import datetime, timedelta, timezone
+        since = (datetime.now(timezone.utc) - timedelta(days=max(1, min(int(days or 7), 60)))).isoformat()
+        return {"ok": True, "since": since, "students": self._store.teacher_week(since),
+                "last_review": self._store.last_mentor_review()}
+
+    def teacher_mark_reviewed(self, note: str, students: int) -> dict:
+        if not self._require_teacher():
+            return {"ok": False, "error": "teacher login required"}
+        return dict(self._store.mentor_review(note, students), ok=True)
 
     def teacher_history(self, sid: str) -> list:
         if not self._require_teacher():

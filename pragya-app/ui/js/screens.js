@@ -411,7 +411,8 @@
       <p class="lead">${esc(tx(canHear ? L2("Tap the round blue Pragati at the bottom, then say: Hello Pragati!", "नीचे गोल नीली प्रगति को दबाओ, फिर बोलो: नमस्ते प्रगति!") : L2("Tap the round blue Pragati at the bottom, then type: hello, and press Enter.", "नीचे गोल नीली प्रगति को दबाओ, फिर लिखो: hello, और Enter दबाओ।")))}</p>
       <p class="lead" id="tst">⏳</p></div>
       <div class="row" style="justify-content:center;margin-top:22px"><button class="btn ghost" id="skip" data-next>${esc(tx(L2("Skip", "छोड़ो")))} →</button></div></div>`;
-    const after = () => P.go(s.experience && s.experience !== "never" ? "placement" : "home");
+    // New to laptops: the first-day script with didi. "Yes, I can": the "I already know this" check.
+    const after = () => P.go(s.experience === "yes" ? "placement" : P.screens.firstday ? "firstday" : s.experience === "little" ? "placement" : "home");
     const done = () => { S.hook = null; P.sound("ok"); P.confetti(); P.$("#tst").textContent = "✅"; P.say(L2("I heard you! Great. Now let us start learning.", "मैंने सुन लिया! बहुत बढ़िया। अब सीखना शुरू करते हैं।")).then(after); };
     S.hook = async () => { done(); return true; };
     P.$("#skip").onclick = after;
@@ -528,11 +529,18 @@
           <div><b>${esc(tx(L2("Today's goal", "आज का लक्ष्य")))}</b><small>${esc(tx(today >= GOAL ? L2("Done! Super!", "पूरा! बहुत बढ़िया!") : L2(`${GOAL} lessons`, `${GOAL} पाठ`)))}</small></div>
         </div>
       </div>
+      <div id="dayPlan"></div>
       <button class="continue" id="cont" data-next><span class="ic">${next.icon}</span><span class="ct"><span class="k">${esc(tx(firstTime ? L2("Start here", "यहाँ से शुरू करो") : L2("Continue learning", "आगे सीखो")))} · ${esc(tx(next.level.title))}</span><span class="t">${esc(tx(next.title))}</span></span><span class="go" aria-hidden="true">▶</span></button>
       <div class="grid g3 quick">
-        <button class="tile" id="tGames"><span class="ic">🎈</span><span class="t">${esc(tx(L2("Play mouse games", "माउस के खेल खेलो")))}</span></button>
+        <button class="tile" id="tGames"><span class="ic">🎈</span><span class="t">${esc(tx(L2("Playground", "खेल का मैदान")))}</span></button>
         <button class="tile" id="tAsk"><span class="ic">🙋</span><span class="t">${esc(tx(L2("Ask Pragati a question", "प्रगति से सवाल पूछो")))}</span></button>
         <button class="tile" id="tProg"><span class="ic">🏆</span><span class="t">${esc(tx(L2("My stars and badges", "मेरे स्टार और बैज")))}</span></button>
+        ${P.screens.firstday && S.summary && S.summary.ok && !(S.summary.badges || []).some((b) => b.badge_id === "first_words") ? `<button class="tile" id="tDay1"><span class="ic">☀️</span><span class="t">${esc(tx(L2("My first day with didi", "दीदी के साथ मेरा पहला दिन")))}</span></button>` : ""}
+        ${P.typingOpen && P.typingOpen() ? `<button class="tile" id="tType"><span class="ic">⌨️</span><span class="t">${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</span></button>` : ""}
+        ${P.promptsOpen && P.promptsOpen() ? `<button class="tile" id="tAI"><span class="ic">🤖</span><span class="t">${esc(tx(L2("AI coach", "AI कोच")))}</span></button>` : ""}
+        ${P.projectOpen && P.projectOpen() ? `<button class="tile" id="tProj"><span class="ic">🏗️</span><span class="t">${esc(tx(L2("My project", "मेरा प्रोजेक्ट")))}</span></button>` : ""}
+        ${P.screens.vocab ? `<button class="tile" id="tVocab"><span class="ic">📚</span><span class="t">${esc(tx(L2("Vocabulary builder", "शब्द भंडार")))}</span></button>` : ""}
+        ${P.screens.goodbye ? `<button class="tile" id="tBye"><span class="ic">🌙</span><span class="t">${esc(tx(L2("Done for today", "आज के लिए बस")))}</span></button>` : ""}
       </div>
       <h2>🗺️ ${esc(tx(L2("My learning journey", "मेरी सीखने की यात्रा")))} <small class="muted">${doneCount}/${all.length} ${esc(tx(L2("lessons done", "पाठ पूरे")))}</small></h2>
       <div class="journey" id="journey"><svg class="trail" aria-hidden="true"><path class="t-all"/><path class="t-done"/></svg>
@@ -544,9 +552,18 @@
           ${i === nextLv ? `<span class="here" aria-hidden="true">${esc(S.student.avatar)}</span>` : ""}
           <span class="n">${esc(tx(L2("Step", "चरण")))} ${i + 1} · ${d}/${n}</span><span class="t">${esc(tx(lv.title))}</span></button>`; }).join("")}</div>`;
     layoutJourney(nextLv);
+    if (P.dayPlan) P.dayPlan(P.$("#dayPlan"));
+    if (P.$("#tBye")) P.$("#tBye").onclick = () => P.go("goodbye");
+    if (P.$("#tDay1")) P.$("#tDay1").onclick = () => P.go("firstday", { scene: 0 });
+    if (P.$("#tType")) P.$("#tType").onclick = () => P.go("typing", {});
+    if (P.$("#tAI")) P.$("#tAI").onclick = () => P.go("prompts", {});
+    if (P.$("#tProj")) P.$("#tProj").onclick = () => P.go("project", {});
+    if (P.$("#tVocab")) P.$("#tVocab").onclick = () => P.go("vocab", {});
+    if (P.checkBadges) P.checkBadges();
     const startNext = () => P.go("lesson", { id: nextId });
     P.$("#cont").onclick = startNext;
-    P.$("#tGames").onclick = () => (P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
+    const games = () => (P.screens.games ? P.go("games") : P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
+    P.$("#tGames").onclick = games;
     P.$("#tAsk").onclick = async () => {
       if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return P.say(L2("Ask me anything about the laptop. Type it here.", "लैपटॉप के बारे में कुछ भी पूछो। यहाँ लिख दो।")); }
       await P.say(L2("Ask me anything about the laptop. I am listening.", "लैपटॉप के बारे में कुछ भी पूछो। मैं सुन रही हूँ।"));
@@ -560,18 +577,27 @@
     if (justOpened) setTimeout(() => { P.sound("star"); P.confetti(); P.say(L2("A new stage is open!", "नया चरण खुल गया!"), { remember: false }); }, 900);
     // Voice on home: "start", "games", a level name, or anything else (handled as a command or question).
     S.hook = async (text) => {
-      const opts = [{ id: "_go", words: ["start", "shuru", "शुरू", "continue", "aage", "आगे", "padhai", "learn", "seekh"] }, { id: "_games", words: ["game", "khel", "खेल"] }]
+      const opts = [{ id: "_go", words: ["start", "shuru", "शुरू", "continue", "aage", "आगे", "padhai", "learn", "seekh"] }, { id: "_games", words: ["game", "khel", "खेल"] },
+        { id: "_warm", words: ["warm", "warm up", "वार्म"] }, { id: "_bye", words: ["bye", "बाय", "bas", "बस", "kal milte"] },
+        { id: "_type", words: ["typing", "टाइपिंग", "type"] }, { id: "_ai", words: ["ai", "prompt", "प्रॉम्प्ट", "एआई"] }, { id: "_proj", words: ["project", "प्रोजेक्ट"] },
+        { id: "_vocab", words: ["vocab", "vocabulary", "word", "words", "shabd", "शब्द", "शब्द भंडार"] }]
         .concat(levels.map((lv) => ({ id: lv.id, words: [lv.title.en, lv.title.hi, ...(lv.voice || [])] })));
       const id = P.matchOption(text, opts);
       if (id === "_go") { startNext(); return true; }
-      if (id === "_games") { P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked(); return true; }
+      if (id === "_games") { games(); return true; }
+      if (id === "_warm" && P.screens.warmup) { P.go("warmup"); return true; }
+      if (id === "_bye" && P.screens.goodbye) { P.go("goodbye"); return true; }
+      if (id === "_type" && P.typingOpen && P.typingOpen()) { P.go("typing", {}); return true; }
+      if (id === "_ai" && P.promptsOpen && P.promptsOpen()) { P.go("prompts", {}); return true; }
+      if (id === "_proj" && P.projectOpen && P.projectOpen()) { P.go("project", {}); return true; }
+      if (id === "_vocab" && P.screens.vocab) { P.go("vocab", {}); return true; }
       if (id) { P.levelOpen(id) ? P.go("level", { id }) : P.sayLocked(); return true; }
       return false;
     };
     P.setChips([{ icon: "▶️", label: firstTime ? L2("Start", "शुरू करो") : L2("Continue", "आगे सीखो"), fn: startNext }, { icon: "🎈", label: L2("Games", "खेल"), cmd: "games" }]);
     if (announce) P.say(firstTime
       ? L2(`Hi ${S.student.name}! We will start from the very beginning: meeting your laptop. Tap the big blue button, or tap me and say start.`, `नमस्ते ${S.student.name}! हम बिल्कुल शुरू से शुरू करेंगे: अपने लैपटॉप से मिलना। बड़ा नीला बटन दबाओ, या मुझे दबाकर बोलो शुरू करो।`)
-      : L2(`Welcome back ${S.student.name}! What do you want to do today? You can continue with ${next.title.en}, play games, or ask me a question.`, `फिर से स्वागत है ${S.student.name}! आज क्या करना चाहोगे? तुम ${next.title.hi} आगे सीख सकते हो, खेल खेल सकते हो, या मुझसे सवाल पूछ सकते हो।`));
+      : P.welcomeBack ? P.welcomeBack(next) : L2(`Welcome back ${S.student.name}! What do you want to do today? You can continue with ${next.title.en}, play games, or ask me a question.`, `फिर से स्वागत है ${S.student.name}! आज क्या करना चाहोगे? तुम ${next.title.hi} आगे सीख सकते हो, खेल खेल सकते हो, या मुझसे सवाल पूछ सकते हो।`));
   };
 
   /* ---------------------------------------------------------------- one level: its lessons */
@@ -610,24 +636,32 @@
       <div class="grid g4">${badges.map(({ lv, got }) => `<div class="tile center" style="${got ? `border-color:${lv.color}` : "opacity:.45;filter:grayscale(1)"}"><span class="ic">${got ? lv.icon : "🔒"}</span><span class="t">${esc(tx(lv.title))}</span></div>`).join("")}</div>`;
     P.$("[data-back]").onclick = () => P.go("home");
     // F4: streak, and first vs latest "Introduce yourself" score side by side.
-    P.api.teacher_history(S.student.id).then((rows) => {
-      const days = new Set(rows.map((a) => String(a.created_at).slice(0, 10)));
-      let streak = 0; const d = new Date();
-      if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-      while (days.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
+    P.api.learner_summary(S.student.id).then((sum) => {
+      S.summary = sum;
+      const rows = (sum.attempts || []).slice().reverse(), streak = sum.streak || 0;
       const b2 = rows.filter((a) => a.lesson_id === "l7_intro").map((a) => { try { return JSON.parse(a.detail || "{}"); } catch (e) { return {}; } }).filter((x) => x.fluency);
       const box = (t, x) => `<div class="card center"><b>${esc(tx(t))}</b><div style="font-size:20px;margin-top:6px">${esc(tx(L2("Fluency", "प्रवाह")))} ${"★".repeat(x.fluency)}<br>${esc(tx(L2("Grammar", "व्याकरण")))} ${"★".repeat(x.grammar)}</div></div>`;
       const extra = document.createElement("div");
       extra.innerHTML = `<div class="grid g2" style="margin-top:18px"><div class="card center"><div class="stars" style="font-size:44px">🔥</div><h2>${streak}</h2>${esc(tx(L2("day streak", "दिन लगातार")))}</div>
         ${b2.length ? `<div class="grid g2">${box(L2("First introduction", "पहला परिचय"), b2[0])}${box(L2("Latest", "सबसे नया"), b2[b2.length - 1])}</div>` : `<div class="card center lead">🎙️ ${esc(tx(L2("Do 'Introduce yourself' to see your speaking score here.", "यहाँ अपना बोलने का स्कोर देखने के लिए 'अपना परिचय दो' करो।")))}</div>`}</div>`;
+      if (P.BADGES) {
+        const have = new Set((sum.badges || []).map((b) => b.badge_id)), wpm = sum.wpm || [];
+        const top = Math.max(P.typingTarget ? P.typingTarget() : 10, ...wpm.map((r) => r.value));
+        extra.innerHTML += `<h2 style="margin-top:22px">${esc(tx(L2("Didi's badges", "दीदी के बैज")))}</h2>
+          <div class="grid g4">${Object.entries(P.BADGES).map(([id, b]) => `<div class="tile center ${have.has(id) ? "" : "dim"}"><span class="ic">${have.has(id) ? b.icon : "🔒"}</span><span class="t">${esc(tx(b.t))}</span></div>`).join("")}</div>
+          <h2 style="margin-top:22px">⌨️ ${esc(tx(L2("My typing speed", "मेरी टाइपिंग स्पीड")))} <small class="muted">🎯 ${P.typingTarget ? P.typingTarget() : ""} ${esc(tx(L2("words/min", "शब्द/मिनट")))}</small></h2>
+          ${wpm.length ? `<div class="card wpm-chart">${wpm.map((r) => `<div class="bar" style="--h:${Math.round((100 * r.value) / top)}%" title="${String(r.created_at).slice(0, 10)}"><b>${Math.round(r.value)}</b></div>`).join("")}</div>`
+            : `<div class="card center lead">⌨️ ${esc(tx(L2("Do a typing lesson or warm-up to see your speed grow here.", "टाइपिंग पाठ या वार्म-अप करो, यहाँ तुम्हारी स्पीड बढ़ती दिखेगी।")))}</div>`}`;
+      }
       if (S.screen === "progress") app().appendChild(extra);
-    });
+    }).catch(() => {});
     if (announce) P.say(L2(`You have ${stars} stars and ${earned} badges. Finish all lessons in a step to win its badge.`, `तुम्हारे पास ${stars} स्टार और ${earned} बैज हैं। किसी चरण के सारे पाठ पूरे करो, तो उसका बैज मिलेगा।`));
   };
 
   /* ---------------------------------------------------------------- teacher (PIN) */
   P.screens.teacher = function (announce, params) {
     if (params.view === "dash") return teacherDash();
+    if (params.view === "week" && P.weeklyReview) return P.weeklyReview();
     if (params.view === "setpin") return pinPad(L2("Choose a new 6-digit PIN", "नया 6 अंकों का PIN चुनो"), async (pin) => {
       const r = await P.api.teacher_set_pin(pin);
       if (!r.ok) P.say(L2("Use 6 digits.", "6 अंक लिखो।"));
@@ -699,7 +733,8 @@
       <header class="td-head">
         <div><h1>${T("Teacher dashboard", "शिक्षक डैशबोर्ड")}</h1>
           <p class="td-sub">${school ? `🏫 ${esc(school)}` : `⚠ ${T("Laptop not registered to a school", "लैपटॉप किसी स्कूल में रजिस्टर नहीं है")}`}</p></div>
-        <button class="td-btn ghost" id="out">✕ ${T("Close", "बंद करो")}</button>
+        <div class="row">${P.weeklyReview ? `<button class="td-btn" id="week">📅 ${T("Weekly review", "साप्ताहिक समीक्षा")}</button>` : ""}
+        <button class="td-btn ghost" id="out">✕ ${T("Close", "बंद करो")}</button></div>
       </header>
       <section class="td-stats">
         ${stat("👧", rows.length, T("Students", "छात्र"))}
@@ -737,6 +772,7 @@
       </section>
       <footer class="td-foot">${teamLine(ov)}</footer></div>`;
     P.$("#out").onclick = () => { P.api.teacher_logout && P.api.teacher_logout(); P.go("profiles"); };
+    if (P.$("#week")) P.$("#week").onclick = () => P.go("teacher", { view: "week" });
     P.$("#newPin").onclick = () => P.go("teacher", { view: "setpin" });
     if (P.$("#registerSchool")) P.$("#registerSchool").onclick = () => P.go("schoolSetup", { returnToTeacher: true });
     if (P.$("#changeSchool")) P.$("#changeSchool").onclick = () => P.go("schoolSetup", { returnToTeacher: true, change: true });

@@ -105,6 +105,91 @@ CREATE TABLE IF NOT EXISTS lesson_attempts (
   PRIMARY KEY (laptop_id, attempt_id)
 );
 
+ALTER TABLE lesson_attempts ADD COLUMN IF NOT EXISTS wpm REAL;       -- typing lessons: words per minute
+ALTER TABLE lesson_attempts ADD COLUMN IF NOT EXISTS accuracy REAL;  -- typing lessons: % correct
+ALTER TABLE lesson_attempts ADD COLUMN IF NOT EXISTS helped BOOLEAN;  -- false: finished without any hint (independently)
+
+-- The teacher's weekly check-in with the group on a laptop (concept note: a human mentor reviews weekly).
+CREATE TABLE IF NOT EXISTS mentor_reviews (
+  laptop_id   TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  review_id   BIGINT NOT NULL,
+  udise       TEXT,
+  students    INTEGER NOT NULL DEFAULT 0,
+  note        TEXT,
+  reviewed_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, review_id)
+);
+
+-- Pragati didi (Computer Didi concept note): badges, skill scores, help when stuck, confidence surveys, days.
+CREATE TABLE IF NOT EXISTS student_badges (
+  laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL,
+  badge_id   TEXT NOT NULL,                              -- first_words, streak_3, typing_10, ...
+  earned_at  TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, student_id, badge_id)
+);
+-- One typing practice (Typing gym, typing lesson, warm-up): what the child really typed.
+CREATE TABLE IF NOT EXISTS typing_sessions (
+  laptop_id      TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  session_id     BIGINT NOT NULL,                        -- id on the laptop
+  student_id     TEXT NOT NULL,
+  source         TEXT NOT NULL,                          -- gym, lesson, warmup
+  level          TEXT,
+  active_seconds INTEGER NOT NULL,                       -- only the time spent typing
+  lines          INTEGER NOT NULL,
+  chars          INTEGER NOT NULL,
+  errors         INTEGER NOT NULL,
+  wpm            REAL,                                   -- correct characters / 5 per minute
+  accuracy       REAL,                                   -- % of typed characters that were right
+  best_wpm       REAL,
+  tricky_keys    JSONB,
+  typed_at       TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, session_id)
+);
+CREATE INDEX IF NOT EXISTS ix_typing_sessions_student ON typing_sessions (laptop_id, student_id, typed_at);
+CREATE TABLE IF NOT EXISTS skill_scores (
+  laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  score_id   BIGINT NOT NULL,                            -- id on the laptop
+  student_id TEXT NOT NULL,
+  skill      TEXT NOT NULL,                              -- typing, game:balloons, ...
+  metric     TEXT NOT NULL,                              -- wpm, accuracy, seconds
+  value      REAL NOT NULL,
+  lesson_id  TEXT,
+  scored_at  TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, score_id)
+);
+CREATE TABLE IF NOT EXISTS help_events (
+  laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  help_id    BIGINT NOT NULL,
+  student_id TEXT NOT NULL,
+  lesson_id  TEXT,
+  step       INTEGER NOT NULL DEFAULT 0,
+  kind       TEXT NOT NULL,                              -- hint, together, mentor (stuck a long time)
+  level      SMALLINT NOT NULL DEFAULT 0,
+  seconds    INTEGER NOT NULL DEFAULT 0,
+  happened_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, help_id)
+);
+CREATE TABLE IF NOT EXISTS confidence_surveys (
+  laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL,
+  wave       TEXT NOT NULL CHECK (wave IN ('start', 'week4', 'week8')),
+  answers    JSONB NOT NULL,                             -- {"laptop": 1-3, "typing": 1-3, "try": 1-3}
+  score      REAL,                                       -- average, 1 (not sure) .. 3 (confident)
+  answered_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (laptop_id, student_id, wave)
+);
+CREATE TABLE IF NOT EXISTS day_plans (
+  laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL,
+  day        DATE NOT NULL,
+  lessons    SMALLINT NOT NULL DEFAULT 0,
+  warmup     TEXT,
+  goal_next  TEXT,                                       -- the goal didi gave for the next day
+  closed_at  TIMESTAMPTZ,
+  PRIMARY KEY (laptop_id, student_id, day)
+);
+
 -- Which uploads were already applied, so a laptop that sends the same batch twice changes nothing.
 CREATE TABLE IF NOT EXISTS received_events (
   laptop_id      TEXT NOT NULL,

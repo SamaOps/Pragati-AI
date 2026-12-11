@@ -16,9 +16,9 @@
     "country_english": "India"
   },
   "inference": {
-    "noise_scale": 0.667,
-    "length_scale": 1,
-    "noise_w": 0.8
+    "noise_scale": 0.5,
+    "length_scale": 1.12,
+    "noise_w": 0.7
   },
   "phoneme_type": "espeak",
   "phoneme_map": {},

@@ -867,6 +867,7 @@ class Runner:
         self.hints = 0
         self.force_fails = 0
         self.did = False
+        self.asked_try = False
         self.clip0 = self.os.clipboard_seq()
         self.fg0 = self.os.foreground().get("hwnd")
         self.listing0 = self._listing()
@@ -944,6 +945,12 @@ class Runner:
         st = self.step
         if not st.get("do"):
             self.a.say(L2("This one you have to do yourself. I will wait.", "यह तुम्हें खुद करना होगा। मैं इंतज़ार करूँगी।"))
+            return
+        # Didi guides, she does not do the work: before the child has had a go, she asks them to try first.
+        if self.hints == 0 and not self.asked_try:
+            self.asked_try = True
+            self.a.say(L2("Will you try it yourself first? If it is still hard, press do it again and I will show you.",
+                          "पहले तुम खुद कोशिश करोगे? फिर भी मुश्किल लगे, तो दोबारा 'तुम करो' दबाना, मैं करके दिखाऊँगी।"))
             return
         target = self.target or self.a.os.last_user_window().get("hwnd")
         for act in st["do"]:

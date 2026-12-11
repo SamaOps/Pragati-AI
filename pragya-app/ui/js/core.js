@@ -59,7 +59,17 @@ function localApi() {
   const KEY = "pragya_local_v1";
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { db = null; }
-  db = Object.assign({ students: [], progress: {}, attempts: [], sessions: [], ratings: [], events: [], pin: "123456" }, db || {});
+  db = Object.assign({ students: [], progress: {}, attempts: [], sessions: [], ratings: [], events: [], pin: "123456",
+    badges: [], skills: [], helps: [], surveys: [], days: [] }, db || {});
+  const typingStats = (sid, today, days) => {
+    const rows = (db.typing || []).filter((r) => r.sid === sid).slice(-30), tdy = rows.filter((r) => r.created_at.slice(0, 10) === today);
+    const prev = rows.filter((r) => r.created_at.slice(0, 10) < today), keys = {};
+    rows.slice(-5).forEach((r) => Object.entries(r.tricky_keys || {}).forEach(([k, v]) => (keys[k] = (keys[k] || 0) + v)));
+    const max = (a, m) => a.length ? Math.max(...a.map((r) => r[m])) : null;
+    return { goal_min: 15, today_min: Math.round(tdy.reduce((x, r) => x + r.active_seconds, 0) / 6) / 10, today_sessions: tdy.length, today_wpm: max(tdy, "wpm"),
+      best_wpm: max(rows, "wpm"), best_accuracy: max(rows, "accuracy"), last_day_wpm: prev.length ? prev[prev.length - 1].wpm : null, days: days || 0,
+      tricky_keys: Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x[0]), recent: rows.slice(-10) };
+  };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
   const now = () => new Date().toISOString();
   const lessonIds = () => P.allLessons().map((l) => l.id);
@@ -82,8 +92,56 @@ function localApi() {
       const p = (db.progress[sid] = db.progress[sid] || {});
       const cur = p[lid] || { lesson_id: lid, status: "tried", stars: 0, attempts: 0 };
       cur.attempts++; if (passed) { cur.status = "done"; cur.stars = Math.max(cur.stars, Math.min(3, stars)); }
-      cur.updated_at = now(); p[lid] = cur; save(); return cur;
+      cur.updated_at = now(); p[lid] = cur;
+      for (const m of ["wpm", "accuracy"]) if (detail && typeof detail[m] === "number" && !detail.fluency) db.skills.push({ sid, skill: "typing", metric: m, value: detail[m], at: now() });
+      save(); return cur;
     },
+    learner_summary: async (sid) => {
+      const today = now().slice(0, 10), att = db.attempts.filter((a) => a.student_id === sid);
+      const days = new Set(att.filter((a) => a.passed).map((a) => a.created_at.slice(0, 10)));
+      let streak = 0; const d = new Date(today + "T12:00:00Z");
+      if (!days.has(today)) d.setUTCDate(d.getUTCDate() - 1);
+      while (days.has(d.toISOString().slice(0, 10))) { streak++; d.setUTCDate(d.getUTCDate() - 1); }
+      const sk = (m) => db.skills.filter((k) => k.sid === sid && k.skill === "typing" && k.metric === m).slice(-12).map((k) => ({ value: k.value, created_at: k.at }));
+      const plans = db.days.filter((x) => x.sid === sid), prev = plans.filter((x) => x.day < today && x.goal_next).pop(), mine = plans.find((x) => x.day === today);
+      const st = db.students.find((x) => x.id === sid) || {};
+      const tmin = db.skills.filter((k) => k.sid === sid && k.skill === "typing" && k.metric === "minutes");
+      const byDay = {}; tmin.forEach((k) => (byDay[k.at.slice(0, 10)] = (byDay[k.at.slice(0, 10)] || 0) + k.value));
+      return { ok: true, today, streak, typing_today_min: byDay[today] || 0, typing_days: Object.values(byDay).filter((m) => m >= 12).length, typing: typingStats(sid, today, Object.values(byDay).filter((m) => m >= 12).length), lessons_today: new Set(att.filter((a) => a.passed && a.created_at.slice(0, 10) === today).map((a) => a.lesson_id)).size,
+        badges: db.badges.filter((b) => b.sid === sid).map((b) => ({ badge_id: b.id, earned_at: b.at })), wpm: sk("wpm"), accuracy: sk("accuracy"),
+        surveys: db.surveys.filter((x) => x.sid === sid).map((x) => x.wave), goal_today: prev ? prev.goal_next : "",
+        warmup_done: !!(mine && mine.warmup), closed_today: !!(mine && mine.closed_at), attempts: att.slice(-200).reverse(),
+        coach_today: db.skills.filter((k) => k.sid === sid && (k.skill === "prompt" || k.skill === "coach") && k.at.slice(0, 10) === today).length,
+        coach: db.skills.filter((k) => k.sid === sid && k.skill === "coach" && k.metric === "quiz" && k.lid).reduce((o, k) => ((o[k.lid] = Math.max(o[k.lid] || 0, k.value)), o), {}),
+        help_count: db.helps.filter((h) => h.sid === sid).length, created_at: st.created_at || "" };
+    },
+    save_typing_session: async (sid, d) => {
+      const secs = Math.round(d.active_seconds || 0), chars = d.chars | 0, errors = Math.min(chars, d.errors | 0);
+      if (!d.lines || !chars || secs < 5) return { ok: false };
+      const r = { sid, source: d.source || "gym", level: String(d.level || ""), active_seconds: secs, lines: d.lines, chars, errors,
+        wpm: Math.round(Math.min(150, (chars - errors) / 5 / (secs / 60)) * 10) / 10, accuracy: Math.round(1000 * (chars - errors) / chars) / 10,
+        tricky_keys: d.tricky_keys || {}, created_at: now() };
+      (db.typing = db.typing || []).push(r);
+      db.skills.push({ sid, skill: "typing", metric: "minutes", value: Math.round(secs / 6) / 10, at: now() });
+      if (r.source !== "lesson") { db.skills.push({ sid, skill: "typing", metric: "wpm", value: r.wpm, at: now() }); db.skills.push({ sid, skill: "typing", metric: "accuracy", value: r.accuracy, at: now() }); }
+      save(); return { ok: true, session: r, stats: typingStats(sid, now().slice(0, 10)) };
+    },
+    award_badge: async (sid, id) => { if (db.badges.some((b) => b.sid === sid && b.id === id)) return { ok: true, new: false }; db.badges.push({ sid, id, at: now() }); save(); return { ok: true, new: true }; },
+    log_skill: async (sid, skill, metric, value, lid) => { db.skills.push({ sid, skill, metric, value, lid, at: now() }); save(); return { ok: true }; },
+    log_help: async (sid, lid, step, kind, level, seconds) => { db.helps.push({ sid, lid, step, kind, level, seconds, at: now() }); if (db.helps.length > 500) db.helps.shift(); save(); return { ok: true }; },
+    save_survey: async (sid, wave, answers) => { if (db.surveys.some((x) => x.sid === sid && x.wave === wave)) return { ok: false }; db.surveys.push({ sid, wave, answers, at: now() }); save(); return { ok: true }; },
+    start_warmup: async (sid, game) => { const day = now().slice(0, 10); let x = db.days.find((p) => p.sid === sid && p.day === day); if (!x) db.days.push(x = { sid, day }); x.warmup = game; save(); return { ok: true }; },
+    close_day: async (sid, lessons, goal) => { const day = now().slice(0, 10); let x = db.days.find((p) => p.sid === sid && p.day === day); if (!x) db.days.push(x = { sid, day }); Object.assign(x, { lessons, goal_next: goal, closed_at: now() }); save(); return { ok: true }; },
+    save_project: async (sid, name, html) => { db.notes = db.notes || {}; db.notes[sid + "/" + name + ".html"] = html.length; save(); return { ok: true, file: name + ".html" }; },
+    my_words: async (sid) => (db.words || {})[sid] || {},
+    set_my_words: async (sid, w) => { db.words = db.words || {}; db.words[sid] = w; save(); return { ok: true, words: w }; },
+    check_prompt: async (sid, t) => { const x = (t || "").toLowerCase(), parts = { who: /\b(i am|i'm|main|mera naam|student|class)\b|मैं/.test(x), what: /\b(write|make|explain|translate|likh|bana|samjha|want|need)|लिख|बना|समझा/.test(x), format: /\b(points?|list|table|letter|lines?|words?|short|simple|in hindi|in english)\b|पॉइंट|लाइन/.test(x) };
+      const score = Object.values(parts).filter(Boolean).length, nxt = x.split(/\s+/).length < 4 ? "short" : ["who", "what", "format"].find((k) => !parts[k]) || "done";
+      return { parts, score, next: nxt, coach: { en: "(preview) next: " + nxt, hi: "(preview) अगला: " + nxt }, words: x.split(/\s+/).length }; },
+    try_prompt: async () => ({ text: null, source: "none" }),
+    teacher_week: async () => ({ ok: true, students: [], last_review: null }),
+    teacher_mark_reviewed: async () => ({ ok: true }),
+    save_note: async (sid, name, text) => { db.notes = db.notes || {}; db.notes[sid + "/" + name] = text; save(); return { ok: true, file: name + ".txt" }; },
     rate: async (sid, lid, face) => { db.ratings.push({ sid, lid, face }); save(); },
     log_event: async (sid, kind, detail) => { db.events.push({ sid, kind, detail, at: now() }); if (db.events.length > 500) db.events.shift(); save(); },
     listen: async () => ({ ok: false, error: "no speech engine in browser", text: "" }),
@@ -203,13 +261,9 @@ P.refreshStats = async function () {
   const prog = S.progress || {};
   P.$("#starN").textContent = Object.values(prog).reduce((a, p) => a + (p.status === "done" ? p.stars : 0), 0);
   try {
-    const rows = await P.api.teacher_history(S.student.id);
-    const days = new Set(rows.map((a) => String(a.created_at).slice(0, 10)));
-    let streak = 0; const d = new Date();
-    if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-    while (days.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
-    S.streak = streak; S.todayCount = new Set(rows.filter((a) => a.passed && String(a.created_at).slice(0, 10) === new Date().toISOString().slice(0, 10)).map((a) => a.lesson_id)).size;
-    P.$("#streakN").textContent = streak;
+    // The child's own summary (teacher_history is teacher-only, so the streak used to show 0 in the app).
+    const sum = (S.summary = await P.api.learner_summary(S.student.id));
+    if (sum && sum.ok) { S.streak = sum.streak; S.todayCount = sum.lessons_today; P.$("#streakN").textContent = sum.streak; }
   } catch (e) {}
 };
 /** Big badge when a whole level is finished. */
@@ -279,10 +333,55 @@ P.commandPhrases = function (lang, extra = []) {
   return S.content.intents.intents.flatMap((i) => i[k] || []).concat(extra);
 };
 /** Fuzzy match of what the child said against a list of options [{id, words:[...]}]. */
+/** Two words that differ by a letter or two ("explane" / "explain", "baloon" / "balloon") count as the same. */
+P.fuzzyEq = function (a, b) {
+  a = String(a || "").toLowerCase(); b = String(b || "").toLowerCase();
+  if (a === b) return true;
+  const n = Math.max(a.length, b.length); if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 2) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[b.length] <= (n >= 8 ? 2 : 1);
+};
+const HOMOPHONES = [
+  ["write", "right", "rite"], ["read", "red"], ["see", "sea"], ["know", "no"],
+  ["new", "knew"], ["two", "to", "too"], ["there", "their"], ["here", "hear"],
+  ["for", "four"], ["one", "won"], ["wait", "weight"], ["mail", "male"],
+  ["save", "safe"], ["click", "clik"], ["make", "mac"], ["buy", "by", "bye"],
+];
+function phoneticKey(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z]/g, "")
+    .replace(/^wr/, "r").replace(/^kn/, "n").replace(/ph/g, "f").replace(/wh/g, "w")
+    .replace(/gh/g, "").replace(/(.)\1+/g, "$1").replace(/e$/, "");
+}
+P.soundAlike = function (a, b) {
+  a = String(a || "").toLowerCase().replace(/[^a-z]/g, "");
+  b = String(b || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (!a || !b) return false;
+  if (a === b || P.fuzzyEq(a, b)) return true;
+  if (HOMOPHONES.some((g) => g.includes(a) && g.includes(b))) return true;
+  const pa = phoneticKey(a), pb = phoneticKey(b);
+  return !!(pa && pb && (pa === pb || P.fuzzyEq(pa, pb)));
+};
 P.matchOption = function (text, options) {
   const t = norm(text);
   for (const o of options) for (const w of o.words) { const nw = norm(w); if (nw.trim() && t.includes(nw)) return o.id; }
+  // Nothing exact: the speech engine may have spelled a word a little differently.
+  const heard = t.trim().split(" ").filter((x) => x.length >= 4);
+  if (heard.length && heard.length <= 6) for (const o of options) for (const w of o.words) {
+    const ws = norm(w).trim().split(" ").filter(Boolean);
+    if (ws.length && ws.every((x) => x.length < 4 ? t.includes(" " + x + " ") : heard.some((h) => P.fuzzyEq(h, x)))) return o.id;
+  }
   return null;
+};
+/** The words on the screen right now (tiles, buttons, chips): what a child is most likely to say. */
+P.screenWords = function () {
+  const app = document.getElementById("app"); if (!app) return [];
+  const out = new Set();
+  app.querySelectorAll(".tile .t, button.btn, .chip, .qopt, .mword, .wchip, .lvl .t, .unit .t, .challenge .t, .dp-step .nm").forEach((el) => {
+    const w = (el.textContent || "").replace(/[^\p{L}\p{M}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    if (w && w.length <= 40) out.add(w);
+  });
+  return [...out].slice(0, 30);
 };
 
 const CMD = {
@@ -319,12 +418,12 @@ const CMD = {
   progress: () => (S.student ? P.go("progress") : null),
   continue_learning: () => (S.student ? P.go("lesson", { id: P.nextLessonId() }) : null),
   placement: () => (S.student ? P.go("placement", { i: 0 }) : null),
-  games: () => (S.student ? P.go("level", { id: "L1" }) : null),
+  games: () => (S.student ? P.go(P.screens.games ? "games" : "level", { id: "L1" }) : null),
   open_notepad: () => P.openApp("notepad"),
   open_paint: () => P.openApp("paint"),
   open_calculator: () => P.openApp("calculator"),
   open_files: () => (S.student ? P.api.open_student_folder(S.student.id).then((r) => P.say(r.ok ? { en: "I opened your folder.", hi: "मैंने तुम्हारा फ़ोल्डर खोल दिया।" } : simMsg())) : null),
-  yes: () => { const f = S.pendingYes; S.pendingYes = S.pendingNo = null; if (f) return f(); const b = P.$("[data-yes]"); b ? b.click() : CMD.next(); },
+  yes: () => { P.mood("nod", 1200); const f = S.pendingYes; S.pendingYes = S.pendingNo = null; if (f) return f(); const b = P.$("[data-yes]"); b ? b.click() : CMD.next(); },
   no: () => { const f = S.pendingNo; S.pendingYes = S.pendingNo = null; if (f) return f(); const b = P.$("[data-no]"); if (b) b.click(); },
 };
 const simMsg = () => ({ en: "In the practice version I cannot open apps. On the school laptop I can.", hi: "अभ्यास वाले वर्ज़न में मैं ऐप नहीं खोल सकती। स्कूल के लैपटॉप पर खोल सकती हूँ।" });
@@ -388,6 +487,7 @@ P.handleUtterance = async function (text, opts = {}) {
    the AI (when switched on) re-explains; otherwise she says it again slowly. */
 P.setExplain = (e) => { S.explain = e && e.say ? Object.assign({ tries: 0 }, e) : null; };
 P.explainAgain = async function (mode) {
+  if (S.run && S.screen === "lesson") S.run.helped = true; // asked didi to explain: not "on my own"
   const e = S.explain;
   if (!e) return P.say({ en: "Ask me something first. Then I can explain it again.", hi: "पहले मुझसे कुछ पूछो। फिर मैं उसे दोबारा समझाऊँगी।" }).then(() => P.converse());
   let line = null;
@@ -412,13 +512,15 @@ P.checkUnderstood = async function (onYes, first) {
   await P.say(first ? { en: "Did you understand?", hi: "समझ आया?" } : { en: "Is it clear now?", hi: "अब समझ आया?" }, { remember: false });
   S.pendingYes = onYes || (() => P.say({ en: "Great! You can ask me more, or say: next.", hi: "बहुत बढ़िया! और पूछो, या बोलो: आगे।" }, { remember: false }).then(() => P.converse()));
   S.pendingNo = () => P.explainAgain("simpler");
-  return P.converse();
+  return P.converse(6, P.YESNO);
 };
 /** Wait for the child's reply without a tap (only when the laptop can listen). */
-P.converse = function (seconds) {
+P.converse = function (seconds, expect) {
   if (!(S.caps && S.caps.stt.available) || S.busy) return Promise.resolve(null);
-  return P.listen({ seconds: seconds || 6, quiet: true });
+  return P.listen({ seconds: seconds || 6, quiet: true, expect });
 };
+/** Words a yes/no question waits for: tried first, so a short "हाँ" is heard as हाँ. */
+P.YESNO = ["haan", "हाँ", "हां", "ha", "yes", "nahi", "नहीं", "no", "samajh aaya", "समझ आया", "समझ नहीं आया", "aage", "आगे", "next"];
 /** Help is spoken, not typed: a child who cannot read yet hears what to say. */
 P.spokenHelp = async function () {
   P.showSayList(true);
@@ -466,7 +568,9 @@ P.listen = async function (opts = {}) {
   S.busy = true; P.sound("listen"); P.setState("listening"); P.$("#you").textContent = "";
   try {
     const phrases = opts.phrases || null;
-    const r = await P.api.listen(S.lang, phrases, opts.seconds || 8);
+    // What the screen is waiting for first; else every label on the screen, as hints for the speech engine.
+    const expect = (opts.expect || (S.expect && S.expect.length ? S.expect : P.screenWords())).filter(Boolean).slice(0, 30);
+    const r = await P.api.listen(S.lang, phrases, opts.seconds || 8, opts.mode || "auto", expect.length ? expect : null);
     P.setState("idle");
     if (!r || !r.ok) return null;
     if (!r.text) { if (!opts.quiet) P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" }); return null; }
@@ -521,7 +625,8 @@ P.setLang = function (l, speak, noRender) {
 P.screens = {};
 P.go = function (screen, params) {
   if (S.busy) P.api.cancel_listen(); // stop waiting for an answer to the old screen
-  P.stopTalking(); S.combo = 0; S.hook = null; S.onDontKnow = null; S.pendingYes = S.pendingNo = null; S.screen = screen; S.params = params || {};
+  P.stopTalking(); S.combo = 0; S.hook = null; S.expect = null; S.onDontKnow = null; S.pendingYes = S.pendingNo = null; S.screen = screen; S.params = params || {};
+  if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
   P.$("#you").textContent = ""; P.openAsk(false); P.$("#overlay").innerHTML = "";
   window.scrollTo(0, 0); P.render(true);
 };
@@ -554,8 +659,9 @@ P.frontier = function () {
   all.forEach((l, i) => { if (isDone(prog, l.id)) lastDone = i; });
   return Math.max(firstUndone < 0 ? all.length - 1 : firstUndone, Math.min(lastDone + 1, all.length - 1));
 };
-P.lessonOpen = (id) => { const i = P.allLessons().findIndex((l) => l.id === id); return i >= 0 && i <= P.frontier(); };
-P.levelOpen = (lvId) => { const lv = S.content.curriculum.levels.find((l) => l.id === lvId); return !!lv && P.lessonOpen(lv.lessons[0].id); };
+/* All stages and lessons are open for every child, while nextLessonId still guides them forward. */
+P.lessonOpen = (id) => P.allLessons().some((l) => l.id === id);
+P.levelOpen = (lvId) => !!(S.content.curriculum.levels || []).some((l) => l.id === lvId);
 P.nextLessonId = function () {
   // Keep moving forward: the first unfinished lesson after the furthest one done, else any unfinished one.
   const prog = S.progress || {}, all = P.allLessons();

@@ -761,6 +761,25 @@ class Helper:
             return {"id": matched["id"], "title": matched["title"], "text": matched["say"], "source": "glossary"}
         return {"id": "unknown", "title": query, "text": self.faq.get("unknown") or self.safety.messages["unknown"], "source": "none"}
 
+    def try_prompt(self, prompt: str, lang: str) -> dict:
+        """Stage 3: run the child's own (already coached) prompt on the offline model, kept short and safe."""
+        from .prompting import TRY_SYSTEM
+        blocked = self.safety.check_input(prompt)
+        if blocked:
+            return {"text": self.safety.messages[blocked], "source": "safety"}
+        if not self.ready:
+            return {"text": None, "source": "none"}
+        language = "Hindi" if lang == "hi" else "English"
+        refusal = self.safety.messages["unknown"]["hi" if lang == "hi" else "en"]
+        try:
+            out = self._chat(prompt[:600], "practising AI prompts", language, max_tokens=160, timeout=25.0,
+                             system=TRY_SYSTEM.format(language=language, refusal=refusal))
+            if out and self.safety.check_output(out, max_sentences=8):
+                return {"text": out, "source": "ai"}
+        except Exception as e:  # noqa: BLE001
+            self.log(f"llm try_prompt: {e}")
+        return {"text": None, "source": "none"}
+
     def tip(self, kind: str, text: str, lang: str) -> dict:
         """One improvement tip for a student's email or interview answer."""
         if not (self.ready and self.may_teach) or self.safety.check_input(text):

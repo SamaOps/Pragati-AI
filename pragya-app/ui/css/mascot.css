@@ -33,3 +33,9 @@
 @keyframes pm-hop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-7px) scale(1.04,.97)}}
 @keyframes pm-shake{20%,60%{transform:rotate(-7deg)}40%,80%{transform:rotate(7deg)}}
 @media (prefers-reduced-motion:reduce){.pm *{animation:none!important;transition:none!important}}
+/* nod (yes, I understood) and clap (a win) */
+[data-mood=nod] .pm-head{animation:pm-yes .5s 2 ease-in-out}
+[data-mood=clap] .pm-open{opacity:0}
+[data-mood=clap] .pm-joy{opacity:1}
+[data-mood=clap] .pm-head{animation:pm-hop .4s 3 ease-out}
+@keyframes pm-yes{0%,100%{transform:translateY(0)}50%{transform:translateY(5px) rotate(1deg)}}
