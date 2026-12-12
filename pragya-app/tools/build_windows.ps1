@@ -34,6 +34,7 @@ $env:PRAGATI_VERSION = $version
   --collect-all vosk `
   --collect-all uiautomation `
   --collect-all onnxruntime `
+  --collect-data faster_whisper `
   --hidden-import tkinter `
   --hidden-import webview.platforms.edgechromium `
   pragya\__main__.py
