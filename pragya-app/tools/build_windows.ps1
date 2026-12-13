@@ -47,6 +47,9 @@ function Sign-File($path) {
 }
 if ($Sign) { Sign-File "dist\Pragati\Pragati.exe" }
 
+# Every model file and its size, so each laptop can tell a half-copied pendrive from a good one.
+if (Test-Path models) { .\.venv\Scripts\python tools\models_manifest.py models }
+
 # Big files stay outside the exe so they can be updated without a rebuild.
 foreach ($d in "models", "bin") {
   if (Test-Path $d) { Copy-Item $d "dist\Pragati\$d" -Recurse -Force }
@@ -67,7 +70,10 @@ if ($Installer) {
   if (Test-Path $usb) { Remove-Item $usb -Recurse -Force }
   New-Item -ItemType Directory $usb | Out-Null
   Copy-Item dist\PragatiSetup.exe $usb
-  if (Test-Path models) { Copy-Item models "$usb\models" -Recurse }
+  if (Test-Path models) {
+    Copy-Item models "$usb\models" -Recurse
+    Get-ChildItem "$usb\models" -Recurse -Force -Include "._*", ".DS_Store" | Remove-Item -Force -ErrorAction SilentlyContinue
+  }
   if (Test-Path pragya.config.json) { Copy-Item pragya.config.json $usb }
   if (Test-Path bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe) { Copy-Item bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe $usb }
   Write-Host "Done: $usb  -> copy this folder to a USB stick and run PragatiSetup.exe on each laptop."

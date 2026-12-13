@@ -17,8 +17,8 @@
     nextKey: { en: "Next key", hi: "अगला बटन" },
     check: { en: "Check my work", hi: "काम जाँचो" },
     showMe: { en: "Show me", hi: "सिखाओ" },
-    watching: { en: "Pragati is watching your screen", hi: "प्रगति तुम्हारी स्क्रीन देख रही है" },
-    inTitle: { en: "Namaste! I am Pragati didi", hi: "नमस्ते! मैं प्रगति दीदी हूँ" },
+    watching: { en: "Computer Didi is watching your screen", hi: "कंप्यूटर दीदी तुम्हारी स्क्रीन देख रही है" },
+    inTitle: { en: "Namaste! I am Computer Didi", hi: "नमस्ते! मैं कंप्यूटर दीदी हूँ" },
     inSub: { en: "Your friendly computer teacher. Where shall we start?", hi: "तुम्हारी कंप्यूटर टीचर। चलो बताओ, कहाँ से शुरू करें?" },
     inTerms: { en: "Computer Words", hi: "कंप्यूटर शब्द" },
     inKeys: { en: "Keyboard Practice", hi: "कीबोर्ड सीखो" },
@@ -32,7 +32,7 @@
     notepad: { en: "Open Notepad", hi: "नोटपैड खोलो" },
     folder: { en: "Make a folder", hi: "फ़ोल्डर बनाओ" },
     help: { en: "What can I say?", hi: "क्या बोलूँ?" },
-    type: { en: "Ask Pragati anything…", hi: "प्रगति से कुछ भी पूछो…" },
+    type: { en: "Ask Computer Didi anything…", hi: "कंप्यूटर दीदी से कुछ भी पूछो…" },
     step: { en: "Step", hi: "चरण" },
     noMic: { en: "Mic not ready: type your question below.", hi: "माइक तैयार नहीं: नीचे लिखो।" },
   };
@@ -76,7 +76,7 @@
     const div = document.createElement("div");
     div.id = "typingMsg";
     div.className = "msg ai typing";
-    div.innerHTML = `<span class="tag">Pragati AI</span><span class="dots"><i></i><i></i><i></i></span>`;
+    div.innerHTML = `<span class="tag">Computer Didi</span><span class="dots"><i></i><i></i><i></i></span>`;
     feed.appendChild(div);
     feed.scrollTop = feed.scrollHeight;
   }
@@ -225,7 +225,7 @@
       const now = Date.now();
       if (t && t === lastAiSay && now - lastAiAt < 1800) return;
       lastAiSay = t; lastAiAt = now;
-      addFeed("ai", t, "Pragati AI");
+      addFeed("ai", t, "Computer Didi");
       expand(true);
       return speak(t, S.lang);
     },
@@ -277,7 +277,33 @@
       const r = await S.api.listen();
       if (r && r.ok === false && r.error) {
         setState("idle");
-        $("#cap").textContent = r.error;
+        if (r.error_code === "mic_permission") {
+          const msg = S.lang === "hi"
+            ? "माइक की अनुमति बंद है। कृपया Windows Settings → Privacy → Microphone में जाकर माइक ऑन करें, या नीचे टाइप करें।"
+            : "Microphone access is blocked. Please allow microphone in Windows Settings → Privacy → Microphone, or type below.";
+          $("#cap").textContent = msg;
+          addFeed("ai", msg);
+          expand(true);
+          if ($("#askIn")) $("#askIn").focus();
+          if (S.api && S.api.open_mic_settings) {
+            const btn = document.createElement("button");
+            btn.className = "btn";
+            btn.style.cssText = "margin:4px 0 8px;font-size:12px;padding:6px 10px;";
+            btn.textContent = S.lang === "hi" ? "⚙️ माइक सेटिंग खोलें" : "⚙️ Open Mic Settings";
+            btn.onclick = () => S.api.open_mic_settings();
+            $("#feed")?.appendChild(btn);
+          }
+        } else if (r.error_code === "mic_missing") {
+          const msg = S.lang === "hi"
+            ? "माइक नहीं मिला। चेक करें कि माइक जुड़ा है या नहीं — आप नीचे टाइप भी कर सकते हैं।"
+            : "No microphone found. Please check your mic, or type below.";
+          $("#cap").textContent = msg;
+          addFeed("ai", msg);
+          expand(true);
+          if ($("#askIn")) $("#askIn").focus();
+        } else {
+          $("#cap").textContent = r.error;
+        }
         return;
       }
       if (r && r.text && !r.unsure) {
@@ -349,6 +375,7 @@
       send_text: async (t) => { const r = await call("send_text", t); drain(); return r; },
       button: async (b) => { const r = await call("button", b); if (b !== "lessons") drain(); return r; },
       voice_start: () => call("voice_start"),
+      voice_log: (m) => call("voice_log", m),
     };
   }
 
@@ -362,8 +389,8 @@
         const b = await call("boot");
         setTimeout(() => {
           Orb.say({
-            en: "Hello! I am Pragati, your AI laptop helper. Ask me anything or tap Play & Learn to start.",
-            hi: "नमस्ते! मैं प्रगति हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए खेल और पाठ दबाओ।",
+            en: "Hello! I am Computer Didi, your AI laptop helper. Ask me anything or tap Play & Learn to start.",
+            hi: "नमस्ते! मैं कंप्यूटर दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए खेल और पाठ दबाओ।",
           });
           Orb.ui({ mode: "help" });
         }, 300);
@@ -493,6 +520,11 @@
       S.api = await bridge();
       await V.init({ api: () => S.api, caps: () => S.caps, cap: () => $("#cap"), state: (st) => setState(st), claim: () => S.api.voice_start && S.api.voice_start() });
       S.caps = await S.api.boot();
+      if (S.caps && S.caps.setup_problems && S.caps.setup_problems.length) { // copied models are incomplete: say it plainly
+        addFeed("ai", S.lang === "hi"
+          ? "⚠️ टीचर के लिए: कुछ फ़ाइलें पूरी कॉपी नहीं हुईं, इसलिए आवाज़, सुनना या AI ठीक से काम नहीं करेंगे। पेनड्राइव से models फ़ोल्डर फिर से कॉपी करें। (" + S.caps.setup_problems[0] + ")"
+          : "⚠️ For the teacher: some files were not copied completely, so voice, listening or AI may not work. Copy the models folder from the pendrive again. (" + S.caps.setup_problems[0] + ")", "Setup");
+      }
       S.lang = (S.caps && S.caps.lang) || S.lang;
       labels();
       expand(true);

@@ -14,7 +14,8 @@
     "say again",
     "again",
     "once more",
-    "what did you say"
+    "what did you say",
+    "again please"
    ],
    "roman": [
     "dobara",
@@ -22,13 +23,21 @@
     "fir se",
     "dubara",
     "dobara bolo",
-    "phir se bolo"
+    "phir se bolo",
+    "ek baar aur",
+    "ek bar aur",
+    "phir se sunao"
    ],
    "hi": [
     "दोबारा",
     "फिर से",
     "फिर से बोलो",
-    "दोबारा बोलो"
+    "दोबारा बोलो",
+    "रिपीट",
+    "रिपीट करो",
+    "एक बार और",
+    "एक बार और बोलो",
+    "फिर से सुनाओ"
    ]
   },
   {
@@ -46,20 +55,27 @@
     "finished",
     "go ahead",
     "continue",
-    "okay next"
+    "okay next",
+    "next please"
    ],
    "roman": [
     "aage",
     "aage chalo",
     "ho gaya",
     "hogaya",
-    "agla"
+    "agla",
+    "aage badho",
+    "agla wala"
    ],
    "hi": [
     "आगे",
     "आगे चलो",
     "हो गया",
-    "अगला"
+    "अगला",
+    "नेक्स्ट",
+    "डन",
+    "आगे बढ़ो",
+    "अगला वाला"
    ]
   },
   {
@@ -77,11 +93,16 @@
    "roman": [
     "peeche",
     "piche",
-    "wapas"
+    "wapas",
+    "peeche jao",
+    "wapas jao"
    ],
    "hi": [
     "पीछे",
-    "वापस"
+    "वापस",
+    "बैक",
+    "पीछे जाओ",
+    "वापस जाओ"
    ]
   },
   {
@@ -125,12 +146,17 @@
    "roman": [
     "madad",
     "madad karo",
-    "help karo"
+    "help karo",
+    "meri madad karo",
+    "help chahiye"
    ],
    "hi": [
     "मदद",
     "मदद करो",
-    "हेल्प"
+    "हेल्प",
+    "हेल्प करो",
+    "मेरी मदद करो",
+    "हेल्प चाहिए"
    ]
   },
   {
@@ -425,11 +451,18 @@
    "roman": [
     "dheere",
     "dheere bolo",
-    "dhire"
+    "dhire",
+    "dheere dheere bolo",
+    "aaram se bolo"
    ],
    "hi": [
     "धीरे",
-    "धीरे बोलो"
+    "धीरे बोलो",
+    "स्लो",
+    "स्लोली",
+    "धीरे धीरे बोलो",
+    "धीरे-धीरे बोलो",
+    "आराम से बोलो"
    ]
   },
   {
@@ -448,12 +481,16 @@
    "roman": [
     "jaldi",
     "jaldi bolo",
-    "tez"
+    "tez",
+    "jaldi jaldi bolo"
    ],
    "hi": [
     "जल्दी",
     "जल्दी बोलो",
-    "तेज़"
+    "तेज़",
+    "फास्ट",
+    "फ़ास्ट",
+    "जल्दी जल्दी बोलो"
    ]
   },
   {
@@ -473,12 +510,15 @@
    "roman": [
     "ruko",
     "bas",
-    "chup"
+    "chup",
+    "ruk jao"
    ],
    "hi": [
     "रुको",
     "बस",
-    "चुप"
+    "चुप",
+    "स्टॉप",
+    "रुक जाओ"
    ]
   },
   {
@@ -544,12 +584,19 @@
    "roman": [
     "seekhna hai",
     "sikhao",
-    "shuru karo"
+    "shuru karo",
+    "start karo",
+    "chalo shuru karo",
+    "padhao"
    ],
    "hi": [
     "सीखना है",
     "सिखाओ",
-    "शुरू करो"
+    "शुरू करो",
+    "स्टार्ट",
+    "स्टार्ट करो",
+    "चलो शुरू करो",
+    "पढ़ाओ"
    ]
   },
   {
@@ -574,7 +621,9 @@
    "hi": [
     "खेल",
     "खेलना है",
-    "गेम"
+    "गेम",
+    "गेम खेलना है",
+    "गेम्स"
    ]
   },
   {
@@ -682,14 +731,19 @@
     "ha",
     "ji",
     "haan ji",
-    "theek hai"
+    "theek hai",
+    "haan didi"
    ],
    "hi": [
     "हाँ",
     "हां",
     "जी",
     "हाँ जी",
-    "ठीक है"
+    "ठीक है",
+    "यस",
+    "ओके",
+    "ओके दीदी",
+    "हाँ दीदी"
    ]
   },
   {
@@ -709,11 +763,14 @@
    "roman": [
     "nahi",
     "nahin",
-    "na"
+    "na",
+    "nahi didi"
    ],
    "hi": [
     "नहीं",
-    "ना"
+    "ना",
+    "नो",
+    "नहीं दीदी"
    ]
   },
   {

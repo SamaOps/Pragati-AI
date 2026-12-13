@@ -240,6 +240,23 @@
     }));
   };
 
+  /* ---------- build: tap the English words in the right order to make the sentence (Hindi meaning shown) */
+  G.build = function (el, step, done) {
+    const words = step.sentence.split(" "); let n = 0, wrong = 0;
+    el.innerHTML = `${step.meaning ? `<div class="build-hi">${T(step.meaning)}</div>` : ""}<div class="build-line">${words.map((_, i) => `<span class="bslot" data-s="${i}"></span>`).join("")}</div>
+      <div class="order-pool">${shuffle(words.map((w, i) => ({ w, i }))).map(({ w, i }) => `<button class="ostep bword" data-i="${i}" data-w="${P.esc(w.toLowerCase())}">${P.esc(w)}</button>`).join("")}</div>`;
+    el.querySelectorAll(".bword").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.w === words[n].toLowerCase()) { // the same word twice: either tile is right
+        const slot = el.querySelector(`[data-s="${n}"]`); slot.textContent = words[n]; slot.classList.add("filled"); b.remove(); P.sound("pop"); n++;
+        if (n === words.length) { P.sound("ok"); P.say({ en: step.sentence, hi: `«${step.sentence}»` }).then(() => done({ mistakes: wrong > 3 ? 2 : wrong > 1 ? 1 : 0 })); }
+      } else {
+        wrong++; P.sound("bad"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        if (wrong % 2 === 0) { const h = [...el.querySelectorAll(".bword")].find((x) => x.dataset.w === words[n].toLowerCase()); h && h.classList.add("hint"); }
+        P.say(n === 0 ? { en: "Not yet. Which word comes first?", hi: "अभी नहीं। पहला शब्द कौन सा होगा?" } : { en: `Not yet. What comes after "${words[n - 1]}"?`, hi: `अभी नहीं। «${words[n - 1]}» के बाद क्या आएगा?` }, { remember: false });
+      }
+    }));
+  };
+
   /* ---------- hover: move the arrow over each star to light it (no clicking) */
   G.hover = function (el, step, done) {
     const total = step.count || 6; let lit = 0;

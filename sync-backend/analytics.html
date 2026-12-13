@@ -215,7 +215,20 @@
     }
     .pill.good { background: var(--good-soft); color: #86efac; border-color: rgba(34, 197, 94, .32); }
     .pill.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, .32); }
+    .pill.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, .35); }
     .muted { color: var(--muted); }
+    .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .date-range { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 9px; padding: 3px 8px; }
+    .date-range input[type="date"] { border: none; padding: 4px; background: transparent; font-size: 12.5px; color-scheme: dark; }
+    .date-range input[type="date"]:focus { box-shadow: none; }
+    .bar-col.selected .bar-fill { background: linear-gradient(180deg, #fde047, #f59e0b); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4); }
+    .bar-col { cursor: pointer; }
+    tr.selected-row td { background: rgba(245, 158, 11, 0.12) !important; }
+    .period-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; margin-bottom: 14px; border-radius: 12px;
+      background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); font-size: 13px;
+    }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #cbd5e1; }
 
     /* Student Drawer */
@@ -257,15 +270,24 @@
           </div>
         </div>
         <div class="controls">
-          <select id="schoolSelect" style="max-width: 240px;"><option value="">All Schools</option></select>
+          <select id="schoolSelect" style="max-width: 220px;"><option value="">All Schools</option></select>
           <select id="daysSelect">
+            <option value="today">Today (IST)</option>
+            <option value="yesterday">Yesterday (IST)</option>
             <option value="7">Last 7 days</option>
             <option value="14">Last 14 days</option>
             <option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option>
             <option value="365">Last 365 days</option>
+            <option value="custom">Custom Range</option>
           </select>
+          <div class="date-range" title="Filter by IST date range">
+            <input id="fromDate" type="date" aria-label="From date" />
+            <span class="muted">→</span>
+            <input id="toDate" type="date" aria-label="To date" />
+          </div>
           <button id="refreshBtn" class="primary">↻ Refresh</button>
+          <button id="autoBtn" class="ghost" title="Auto-refresh every 60s">⏱ Auto: Off</button>
           <button id="csvBtn">⬇ Export CSV</button>
           <button id="logoutBtn" class="ghost">Disconnect</button>
         </div>
@@ -276,6 +298,10 @@
       <div id="statusBanner" class="info hidden"></div>
 
       <section class="kpis" id="kpiGrid"></section>
+
+      <div id="insightsStrip" class="period-strip hidden" style="background: rgba(26, 36, 54, 0.72); border-color: var(--border);"></div>
+
+      <div id="periodStrip" class="period-strip hidden"></div>
 
       <section class="grid-2">
         <div class="card">
@@ -323,8 +349,9 @@
           <button class="tab" data-tab="students">Students (<span id="tabStudentsCount">0</span>)</button>
           <button class="tab" data-tab="laptops">Laptops (<span id="tabLaptopsCount">0</span>)</button>
         </div>
-        <div id="filterPill" class="hidden">
-          <span class="pill amber">Filtered by school <button id="clearSchoolBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Show All</button></span>
+        <div id="filterPills" class="filters-row">
+          <span id="filterPill" class="pill amber hidden">Filtered by school <button id="clearSchoolBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Show All</button></span>
+          <span id="datePill" class="pill amber hidden">Date: <strong id="datePillVal"></strong> <button id="clearDateBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Clear</button></span>
         </div>
       </div>
 
@@ -360,9 +387,35 @@
         <div class="section-head">
           <div>
             <h2>Students Progress</h2>
-            <div class="sub">Click any student to see their day-by-day progress and completed lessons</div>
+            <div class="sub">Click any student to see their day-by-day progress and completed lessons (or click a date above to filter by that day)</div>
           </div>
-          <input id="studentSearch" type="search" placeholder="Search name, ID, class, school..." style="min-width: 250px;" />
+          <div class="filters-row">
+            <input id="studentSearch" type="search" placeholder="Search name, ID, school..." style="min-width: 190px;" />
+            <select id="classFilter"><option value="">All Classes</option></select>
+            <select id="langFilter">
+              <option value="">All Langs</option>
+              <option value="hi">Hindi (hi)</option>
+              <option value="en">English (en)</option>
+            </select>
+            <select id="stageFilter">
+              <option value="">All Stages</option>
+              <option value="1">Stage 1</option><option value="2">Stage 2</option><option value="3">Stage 3</option>
+              <option value="4">Stage 4</option><option value="5">Stage 5</option><option value="6">Stage 6</option>
+              <option value="7">Stage 7</option><option value="8">Stage 8</option><option value="9">Stage 9</option>
+            </select>
+            <select id="helpFilter">
+              <option value="">All Statuses</option>
+              <option value="help">⚠️ Needs Teacher Help</option>
+              <option value="alone">🏆 Stage 1 Independent</option>
+            </select>
+            <select id="sortFilter">
+              <option value="recent">Sort: Last Active</option>
+              <option value="lessons">Sort: Lessons Done</option>
+              <option value="minutes">Sort: Minutes</option>
+              <option value="wpm">Sort: Typing WPM</option>
+              <option value="stars">Sort: Stars</option>
+            </select>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -379,6 +432,7 @@
                 <th class="num">Typing WPM</th>
                 <th class="num">Accuracy</th>
                 <th class="num">Stars</th>
+                <th>Status</th>
                 <th>Last Active</th>
               </tr>
             </thead>
@@ -390,8 +444,22 @@
 
       <section id="tab-laptops" class="card hidden">
         <div class="section-head">
-          <h2>Registered Laptops</h2>
-          <span class="sub" id="unassignedNote"></span>
+          <div>
+            <h2>Registered Laptops</h2>
+            <span class="sub" id="unassignedNote"></span>
+          </div>
+          <div class="filters-row">
+            <input id="laptopSearch" type="search" placeholder="Search ID, serial, model, school..." style="min-width: 210px;" />
+            <select id="versionFilter"><option value="">All Versions</option></select>
+            <select id="updateStatusFilter">
+              <option value="">All Update Statuses</option>
+              <option value="up_to_date">up_to_date</option>
+              <option value="installer_ready">installer_ready</option>
+              <option value="installer_launched">installer_launched</option>
+              <option value="downloading">downloading</option>
+              <option value="offline_or_error">offline_or_error</option>
+            </select>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -403,6 +471,7 @@
                 <th>Model</th>
                 <th class="num">RAM (GB)</th>
                 <th>App Version</th>
+                <th>Update Status</th>
                 <th>Last Sync</th>
               </tr>
             </thead>
@@ -416,8 +485,30 @@
   <script>
     const TOKEN_KEY = "pragati_report_token";
     let reportData = null;
+    let selectedDay = "";
 
     const $ = (id) => document.getElementById(id);
+
+    function istDayStr(offsetDays = 0) {
+      const now = new Date();
+      const istMs = now.getTime() + (5.5 * 3600 * 1000) + offsetDays * 86400000;
+      return new Date(istMs).toISOString().slice(0, 10);
+    }
+
+    function syncDateInputsFromPreset() {
+      const val = $("daysSelect").value;
+      if (val === "today") {
+        $("fromDate").value = istDayStr(0);
+        $("toDate").value = istDayStr(0);
+      } else if (val === "yesterday") {
+        $("fromDate").value = istDayStr(-1);
+        $("toDate").value = istDayStr(-1);
+      } else if (val !== "custom") {
+        const n = Number(val) || 30;
+        $("fromDate").value = istDayStr(-(n - 1));
+        $("toDate").value = istDayStr(0);
+      }
+    }
 
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, (c) => ({
@@ -434,6 +525,17 @@
       } catch {
         return iso;
       }
+    }
+
+    function fmtDur(minutes) {
+      const m = Number(minutes);
+      if (!Number.isFinite(m) || m <= 0) return "0m";
+      if (m < 1) return `${Math.max(1, Math.round(m * 60))}s`;
+      const totalMin = Math.round(m);
+      const hrs = Math.floor(totalMin / 60);
+      const rem = totalMin % 60;
+      if (hrs <= 0) return `${totalMin}m`;
+      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
     }
 
     function getToken() {
@@ -464,13 +566,27 @@
       $("appView").classList.remove("hidden");
     }
 
+    function buildReportParams(extra = {}) {
+      const udise = $("schoolSelect").value || "";
+      const from = $("fromDate").value || "";
+      const to = $("toDate").value || "";
+      const preset = $("daysSelect").value || "30";
+      const params = new URLSearchParams(extra);
+      if (udise) params.set("udise", udise);
+      if (from || to) {
+        if (from) params.set("from_date", from);
+        if (to) params.set("to_date", to);
+      } else if (/^\d+$/.test(preset)) {
+        params.set("days", preset);
+      }
+      return params;
+    }
+
     async function loadReport() {
       const token = getToken();
       if (!token) { showAuth(); return; }
-      const days = $("daysSelect").value || "30";
       const udise = $("schoolSelect").value || "";
-      const params = new URLSearchParams({ days });
-      if (udise) params.set("udise", udise);
+      const params = buildReportParams();
 
       $("filterPill").classList.toggle("hidden", !udise);
       const banner = $("statusBanner");
@@ -479,7 +595,8 @@
 
       try {
         const res = await fetch(`/report?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store"
         });
         if (res.status === 401) {
           clearToken();
@@ -488,6 +605,9 @@
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         reportData = await res.json();
+        if (selectedDay && !(reportData.daily || []).some((d) => d.day === selectedDay)) {
+          selectedDay = "";
+        }
         banner.classList.add("hidden");
         showApp();
         renderAll();
@@ -506,18 +626,31 @@
       if (!$("schoolSelect").value) {
         const opts = ['<option value="">All Schools</option>'].concat(
           (reportData.schools || []).map((sc) =>
-            `<option value="${esc(sc.udise)}">${esc(sc.school)} (${esc(sc.udise)})</option>`
+            `<option value="${esc(sc.udise)}">${esc(sc.school)}${sc.udise !== "__unassigned__" ? ` (${esc(sc.udise)})` : ""}</option>`
           )
         );
         $("schoolSelect").innerHTML = opts.join("");
       }
+
+      const classes = [...new Set(allStudents().map((st) => st.cls).filter((c) => c != null && c !== ""))]
+        .sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)));
+      const prevCls = $("classFilter").value;
+      $("classFilter").innerHTML = ['<option value="">All Classes</option>']
+        .concat(classes.map((c) => `<option value="${esc(c)}">Class ${esc(c)}</option>`)).join("");
+      if (classes.map(String).includes(prevCls)) $("classFilter").value = prevCls;
+
+      const versions = [...new Set(allLaptops().map((l) => l.app_version).filter(Boolean))].sort().reverse();
+      const prevVer = $("versionFilter").value;
+      $("versionFilter").innerHTML = ['<option value="">All Versions</option>']
+        .concat(versions.map((v) => `<option value="${esc(v)}">v${esc(v)}</option>`)).join("");
+      if (versions.includes(prevVer)) $("versionFilter").value = prevVer;
 
       const l = s.learning || {};
       const kpis = [
         ["Schools", s.schools ?? 0, "Registered schools", "🏫", "#6366f1"],
         ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`, "💻", "#22d3ee"],
         ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`, "🎓", "#a855f7"],
-        ["Sessions", s.sessions ?? 0, `${s.minutes ?? 0}m learning`, "🕒", "#f59e0b"],
+        ["Sessions", s.sessions ?? 0, `${fmtDur(s.minutes)} total time`, "🕒", "#f59e0b"],
         ["Avg Typing", l.typing_avg_wpm != null ? `${l.typing_avg_wpm} WPM` : "—", l.typing_avg_gain_wpm != null ? `+${l.typing_avg_gain_wpm} WPM gain` : `${l.typing_children ?? 0} typing`, "⌨️", "#3b82f6"],
         ["Lessons Done", s.lessons_done ?? 0, l.stage1_done_pct != null ? `${l.stage1_done_pct}% Stage 1 done` : "Passed lessons", "✅", "#22c55e"]
       ];
@@ -532,15 +665,64 @@
         </div>
       `).join("");
 
+      renderInsights(l);
       renderChartAndDaily();
       renderSchools();
       renderStudents();
       renderLaptops();
     }
 
+    function renderInsights(l) {
+      const strip = $("insightsStrip");
+      const needCount = l.children_needing_teacher ?? 0;
+      const items = [
+        `<span class="pill">🏆 Stage 1 Independent: <strong>${l.stage1_alone_pct ?? "—"}%</strong> (${l.stage1_done_pct ?? "—"}% done)</span>`,
+        `<span class="pill">⌨️ 10+ WPM: <strong>${l.typing_10_wpm_pct ?? "—"}%</strong> · 20+ WPM: <strong>${l.typing_20_wpm_pct ?? "—"}%</strong></span>`,
+        `<span class="pill">💬 Confidence: <strong>${l.confidence_start_avg ?? "—"}/3</strong>${l.confidence_gain_avg != null ? ` (${l.confidence_gain_avg >= 0 ? "+" : ""}${l.confidence_gain_avg})` : ""}</span>`,
+        `<span class="pill">🔁 Retention: 4w <strong>${l.retention_4w_pct ?? "—"}%</strong> · 8w <strong>${l.retention_8w_pct ?? "—"}%</strong></span>`,
+      ];
+      const alertBtn = `<button id="needHelpQuickBtn" class="${needCount ? "" : "ghost"}" style="padding:4px 10px; font-size:12px; ${needCount ? "background:var(--amber-soft); border-color:rgba(245,158,11,.45); color:#fcd34d;" : ""}">⚠️ Needs Teacher Help: <strong>${needCount}</strong></button>`;
+      strip.innerHTML = `<div class="filters-row"><strong>📊 Learning Outcomes</strong>${items.join("")}</div>${alertBtn}`;
+      strip.classList.remove("hidden");
+      $("needHelpQuickBtn").addEventListener("click", () => {
+        $("helpFilter").value = needCount ? "help" : "";
+        switchTab("students");
+        renderStudents();
+      });
+    }
+
+    function renderPeriodStrip() {
+      const strip = $("periodStrip");
+      const daily = reportData?.daily || [];
+      const rows = selectedDay ? daily.filter((d) => d.day === selectedDay) : daily;
+      $("datePill").classList.toggle("hidden", !selectedDay);
+      $("datePillVal").textContent = selectedDay;
+      if (!rows.length) {
+        strip.classList.add("hidden");
+        return;
+      }
+      const tot = rows.reduce((acc, d) => ({
+        sessions: acc.sessions + Number(d.sessions || 0),
+        minutes: acc.minutes + Number(d.minutes || 0),
+        lessons: acc.lessons + Number(d.lessons_passed || 0),
+        students: Math.max(acc.students, Number(d.students_active || 0)),
+      }), { sessions: 0, minutes: 0, lessons: 0, students: 0 });
+      const label = selectedDay ? `📅 Selected Date: <strong>${esc(selectedDay)}</strong>` : `📅 Range (${esc($("fromDate").value || "—")} → ${esc($("toDate").value || "—")})`;
+      strip.innerHTML = `
+        <div>${label}</div>
+        <div class="filters-row">
+          <span class="pill">${selectedDay ? `${tot.students} active students` : `${rows.length} active day(s)`}</span>
+          <span class="pill">${tot.sessions} sessions</span>
+          <span class="pill">${fmtDur(tot.minutes)}</span>
+          <span class="pill good">${tot.lessons} lessons passed</span>
+        </div>`;
+      strip.classList.remove("hidden");
+    }
+
     function renderChartAndDaily() {
+      renderPeriodStrip();
       const daily = reportData.daily || [];
-      $("dailyCount").textContent = `${daily.length} day(s)`;
+      $("dailyCount").textContent = `${daily.length} day(s) • click a bar or row to filter`;
       const metric = $("metricSelect").value || "minutes";
       const asc = [...daily].reverse();
       const maxVal = Math.max(1, ...asc.map((d) => Number(d[metric] || 0)));
@@ -552,8 +734,9 @@
         $("chartBars").innerHTML = asc.map((d) => {
           const val = Number(d[metric] || 0);
           const pct = Math.max(4, Math.round((val / maxVal) * 100));
+          const sel = selectedDay === d.day ? " selected" : "";
           return `
-            <div class="bar-col" title="${esc(d.day)}: ${esc(val)}">
+            <div class="bar-col${sel}" data-day="${esc(d.day)}" title="${esc(d.day)}: ${esc(val)} (click to filter)">
               <div class="bar-num">${esc(val)}</div>
               <div class="bar-fill" style="height:${pct}%"></div>
             </div>
@@ -565,15 +748,24 @@
       }
 
       $("dailyTableBody").innerHTML = daily.length ? daily.map((d) => `
-        <tr>
+        <tr class="clickable${selectedDay === d.day ? " selected-row" : ""}" data-day="${esc(d.day)}">
           <td><strong>${esc(d.day)}</strong></td>
           <td class="num">${esc(d.schools_active)}</td>
           <td class="num">${esc(d.students_active)}</td>
           <td class="num">${esc(d.sessions)}</td>
-          <td class="num">${esc(d.minutes)}</td>
+          <td class="num">${esc(fmtDur(d.minutes))}</td>
           <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
         </tr>
-      `).join("") : `<tr><td colspan="6" class="muted">No records yet</td></tr>`;
+      `).join("") : `<tr><td colspan="6" class="muted">No records in this date range</td></tr>`;
+
+      const toggleDay = (day) => {
+        selectedDay = selectedDay === day ? "" : day;
+        renderChartAndDaily();
+        renderStudents();
+      };
+      document.querySelectorAll("#chartBars .bar-col[data-day], #dailyTableBody tr[data-day]").forEach((el) => {
+        el.addEventListener("click", () => toggleDay(el.dataset.day));
+      });
     }
 
     function renderSchools() {
@@ -589,7 +781,7 @@
           <td class="num">${esc(sc.student_count ?? (sc.students || []).length)}</td>
           <td class="num">${esc(sc.active_last_7_days ?? 0)}</td>
           <td class="num">${esc(sc.sessions ?? 0)}</td>
-          <td class="num">${esc(sc.minutes ?? 0)}</td>
+          <td class="num">${esc(fmtDur(sc.minutes))}</td>
           <td class="num"><span class="pill good">${esc(sc.lessons_done ?? 0)}</span></td>
           <td class="num">${esc(sc.avg_lessons_per_student ?? 0)}</td>
           <td>${esc(fmtTime(sc.last_sync_at))}</td>
@@ -633,12 +825,37 @@
 
     function renderStudents() {
       const q = ($("studentSearch").value || "").trim().toLowerCase();
-      const rows = allStudents().filter((st) => {
+      const clsF = $("classFilter").value || "";
+      const langF = $("langFilter").value || "";
+      const stageF = $("stageFilter").value || "";
+      const helpF = $("helpFilter").value || "";
+      const sortF = $("sortFilter").value || "recent";
+
+      let rows = allStudents().map((st) => {
+        if (!selectedDay) return st;
+        const dRow = (st.daily || []).find((d) => d.day === selectedDay);
+        return dRow ? { ...st, _dayRow: dRow } : null;
+      }).filter(Boolean).filter((st) => {
+        if (clsF && String(st.cls ?? "") !== clsF) return false;
+        if (langF && String(st.lang || "") !== langF) return false;
+        if (stageF && String(st.stage ?? 1) !== stageF) return false;
+        if (helpF === "help" && !(st.needs_teacher > 0)) return false;
+        if (helpF === "alone" && !st.stage1_alone) return false;
         if (!q) return true;
         return [st.name, st.student_id, st.school, st.cls, st.lang].some((v) =>
           String(v || "").toLowerCase().includes(q)
         );
       });
+
+      const metricOf = (st, k) => st._dayRow ? Number(st._dayRow[k] || 0) : Number(st[k] || 0);
+      rows.sort((a, b) => {
+        if (sortF === "lessons") return (b._dayRow ? b._dayRow.lessons_passed : b.lessons_done || 0) - (a._dayRow ? a._dayRow.lessons_passed : a.lessons_done || 0);
+        if (sortF === "minutes") return metricOf(b, "minutes") - metricOf(a, "minutes");
+        if (sortF === "stars") return metricOf(b, "stars") - metricOf(a, "stars");
+        if (sortF === "wpm") return Number((b.typing || {}).latest_wpm || 0) - Number((a.typing || {}).latest_wpm || 0);
+        return String(b.last_session_at || "").localeCompare(String(a.last_session_at || ""));
+      });
+
       $("tabStudentsCount").textContent = rows.length;
       $("studentDrawer").classList.add("hidden");
 
@@ -646,6 +863,14 @@
         const tp = st.typing || {};
         const wpm = tp.latest_wpm != null ? `${tp.latest_wpm} WPM` : "—";
         const acc = tp.latest_accuracy != null ? `${tp.latest_accuracy}%` : "—";
+        const sess = st._dayRow ? st._dayRow.sessions : (st.sessions ?? 0);
+        const mins = st._dayRow ? st._dayRow.minutes : (st.minutes ?? 0);
+        const less = st._dayRow ? st._dayRow.lessons_passed : (st.lessons_done ?? 0);
+        const stars = st._dayRow ? st._dayRow.stars : (st.stars ?? 0);
+        const statusBadge = st.needs_teacher > 0
+          ? `<span class="pill amber" title="Stuck on: ${esc(st.stuck_on || "lesson")}">⚠️ Needs help</span>`
+          : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>`
+            : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
         return `
         <tr class="clickable" data-sidx="${idx}">
           <td><strong>${esc(st.name || st.student_id)}</strong></td>
@@ -653,15 +878,16 @@
           <td class="num">${esc(st.cls ?? "—")}</td>
           <td>${esc(st.lang || "—")}</td>
           <td><span class="pill">Stage ${esc(st.stage ?? 1)}</span></td>
-          <td class="num">${esc(st.sessions ?? 0)}</td>
-          <td class="num">${esc(st.minutes ?? 0)}</td>
-          <td class="num"><span class="pill good">${esc(st.lessons_done ?? 0)}</span></td>
+          <td class="num">${esc(sess)}</td>
+          <td class="num">${esc(fmtDur(mins))}</td>
+          <td class="num"><span class="pill good">${esc(less)}</span></td>
           <td class="num">${esc(wpm)}</td>
           <td class="num">${esc(acc)}</td>
-          <td class="num">⭐ ${esc(st.stars ?? 0)}</td>
-          <td>${esc(fmtTime(st.last_session_at))}</td>
+          <td class="num">⭐ ${esc(stars)}</td>
+          <td>${statusBadge}</td>
+          <td>${esc(selectedDay || fmtTime(st.last_session_at))}</td>
         </tr>
-      `; }).join("") : `<tr><td colspan="12" class="muted">No matching students found.</td></tr>`;
+      `; }).join("") : `<tr><td colspan="13" class="muted">No matching students found${selectedDay ? ` on ${esc(selectedDay)}` : ""}.</td></tr>`;
 
       document.querySelectorAll("#studentsTableBody tr[data-sidx]").forEach((tr) => {
         tr.addEventListener("click", () => {
@@ -673,27 +899,35 @@
             <tr>
               <td><strong>${esc(d.day)}</strong></td>
               <td class="num">${esc(d.sessions)}</td>
-              <td class="num">${esc(d.minutes)}</td>
+              <td class="num">${esc(fmtDur(d.minutes))}</td>
               <td class="num">${esc(d.attempts)}</td>
               <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
               <td class="num">⭐ ${esc(d.stars)}</td>
             </tr>
           `).join("");
           const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(lessonLabel(id))}</span>`).join("");
-          const wpmSummary = tp.typing_runs ? `${tp.first_wpm ?? "—"} → ${tp.latest_wpm ?? "—"} WPM (Best: ${tp.best_wpm ?? "—"} WPM, Accuracy: ${tp.latest_accuracy ?? "—"}%, ${st.typing_minutes ?? 0}m)` : "No typing tests yet";
+          const badgeChips = (st.badges || []).map((b) => `<span class="pill">🏅 ${esc(b)}</span>`).join("");
+          const capChips = (st.capstone || []).map((c) => `<span class="pill amber">🚀 ${esc(c)}</span>`).join("");
+          const hasWpm = tp.latest_wpm != null || tp.best_wpm != null;
+          const wpmSummary = hasWpm
+            ? `${tp.first_wpm ?? "—"} → ${tp.latest_wpm ?? "—"} WPM (Best: ${tp.best_wpm ?? "—"} WPM, Acc: ${tp.latest_accuracy ?? "—"}%, ${fmtDur(st.typing_minutes)} total)`
+            : (st.typing_sessions ? `${st.typing_sessions} practice session(s) (${fmtDur(st.typing_minutes)})` : "No typing tests yet");
           const confSummary = Object.keys(conf).length ? Object.entries(conf).map(([k, v]) => `${k}: ${v}/3`).join(" · ") : "Not taken yet";
+          const metaParts = [
+            `<span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>`,
+            `<span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>`,
+          ];
+          if ((st.hints ?? 0) > 0) metaParts.push(`<span>💡 <strong>Hints:</strong> ${esc(st.hints)}</span>`);
+          if ((st.needs_teacher ?? 0) > 0) metaParts.push(`<span class="pill amber">⚠️ Stuck on ${esc(lessonLabel(st.stuck_on || "lesson"))}</span>`);
           $("studentDrawer").innerHTML = `
             <div class="section-head">
               <h2>${esc(st.name || st.student_id)} — Progress (${esc(st.school)})</h2>
               <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
             </div>
             <div class="sub" style="margin-bottom:10px;">
-              <span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>
-              <span>•</span>
-              <span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>
-              <span>•</span>
-              <span>🏅 <strong>Badges:</strong> ${esc((st.badges || []).length)}</span>
+              ${metaParts.join("<span>•</span>")}
             </div>
+            ${(badgeChips || capChips) ? `<div class="chips" style="margin-bottom:10px;">${badgeChips}${capChips}</div>` : ""}
             <div class="table-wrap" style="max-height:240px;">
               <table>
                 <thead><tr><th>Date</th><th class="num">Sessions</th><th class="num">Minutes</th><th class="num">Attempts</th><th class="num">Lessons Passed</th><th class="num">Stars</th></tr></thead>
@@ -711,18 +945,45 @@
       });
     }
 
-    function renderLaptops() {
+    function allLaptops() {
       const rows = [];
-      for (const sc of (reportData.schools || [])) {
-        for (const l of (sc.laptops || [])) rows.push({ ...l, school: sc.school });
+      const seen = new Set();
+      for (const sc of (reportData?.schools || [])) {
+        for (const l of (sc.laptops || [])) {
+          seen.add(l.laptop_id);
+          rows.push({ ...l, school: sc.school });
+        }
       }
+      for (const l of (reportData?.unassigned_laptops || [])) {
+        if (!seen.has(l.laptop_id)) rows.push({ ...l, school: "Unassigned / Local Test Laptops" });
+      }
+      return rows;
+    }
+
+    function renderLaptops() {
+      const q = ($("laptopSearch").value || "").trim().toLowerCase();
+      const verF = $("versionFilter").value || "";
+      const stF = $("updateStatusFilter").value || "";
       const unassigned = reportData.unassigned_laptops || [];
-      for (const l of unassigned) rows.push({ ...l, school: "(Unassigned)" });
+      const rows = allLaptops().filter((l) => {
+        if (verF && String(l.app_version || "") !== verF) return false;
+        if (stF && String((l.update_status || {}).status || "") !== stF) return false;
+        if (!q) return true;
+        return [l.laptop_id, l.serial_number, l.manufacturer, l.model, l.school].some((v) =>
+          String(v || "").toLowerCase().includes(q)
+        );
+      });
 
       $("tabLaptopsCount").textContent = rows.length;
       $("unassignedNote").textContent = unassigned.length ? `${unassigned.length} unassigned laptop(s)` : "All laptops assigned";
 
-      $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => `
+      $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => {
+        const u = l.update_status || {};
+        const st = u.status || "—";
+        const latest = u.latest && u.latest !== l.app_version ? ` → ${u.latest}` : "";
+        const err = u.error ? ` (${u.error})` : "";
+        const pillCls = st === "up_to_date" ? "good" : (u.error ? "bad" : "");
+        return `
         <tr>
           <td class="school-name" title="${esc(l.school)}">${esc(l.school)}</td>
           <td><code>${esc(l.laptop_id)}</code></td>
@@ -730,9 +991,10 @@
           <td>${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
           <td class="num">${esc(l.ram_gb ?? "—")}</td>
           <td><span class="pill">${esc(l.app_version || "—")}</span></td>
+          <td><span class="pill ${pillCls}" title="${esc(err)}">${esc(st + latest)}</span></td>
           <td>${esc(fmtTime(l.last_sync_at))}</td>
         </tr>
-      `).join("") : `<tr><td colspan="7" class="muted">No laptops synced yet.</td></tr>`;
+      `; }).join("") : `<tr><td colspan="8" class="muted">No matching laptops found.</td></tr>`;
     }
 
     function switchTab(name) {
@@ -745,12 +1007,10 @@
     async function downloadCsv() {
       const token = getToken();
       if (!token) return;
-      const days = $("daysSelect").value || "30";
-      const udise = $("schoolSelect").value || "";
-      const params = new URLSearchParams({ days, format: "csv" });
-      if (udise) params.set("udise", udise);
+      const params = buildReportParams({ format: "csv" });
       const res = await fetch(`/report?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
       });
       if (!res.ok) return;
       const blob = await res.blob();
@@ -771,14 +1031,36 @@
     $("tokenInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
     $("logoutBtn").addEventListener("click", () => { clearToken(); $("tokenInput").value = ""; showAuth("Disconnected.", false); });
     $("refreshBtn").addEventListener("click", loadReport);
-    $("daysSelect").addEventListener("change", loadReport);
+    $("daysSelect").addEventListener("change", () => { syncDateInputsFromPreset(); loadReport(); });
+    $("fromDate").addEventListener("change", () => { $("daysSelect").value = "custom"; loadReport(); });
+    $("toDate").addEventListener("change", () => { $("daysSelect").value = "custom"; loadReport(); });
     $("schoolSelect").addEventListener("change", loadReport);
     $("clearSchoolBtn").addEventListener("click", () => { $("schoolSelect").value = ""; loadReport(); });
+    $("clearDateBtn").addEventListener("click", () => { selectedDay = ""; renderChartAndDaily(); renderStudents(); });
     $("metricSelect").addEventListener("change", renderChartAndDaily);
-    $("studentSearch").addEventListener("input", renderStudents);
+    ["studentSearch", "classFilter", "langFilter", "stageFilter", "helpFilter", "sortFilter"].forEach((id) => {
+      $(id).addEventListener(id === "studentSearch" ? "input" : "change", renderStudents);
+    });
+    let autoTimer = null;
+    $("autoBtn").addEventListener("click", () => {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        $("autoBtn").textContent = "⏱ Auto: Off";
+        $("autoBtn").classList.add("ghost");
+      } else {
+        autoTimer = setInterval(loadReport, 60000);
+        $("autoBtn").textContent = "⏱ Auto: 60s";
+        $("autoBtn").classList.remove("ghost");
+      }
+    });
+    ["laptopSearch", "versionFilter", "updateStatusFilter"].forEach((id) => {
+      $(id).addEventListener(id === "laptopSearch" ? "input" : "change", renderLaptops);
+    });
     $("csvBtn").addEventListener("click", downloadCsv);
     document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
+    syncDateInputsFromPreset();
     loadReport();
   </script>
 </body>

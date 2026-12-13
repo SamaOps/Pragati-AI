@@ -21,10 +21,12 @@ from .store import Store
 UPLOAD_TIMEOUT_S = 60.0
 
 class SyncManager:
-    def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print):
+    def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print,
+                 update_state: Callable[[], dict] | None = None):
         self.store = store
         self.cfg = config or {}
         self.log = log
+        self._update_state = update_state
         self.url = (os.environ.get("PRAGYA_SYNC_URL") or self.cfg.get("sync_url") or "").strip()
         self.token = (os.environ.get("PRAGYA_SYNC_TOKEN") or self.cfg.get("sync_token") or "").strip()
         self._stop = threading.Event()
@@ -92,6 +94,7 @@ class SyncManager:
                 "school_details": {k: school.get(k) for k in self.store.SCHOOL_COLS if k in school},
                 "device": {k: device.get(k) for k in ("serial_number", "mac_address", "manufacturer", "model", "ram_gb")},
                 "app_version": __version__,
+                "update_status": self._update_state() if self._update_state else {},
                 "events": batch,
             }
             headers = {"Content-Type": "application/json"}

@@ -221,15 +221,15 @@
     if (sc === 0) { // Scene 1: welcome, by name, and the safe promise
       const box = stage(`<div class="didi-hello"><div class="didi-big" aria-hidden="true">👩🏽‍🏫</div>
         <h1>${esc(tx(L2(`Namaste, ${s.name}!`, `नमस्ते, ${s.name}!`)))}</h1>
-        <p class="lead">${esc(tx(L2("I am Pragati didi. From today we will learn the computer together.", "मैं हूँ प्रगति दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे।")))}</p>
+        <p class="lead">${esc(tx(L2("I am Computer Didi. From today we will learn the computer together.", "मैं हूँ कंप्यूटर दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे।")))}</p>
         <div class="promise">🛡️ ${esc(tx(L2("Whatever you press, the laptop will not break. Don't worry at all.", "तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।")))}</div>
         <button class="btn big pulse" id="go" data-next data-yes>▶ ${esc(tx(L2("Let's start", "चलो शुरू करें")))}</button></div>`);
       P.$("#go").onclick = next;
       P.helpLadder({ body: box, lessonId: "day1", step: 0, nudge: L2("You can just speak, typing is not needed. Say: start.", "तुम बस बोल सकते हो, टाइप करना ज़रूरी नहीं है। बोलो: शुरू करो।") });
       S.pendingYes = next; S.expect = ["shuru", "शुरू", "start", "haan", "हाँ", "chalo", "चलो"];
       S.hook = async (t) => { if (/shuru|शुरू|start|chalo|चलो|haan|हाँ|हां|yes/i.test(t)) { next(); return true; } return false; };
-      if (announce) P.say(L2(`Namaste ${s.name}! I am Pragati didi. From today, we will learn the computer together. ${s.name}, what a lovely name! First thing: whatever you press, the laptop will not break. Don't worry at all.`,
-        `नमस्ते ${s.name}! मैं हूँ प्रगति दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे। वाह ${s.name}, बहुत अच्छा नाम है! पहली बात: तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।`)).then(() => S.screen === "firstday" && P.converse(6));
+      if (announce) P.say(L2(`Namaste ${s.name}! I am Computer Didi. From today, we will learn the computer together. ${s.name}, what a lovely name! First thing: whatever you press, the laptop will not break. Don't worry at all.`,
+        `नमस्ते ${s.name}! मैं हूँ कंप्यूटर दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे। वाह ${s.name}, बहुत अच्छा नाम है! पहली बात: तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।`)).then(() => S.screen === "firstday" && P.converse(6));
       return;
     }
     if (sc === 1) { // three quick faces, so we can see confidence grow (concept note: before-and-after survey)

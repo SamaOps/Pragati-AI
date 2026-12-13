@@ -103,9 +103,30 @@ def run(quick: bool = False) -> Report:
     r.add(True if free >= 5 else None if free >= 2 else False, "Free disk", f"{free:.1f} GB")
     if os.name == "nt":
         v = _webview2()
-        r.add(bool(v), "Edge WebView2 (window)", v or "missing: install MicrosoftEdgeWebView2RuntimeInstallerX64.exe")
+        major = int(v.split(".")[0]) if v and v.split(".")[0].isdigit() else 0
+        r.add(True if major >= 100 else None if v else False, "Edge WebView2 (window and voice)",
+              (v or "missing: install MicrosoftEdgeWebView2RuntimeInstallerX64.exe")
+              + ("" if not v or major >= 100 else "  OLD: her voice may not start. Install the offline WebView2 from the pendrive"))
+    from . import winfix
+    sac = winfix.smart_app_control()
+    if sac:
+        r.add(True if sac == "off" else None, "Smart App Control", sac + (
+            "" if sac == "off" else ": Windows may block parts of Pragati (voice, listening) until the app is code-signed."
+            " If anything is blocked: Windows Security > App & browser control > Smart App Control"))
+    r.add(winfix.can_write(paths.documents_dir() / "Pragati") or None, "Saving children's work (Documents)",
+          "ok" if winfix.can_write(paths.documents_dir() / "Pragati") else
+          "blocked: allow Pragati in Windows Security > Ransomware protection > Controlled folder access")
 
     # 2. Models
+    from . import winfix
+    problems = winfix.check_models(paths.MODELS_DIR)
+    if (paths.MODELS_DIR / winfix.MANIFEST).is_file():
+        r.add(not problems, "Models copied completely", "; ".join(problems) or "every file is there, full size")
+    else:
+        r.add(None, "Models copied completely", "no models/manifest.json to check against (run tools/models_manifest.py)")
+    swara = paths.UI_DIR / "swara-voice" / "voice-files" / "models"
+    voices = winfix.visible(swara.glob("*.onnx")) if swara.is_dir() else []
+    r.add(len(voices) >= 2, "Didi's voice files (Swara)", ", ".join(v.name for v in voices) or f"missing in {swara}")
     stt = STT(paths.MODELS_DIR, paths.BIN_DIR, log=lambda m: None, ram_gb=hw["ram_gb"],
               whisper_model=str(cfg.get("whisper_model", "")))
     caps = stt.capabilities()

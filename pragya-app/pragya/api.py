@@ -56,8 +56,8 @@ class Api:
             os.environ.get("PRAGYA_SYNC_URL") or cfg.get("sync_url") or "",
             os.environ.get("PRAGYA_SYNC_TOKEN") or cfg.get("sync_token") or "",
         )
-        self._sync = SyncManager(store, cfg, log=log)
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
+        self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state))
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
         self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
 
@@ -66,15 +66,27 @@ class Api:
         self._window = window
 
     def _start_background(self) -> None:
-        """Load slow things after the window is visible (the 'waking up' screen covers this)."""
+        """Start sync & updater immediately, then load heavy speech/AI models in the background."""
+        self._sync.start()
+        self._updater.start()
+
+        from . import winfix
+        self._setup_problems = winfix.check_models(paths.MODELS_DIR)  # quick: the windows show it from the start
+        for p in self._setup_problems:
+            self._log(f"setup problem: {p}")
+        threading.Thread(target=winfix.unblock_tree, args=(paths.install_dir(), paths.data_dir(), __version__, self._log),
+                         name="setup-unblock", daemon=True).start()
+
         def work():
             self._stt.warm_up()
             self._helper.start()
-            self._sync.start()
-            self._updater.start()
         threading.Thread(target=work, daemon=True).start()
 
     def _shutdown(self) -> None:
+        try:
+            self._store.close_open_sessions()
+        except Exception:  # noqa: BLE001
+            pass
         self._sync.stop()
         self._updater.stop()
         self._updater.launch_staged(delay_s=2.0)
@@ -100,6 +112,7 @@ class Api:
         return {
             "version": __version__,
             "version_label": display_version(),
+            "setup_problems": list(getattr(self, "_setup_problems", []) or []),
             "os": "windows" if actions.IS_WIN else "other",
             "stt": self._stt.capabilities(),
             "tts": self._tts.capabilities(),
@@ -340,8 +353,27 @@ class Api:
     def cancel_listen(self) -> None:
         self._stt.cancel()
 
+    def open_mic_settings(self) -> bool:
+        """Open Windows/macOS microphone privacy settings so a teacher or student can allow mic access."""
+        import subprocess
+        import sys
+        try:
+            if os.name == "nt":
+                os.startfile("ms-settings:privacy-microphone")  # type: ignore[attr-defined]
+                return True
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"])
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+        return False
+
     def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
         return self._tts.synth(text, lang, float(rate))
+
+    def voice_log(self, msg: str) -> None:
+        """The window's voice reports a problem (Swara would not load or play): one short line in pragya.log."""
+        self._log(f"voice[lessons]: {str(msg)[:300]}")
 
     def voice_start(self) -> None:
         """The lessons window started talking: the floating helper stops, so only one voice is heard."""
@@ -362,7 +394,8 @@ class Api:
         import time as _t
         t0 = _t.monotonic()
         scope = f"{sid or 'guest'}:lessons"
-        res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope)
+        st = self._store.student(sid) if sid else None
+        res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope, name=(st or {}).get("name", ""))
         ms = int((_t.monotonic() - t0) * 1000)
         self._store.log(sid, "help", {"source": res["source"], "flag": res.get("flag", "")})
         self._store.log_turn(sid, "lessons", question, 1.0, "ask", res["source"], ms)

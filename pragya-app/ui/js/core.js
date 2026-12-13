@@ -14,7 +14,7 @@ const T = {
   idle: { en: "Tap me and talk", hi: "मुझे दबाओ और बोलो" },
   listening: { en: "I am listening…", hi: "मैं सुन रही हूँ…" },
   thinking: { en: "Thinking…", hi: "सोच रही हूँ…" },
-  speaking: { en: "Pragati is talking", hi: "प्रगति बोल रही है" },
+  speaking: { en: "Computer Didi is talking", hi: "कंप्यूटर दीदी बोल रही है" },
   typeOrTap: { en: "Type here, or tap a button above", hi: "यहाँ लिखो, या ऊपर का बटन दबाओ" },
   next: { en: "Next", hi: "आगे" },
   back: { en: "Back", hi: "पीछे" },
@@ -29,7 +29,7 @@ const S = (P.S = {
 });
 P.L = (k) => (T[k] ? T[k][S.lang] : k);
 P.tx = (m) => (m == null ? "" : typeof m === "string" ? m : m[S.lang] ?? m.en ?? "");
-P.esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+P.esc = (s) => String(s ?? "").replace(/[«»]/g, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 P.$ = (sel, el = document) => el.querySelector(sel);
 P.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -196,12 +196,26 @@ P.localAnswer = function (q) {
   if (hit(sf.selfharm)) return { text: sf.messages.selfharm, source: "safety", flag: "selfharm" };
   if (hit(sf.block)) return { text: sf.messages.blocked, source: "safety", flag: "blocked" };
   if (hit(sf.personal)) return { text: sf.messages.personal, source: "safety", flag: "personal" };
-  const r = window.PragyaQA.match(S.qa, q), brief = (x) => ({ id: x.id, t: x.t });
+  if (S.chat) { // everyday talk first ("डर लग रहा है", "tum kaun ho"), as on the laptop
+    const talk = window.PragyaChat.reply(S.chat, q, S.student && S.student.name, "lessons");
+    if (talk) return talk;
+  }
+  let r = window.PragyaQA.match(S.qa, q);
+  const brief = (x) => ({ id: x.id, t: x.t });
+  // Class 5-12 school knowledge, with sound-alike spelling ("बाहरत की राज्दानी"). Same rule as Helper.ask:
+  // the more specific answer wins ("सबसे बड़ा ग्रह" is about planets, not the maximize button).
+  const sc = S.school ? window.PragyaQA.match(S.school, window.PragyaQA.fold(q)) : { item: null };
+  if (sc.item && r.item) {
+    const faqHits = new Set(r.item.k.concat(r.item.need || []).filter((c) => r.found.includes(c))).size;
+    const schoolHits = new Set(sc.item.k.concat(sc.item.need || []).filter((c) => sc.found.includes(c))).size;
+    if (schoolHits > faqHits) r = Object.assign({}, r, { item: null, alts: [] });
+  }
   if (r.item) {
     const seen = new Set([JSON.stringify(r.item.a)]), alts = [];
     for (const x of r.alts) { const k = JSON.stringify(x.a); if (!seen.has(k)) { seen.add(k); alts.push(brief(x)); } }
     return { text: r.item.a, source: "faq", id: r.item.id, show: r.item.show || null, alts, simple: r.item.simple || null, example: r.item.example || null };
   }
+  if (sc.item) return { text: sc.item.a, source: "school", id: "school:" + sc.item.id, alts: [], simple: sc.item.simple || null, example: sc.item.example || null };
   const pop = ["make_folder", "save", "copy_paste", "shutdown", "screenshot", "safe_online"];
   const guess = r.alts || []; // close but not sure (qa.js rule 5): offered first
   const more = S.content.faq.items.filter((x) => pop.includes(x.id) && !guess.includes(x));
@@ -433,13 +447,15 @@ P.runCommand = function (id) { if (CMD[id]) { CMD[id](); return true; } return f
 /** Everything the child says or types comes here: screen answer → command → question. */
 /* "Pragati didi, …" / "प्रगति, …": the name is how children start talking, not part of the request.
    (प्रगति also means "progress", so it must not trigger the "my progress" command.) */
-const ADDRESS = /^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\s+)?(?:pragati|प्रगति)(?:\s+(?:didi|di|दीदी))?(?:[\s,!।?]+|$)|^(?:didi|दीदी)[\s,!।]+/iu;
+const ADDRESS = /^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\s+)?(?:computer\s+didi|कंप्यूटर\s+दीदी|pragati|प्रगति)(?:\s+(?:didi|di|दीदी))?(?:[\s,!।?]+|$)|^(?:didi|दीदी)[\s,!।]+/iu;
 /* Question words: "notepad क्या है?" is a question, not "open Notepad". */
 const QWORDS = /(^|\s)(kya|kaise|kyu|kyun|kyon|kahan|kab|kaun|what|how|why|where|when|which|क्या|कैसे|क्यों|क्यूँ|कहाँ|कहां|कब|कौन)(?=\s|$|\?)/iu;
 const ACTION_INTENTS = new Set(["open_notepad", "open_paint", "open_calculator", "open_files", "continue_learning", "games", "home", "progress", "next", "back"]);
 const LESSON_WORDS = /(lesson|paath|path|पाठ|लेसन|chapter|sikhao|sikha do|सिखाओ|सिखा दो|seekhna|सीखना|padhao|पढ़ाओ|पढाओ)/iu;
 const STOP = new Set("wala wali vala vale ka ki ke ko mein me se par open kholo khol do lesson paath path chapter sikhao seekhna hai padhao the a an to of on about please mujhe muje वाला वाली वाले का की के को में से पर खोलो खोल दो पाठ लेसन सिखाओ सीखना है पढ़ाओ पढाओ मुझे".split(" "));
 const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ek: 1, do: 2, teen: 3, char: 4, paanch: 5, chhe: 6, saat: 7, "शून्य": 0, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5, "छह": 6, "सात": 7 };
+/* "english sikhao" / "अंग्रेज़ी बोलना सीखना है": the Speak English course (level L9), not "talk to me in English". */
+const ENGLISH_COURSE = /(english|angrezi|अंग्रेज़ी|अंग्रेजी|इंग्लिश)\s*(?:\S+\s+)?(speaking|sikh|seekh|सीख|सिख|bolna|bolna sikh|बोलना|padh|पढ़|पढ|course|lesson|पाठ|class|क्लास)|learn(?:ing)?\s+english|english\s+speaking/iu;
 /** "level 3" / "लेवल तीन" → level id; "टाइपिंग वाला पाठ खोलो" → lesson id. */
 P.findPlace = function (text) {
   const t = norm(text);
@@ -462,9 +478,17 @@ P.handleUtterance = async function (text, opts = {}) {
   text = String(text || "").trim();
   if (!text) return;
   P.$("#you").textContent = `${P.L("you")}: “${text}”`;
-  text = text.replace(ADDRESS, "").trim() || text;
+  const bare = text.replace(ADDRESS, "").trim();
+  if (!bare && ADDRESS.test(text.trim())) { // just her name ("Computer Didi!"): she answers, then listens
+    await P.say({ en: "Yes? Tell me, I am listening.", hi: "हाँ? बोलो, मैं सुन रही हूँ।" });
+    return P.converse();
+  }
+  text = bare || text;
   S.answerScreen = S.screen;
   if (S.hook && (await S.hook(text))) return;
+  if (S.student && ENGLISH_COURSE.test(text) && P.levelOpen("L9")) {
+    P.api.log_event(S.student.id, "voice_command", "level:L9"); S.run = null; return P.go("level", { id: "L9" });
+  }
   let intent = P.matchIntent(text);
   if (intent && ACTION_INTENTS.has(intent) && QWORDS.test(text) && window.PragyaQA.match(S.qa, text).item) intent = null;
   if (!intent && S.student) {
@@ -540,13 +564,14 @@ P.suggestQuestions = async function () {
     and (when the question was spoken) listen once more for a follow-up question. */
 P.showAnswer = async function (res, opts = {}) {
   const chips = [], show = res.show || {};
-  if (res.source === "faq" || res.source === "ai") P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
-  if (res.source === "faq" || res.source === "ai") chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
+  if (["faq", "school", "ai"].includes(res.source)) P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
+  if (["faq", "school", "ai"].includes(res.source)) chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
   if (show.lesson && P.findLesson(show.lesson) && S.student) chips.push({ icon: "📺", label: { en: "Show me", hi: "मुझे दिखाओ" }, fn: () => { S.run = null; P.go("lesson", { id: show.lesson }); } });
   if (show.guide && S.caps && S.caps.agent) chips.push({ icon: "🖥️", label: { en: "Show me on my laptop", hi: "लैपटॉप पर दिखाओ" }, fn: () => P.api.start_guide(show.guide) });
   for (const a of res.alts || []) chips.push({ icon: "🤔", label: a.t, fn: () => P.answerItem(a.id) });
   chips.push({ icon: "🎤", label: { en: "Ask another", hi: "और पूछो" }, fn: () => P.listen() });
   P.setChips(chips);
+  if (res.source === "chat" && res.mood) P.mood(res.mood, 2600); // didi's face: clap, nod, think, smile
   const spoken = await P.say(res.text);
   if (opts.voice && S.caps && S.caps.stt.available && !S.busy && S.screen === S.answerScreen) P.listen({ seconds: 6, quiet: true, voice: true });
   return spoken;
@@ -572,7 +597,25 @@ P.listen = async function (opts = {}) {
     const expect = (opts.expect || (S.expect && S.expect.length ? S.expect : P.screenWords())).filter(Boolean).slice(0, 30);
     const r = await P.api.listen(S.lang, phrases, opts.seconds || 8, opts.mode || "auto", expect.length ? expect : null);
     P.setState("idle");
-    if (!r || !r.ok) return null;
+    if (!r || !r.ok) {
+      if (r && r.error_code === "mic_permission") {
+        P.say({
+          en: "Microphone access is blocked. Please allow microphone in Windows Settings -> Privacy -> Microphone, or type your question below.",
+          hi: "माइक की अनुमति बंद है। कृपया Windows Settings में माइक ऑन करें, या नीचे टाइप करें।",
+        });
+        P.openAsk(true);
+        if (P.api && P.api.open_mic_settings) {
+          P.setChips([{ icon: "⚙️", label: { en: "Open Mic Settings", hi: "माइक सेटिंग खोलें" }, fn: () => P.api.open_mic_settings() }]);
+        }
+      } else if (r && r.error_code === "mic_missing") {
+        P.say({
+          en: "No microphone found. You can type your question below.",
+          hi: "माइक नहीं मिला। आप नीचे टाइप करके भी पूछ सकते हैं।",
+        });
+        P.openAsk(true);
+      }
+      return null;
+    }
     if (!r.text) { if (!opts.quiet) P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" }); return null; }
     if (opts.raw) return r;
     if (opts.quiet && r.conf != null && r.conf < 0.45 && !r.first) return null; // noise while she waited
@@ -605,7 +648,7 @@ P.showSayList = function (silent) {
   ov.innerHTML = `<div class="overlay" id="ovl"><div class="sheet">
     <div class="row" style="justify-content:space-between"><h1>💬 ${S.lang === "hi" ? "तुम मुझसे ये बोल सकते हो" : "Things you can say to me"}</h1>
     <button class="btn ghost" id="ovClose">✖</button></div>
-    <p class="lead">${S.lang === "hi" ? "नीचे गोल प्रगति को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।" : "First tap round Pragati at the bottom, then speak."}</p>
+    <p class="lead">${S.lang === "hi" ? "नीचे गोल कंप्यूटर दीदी को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।" : "First tap round Computer Didi at the bottom, then speak."}</p>
     <div class="saylist">${list.map((i) => `<div><span class="ic">${i.icon}</span><span><b>“${P.esc(i.label[S.lang])}”</b><small>${P.esc((S.lang === "hi" ? i.roman[0] || i.hi[0] : i.en[0]) || "")}</small></span></div>`).join("")}</div>
     <p class="lead" style="margin-top:18px">${S.lang === "hi" ? "तुम कोई सवाल भी पूछ सकते हो, जैसे: “फ़ाइल कैसे सेव करें?”" : "You can also ask a question, like: “How do I save a file?”"}</p></div></div>`;
   const close = () => (ov.innerHTML = "");
@@ -684,12 +727,16 @@ P.start = async function () {
   try {
     const [curriculum, intents, faq, safety] = await Promise.all(["content/curriculum.json", "content/intents.json", "content/faq.json", "content/safety.json"].map(loadJson));
     Object.assign(S.content, { curriculum, intents, faq, safety });
+    S.content.chat = await loadJson("content/chat.json").catch(() => null); // everyday talk (optional)
+    S.content.school = await loadJson("content/school.json").catch(() => null); // class 5-12 knowledge (optional)
   } catch (e) { document.body.innerHTML = `<h1 style="padding:40px">Pragati could not load its lessons (${P.esc(e.message)}).</h1>`; return; }
   await V.init({ api: () => P.api, caps: () => S.caps, cap: () => P.$("#cap"), rate: () => S.rate, state: (st) => P.setState(st), claim: () => P.api.voice_start && P.api.voice_start() });
   new MutationObserver(() => { window.PragyaMascot.fill(); stagger(document.body); }).observe(document.body, { childList: true, subtree: true });
   window.PragyaMascot.fill();
   buildIntents();
   S.qa = window.PragyaQA.build(S.content.faq);
+  S.school = S.content.school ? window.PragyaQA.build(window.PragyaQA.foldKb(S.content.school)) : null;
+  S.chat = S.content.chat && window.PragyaChat ? window.PragyaChat.build(S.content.chat) : null;
   S.caps = await P.api.boot();
   if (S.caps && S.caps.agent && P.$("#exitToOrb")) {
     P.$("#exitToOrb").classList.remove("hidden");

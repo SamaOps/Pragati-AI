@@ -16,7 +16,18 @@ const VOICE_MODELS = {
 
 // Same sentence ends the chatbot uses: . ! ? । and a new line.
 const SENTENCE_PATTERN = /[^.!?।\n]+[.!?।]*/g;
-const SENTENCE_PAUSE_MS = 280;
+const SENTENCE_PAUSE_MS = 340;
+// Computer Didi speaks "one idea at a time, with a pause after each instruction":
+// after a line that tells the child to do something, she waits longer so they can do it.
+const INSTRUCTION_PAUSE_MS = 750;
+const HINDI_DO = /(ओ|ो|िए|िये|इए|इये|ें|ना)\s*[।.!]?\s*$/;
+const ENGLISH_DO = /^(press|click|open|type|move|put|look|find|hold|drag|close|save|tap|say|try|write|choose|select|go|now press|now click|now type)\b/i;
+function pauseAfter(sentence, language) {
+  const s = String(sentence || '').trim();
+  if (/\?\s*$/.test(s)) return SENTENCE_PAUSE_MS + 120; // a question: a little time to think
+  const isDo = language === 'hi' ? HINDI_DO.test(s) : ENGLISH_DO.test(s);
+  return isDo ? INSTRUCTION_PAUSE_MS : SENTENCE_PAUSE_MS;
+}
 
 // Worker start-up is allowed this long (model + phonemizer load) before we give up.
 const WORKER_START_TIMEOUT_MS = 60000;
@@ -235,8 +246,8 @@ export async function speak(text, language) {
       await playWavBlob(wavBlob, speech);
       if (speech.playError) throw speech.playError;
       if (speech.stopped) return;
-      // A short pause after each sentence: one idea at a time, time to understand it.
-      if (i < wavPromises.length - 1) await new Promise((resolve) => setTimeout(resolve, SENTENCE_PAUSE_MS));
+      // A pause after each sentence (longer after an instruction): one idea at a time, time to do it.
+      if (i < wavPromises.length - 1) await new Promise((resolve) => setTimeout(resolve, pauseAfter(sentences[i], language)));
       if (speech.stopped) return;
     }
   } finally {

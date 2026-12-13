@@ -1,0 +1,4528 @@
+{
+ "_comment": "Class 5-12 school knowledge for Computer Didi (edit this file directly to add facts). Same format as faq.json. Matched after the laptop answer bank, before the AI, with sound-alike spelling folded (बाहरत = भारत, राज्दानी = राजधानी). Each item needs all its ideas, so a question about one state never gets another state's answer. Add items freely; keep answers short and true.",
+ "syn": {
+  "capital": [
+   "capital",
+   "capital city",
+   "rajdhani",
+   "raajdhani",
+   "राजधानी",
+   "कैपिटल"
+  ],
+  "india": [
+   "india",
+   "bharat",
+   "bhaarat",
+   "hindustan",
+   "भारत",
+   "इंडिया",
+   "हिंदुस्तान",
+   "हिन्दुस्तान",
+   "our country",
+   "hamara desh",
+   "हमारा देश",
+   "हमारे देश"
+  ],
+  "national": [
+   "national",
+   "rashtriya",
+   "राष्ट्रीय",
+   "नेशनल"
+  ],
+  "animal": [
+   "animal",
+   "pashu",
+   "janwar",
+   "पशु",
+   "जानवर",
+   "जीव"
+  ],
+  "bird": [
+   "bird",
+   "pakshi",
+   "chidiya",
+   "पक्षी",
+   "चिड़िया",
+   "पंछी"
+  ],
+  "flower": [
+   "flower",
+   "phool",
+   "pushp",
+   "फूल",
+   "पुष्प"
+  ],
+  "fruit": [
+   "fruit",
+   "phal",
+   "फल"
+  ],
+  "anthem": [
+   "anthem",
+   "national anthem",
+   "एंथम",
+   "rashtragan",
+   "राष्ट्रगान",
+   "jana gana mana",
+   "जन गण मन"
+  ],
+  "national_song": [
+   "national song",
+   "rashtriya geet",
+   "राष्ट्रीय गीत",
+   "vande mataram",
+   "वंदे मातरम"
+  ],
+  "flag": [
+   "flag",
+   "jhanda",
+   "jhande",
+   "tiranga",
+   "tirange",
+   "झंडा",
+   "झंडे",
+   "तिरंगा",
+   "तिरंगे",
+   "ध्वज"
+  ],
+  "colour": [
+   "colour",
+   "color",
+   "colours",
+   "colors",
+   "rang",
+   "रंग",
+   "कलर"
+  ],
+  "independence": [
+   "independence",
+   "independence day",
+   "azadi",
+   "aazadi",
+   "swatantrata",
+   "आज़ादी",
+   "आजादी",
+   "स्वतंत्रता",
+   "स्वतंत्रता दिवस",
+   "15 august",
+   "15 अगस्त"
+  ],
+  "republic": [
+   "republic day",
+   "republic",
+   "gantantra",
+   "गणतंत्र",
+   "गणतंत्र दिवस",
+   "26 january",
+   "26 जनवरी"
+  ],
+  "when": [
+   "when",
+   "kab",
+   "कब",
+   "which year",
+   "kis saal",
+   "किस साल",
+   "कौन से साल",
+   "date",
+   "तारीख"
+  ],
+  "father_nation": [
+   "father of the nation",
+   "rashtrapita",
+   "राष्ट्रपिता",
+   "bapu",
+   "बापू"
+  ],
+  "constitution": [
+   "constitution",
+   "samvidhan",
+   "संविधान",
+   "कॉन्स्टिट्यूशन"
+  ],
+  "wrote": [
+   "wrote",
+   "written",
+   "made",
+   "likha",
+   "banaya",
+   "लिखा",
+   "बनाया",
+   "author",
+   "father",
+   "पिता",
+   "जनक"
+  ],
+  "states": [
+   "states",
+   "how many states",
+   "kitne rajya",
+   "कितने राज्य",
+   "rajya",
+   "राज्य",
+   "प्रदेश",
+   "state"
+  ],
+  "largest": [
+   "largest",
+   "biggest",
+   "sabse bada",
+   "sabse badi",
+   "सबसे बड़ा",
+   "सबसे बड़ी",
+   "सबसे बड़े",
+   "बड़ा",
+   "बड़ी",
+   "bada",
+   "badi"
+  ],
+  "longest": [
+   "longest",
+   "sabse lambi",
+   "सबसे लंबी",
+   "सबसे लम्बी",
+   "लंबी",
+   "lambi"
+  ],
+  "highest": [
+   "highest",
+   "tallest",
+   "sabse uncha",
+   "sabse oonchi",
+   "सबसे ऊँचा",
+   "सबसे ऊंचा",
+   "सबसे ऊँची",
+   "सबसे ऊंची",
+   "ऊँचा",
+   "ऊंचा"
+  ],
+  "river": [
+   "river",
+   "nadi",
+   "नदी"
+  ],
+  "mountain": [
+   "mountain",
+   "peak",
+   "parvat",
+   "pahad",
+   "choti",
+   "पर्वत",
+   "पहाड़",
+   "चोटी",
+   "पर्वत चोटी"
+  ],
+  "world": [
+   "world",
+   "duniya",
+   "vishwa",
+   "दुनिया",
+   "विश्व",
+   "संसार"
+  ],
+  "ocean": [
+   "ocean",
+   "oceans",
+   "महासागरों",
+   "sea",
+   "mahasagar",
+   "samudra",
+   "महासागर",
+   "समुद्र",
+   "सागर"
+  ],
+  "continent": [
+   "continent",
+   "continents",
+   "महाद्वीपों",
+   "mahadweep",
+   "महाद्वीप"
+  ],
+  "population": [
+   "population",
+   "most people",
+   "jansankhya",
+   "aabadi",
+   "जनसंख्या",
+   "आबादी"
+  ],
+  "currency": [
+   "currency",
+   "money",
+   "mudra",
+   "paisa",
+   "मुद्रा",
+   "करेंसी",
+   "पैसा"
+  ],
+  "language": [
+   "language",
+   "bhasha",
+   "भाषा",
+   "लैंग्वेज"
+  ],
+  "first": [
+   "first",
+   "pehla",
+   "pehle",
+   "pahla",
+   "पहला",
+   "पहले",
+   "पहली",
+   "प्रथम"
+  ],
+  "prime_minister": [
+   "prime minister",
+   "pradhan mantri",
+   "pradhanmantri",
+   "प्रधानमंत्री",
+   "प्रधान मंत्री",
+   "pm"
+  ],
+  "president": [
+   "president",
+   "rashtrapati",
+   "राष्ट्रपति",
+   "प्रेसिडेंट"
+  ],
+  "satellite": [
+   "satellite",
+   "upgrah",
+   "उपग्रह",
+   "सैटेलाइट"
+  ],
+  "moon": [
+   "moon",
+   "chand",
+   "chandrama",
+   "चाँद",
+   "चांद",
+   "चंद्रमा",
+   "chandrayaan",
+   "चंद्रयान"
+  ],
+  "chandrayaan": [
+   "chandrayaan",
+   "chandrayan",
+   "चंद्रयान",
+   "chandrayaan 3",
+   "चंद्रयान 3"
+  ],
+  "planet": [
+   "planet",
+   "planets",
+   "grah",
+   "ग्रह",
+   "प्लैनेट"
+  ],
+  "how_many": [
+   "how many",
+   "kitne",
+   "kitni",
+   "कितने",
+   "कितनी",
+   "count",
+   "number of"
+  ],
+  "red": [
+   "red",
+   "laal",
+   "लाल"
+  ],
+  "sun": [
+   "sun",
+   "suraj",
+   "surya",
+   "सूरज",
+   "सूर्य"
+  ],
+  "star": [
+   "star",
+   "tara",
+   "तारा",
+   "सितारा"
+  ],
+  "nearest": [
+   "nearest",
+   "closest",
+   "sabse paas",
+   "सबसे पास",
+   "सबसे नज़दीक",
+   "सबसे नजदीक",
+   "नज़दीकी"
+  ],
+  "earth": [
+   "earth",
+   "prithvi",
+   "dharti",
+   "पृथ्वी",
+   "धरती"
+  ],
+  "photosynthesis": [
+   "photosynthesis",
+   "prakash sanshleshan",
+   "प्रकाश संश्लेषण",
+   "फोटोसिंथेसिस",
+   "पौधे खाना कैसे बनाते",
+   "plants make food",
+   "paudhe khana kaise banate"
+  ],
+  "water_cycle": [
+   "water cycle",
+   "jal chakra",
+   "जल चक्र",
+   "वॉटर साइकल",
+   "वाटर साइकिल",
+   "पानी का चक्र"
+  ],
+  "states_matter": [
+   "states of matter",
+   "padarth ki avastha",
+   "पदार्थ की अवस्था",
+   "पदार्थ की अवस्थाएँ",
+   "पदार्थ की अवस्थाएं",
+   "solid liquid gas",
+   "ठोस द्रव गैस"
+  ],
+  "gravity": [
+   "gravity",
+   "gurutvakarshan",
+   "गुरुत्वाकर्षण",
+   "ग्रेविटी"
+  ],
+  "boil": [
+   "boil",
+   "boiling",
+   "boiling point",
+   "ubalta",
+   "ubalna",
+   "उबलता",
+   "उबलना",
+   "क्वथनांक",
+   "उबाल"
+  ],
+  "freeze": [
+   "freeze",
+   "freezing",
+   "freezing point",
+   "jamta",
+   "जमता",
+   "जमना",
+   "हिमांक",
+   "बर्फ बनता"
+  ],
+  "water": [
+   "water",
+   "paani",
+   "pani",
+   "jal",
+   "पानी",
+   "जल",
+   "वॉटर"
+  ],
+  "heart": [
+   "heart",
+   "dil",
+   "hriday",
+   "दिल",
+   "हृदय",
+   "हार्ट"
+  ],
+  "chambers": [
+   "chambers",
+   "khane",
+   "kaksh",
+   "खाने",
+   "कक्ष",
+   "चैंबर"
+  ],
+  "bones": [
+   "bones",
+   "bone",
+   "haddi",
+   "haddiyan",
+   "हड्डी",
+   "हड्डियाँ",
+   "हड्डियां"
+  ],
+  "body": [
+   "body",
+   "human body",
+   "sharir",
+   "shareer",
+   "शरीर",
+   "मानव शरीर",
+   "बॉडी"
+  ],
+  "organ": [
+   "organ",
+   "ang",
+   "अंग",
+   "ऑर्गन"
+  ],
+  "cell": [
+   "cell",
+   "koshika",
+   "कोशिका",
+   "सेल"
+  ],
+  "unit_life": [
+   "unit of life",
+   "basic unit",
+   "jeevan ki ikai",
+   "जीवन की इकाई",
+   "मूल इकाई",
+   "इकाई"
+  ],
+  "atom": [
+   "atom",
+   "parmanu",
+   "परमाणु",
+   "एटम"
+  ],
+  "formula": [
+   "formula",
+   "sutra",
+   "सूत्र",
+   "फॉर्मूला",
+   "फ़ॉर्मूला"
+  ],
+  "oxygen": [
+   "oxygen",
+   "o2",
+   "ऑक्सीजन",
+   "आक्सीजन"
+  ],
+  "carbon_dioxide": [
+   "carbon dioxide",
+   "co2",
+   "कार्बन डाइऑक्साइड",
+   "कार्बन डाई ऑक्साइड"
+  ],
+  "breathe": [
+   "breathe",
+   "breathing",
+   "saans",
+   "सांस",
+   "साँस",
+   "श्वसन"
+  ],
+  "speed_light": [
+   "speed of light",
+   "light speed",
+   "prakash ki gati",
+   "प्रकाश की गति",
+   "रोशनी की स्पीड",
+   "लाइट की स्पीड"
+  ],
+  "sound": [
+   "sound",
+   "awaaz",
+   "dhwani",
+   "आवाज़",
+   "आवाज",
+   "ध्वनि",
+   "साउंड"
+  ],
+  "vacuum": [
+   "vacuum",
+   "space",
+   "nirvat",
+   "निर्वात",
+   "अंतरिक्ष",
+   "खाली जगह"
+  ],
+  "newton": [
+   "newton",
+   "न्यूटन",
+   "laws of motion",
+   "gati ke niyam",
+   "गति के नियम",
+   "गति का नियम"
+  ],
+  "food_chain": [
+   "food chain",
+   "khadya shrinkhala",
+   "खाद्य श्रृंखला",
+   "खाद्य शृंखला",
+   "फूड चेन"
+  ],
+  "vitamin_c": [
+   "vitamin c",
+   "विटामिन सी",
+   "विटामिन c"
+  ],
+  "vitamin_d": [
+   "vitamin d",
+   "विटामिन डी",
+   "विटामिन d"
+  ],
+  "source": [
+   "source",
+   "srot",
+   "स्रोत",
+   "milta",
+   "मिलता",
+   "कहाँ से",
+   "kahan se",
+   "where from"
+  ],
+  "conductor": [
+   "conductor",
+   "chalak",
+   "चालक",
+   "कंडक्टर",
+   "insulator",
+   "kuchalak",
+   "कुचालक",
+   "इंसुलेटर"
+  ],
+  "electricity": [
+   "electricity",
+   "bijli",
+   "vidyut",
+   "बिजली",
+   "विद्युत"
+  ],
+  "acid": [
+   "acid",
+   "acids",
+   "base",
+   "bases",
+   "अम्लों",
+   "amla",
+   "kshar",
+   "अम्ल",
+   "क्षार",
+   "ph",
+   "पीएच",
+   "एसिड"
+  ],
+  "global_warming": [
+   "global warming",
+   "climate change",
+   "जलवायु परिवर्तन",
+   "ग्लोबल वार्मिंग",
+   "धरती गरम"
+  ],
+  "renewable": [
+   "renewable",
+   "renewable energy",
+   "naveekaran",
+   "नवीकरणीय",
+   "solar energy",
+   "सौर ऊर्जा",
+   "saur urja"
+  ],
+  "energy": [
+   "energy",
+   "urja",
+   "ऊर्जा",
+   "एनर्जी"
+  ],
+  "gold": [
+   "gold",
+   "sona",
+   "sone",
+   "सोना",
+   "सोने",
+   "गोल्ड"
+  ],
+  "symbol": [
+   "symbol",
+   "chinh",
+   "prateek",
+   "चिन्ह",
+   "प्रतीक",
+   "सिंबल"
+  ],
+  "elements": [
+   "elements",
+   "element",
+   "tatva",
+   "तत्व",
+   "एलिमेंट"
+  ],
+  "periodic": [
+   "periodic table",
+   "aavart sarni",
+   "आवर्त सारणी",
+   "पीरियोडिक टेबल"
+  ],
+  "area": [
+   "area",
+   "kshetrafal",
+   "क्षेत्रफल",
+   "एरिया"
+  ],
+  "perimeter": [
+   "perimeter",
+   "parimap",
+   "परिमाप",
+   "परिधि",
+   "circumference",
+   "पेरीमीटर"
+  ],
+  "rectangle": [
+   "rectangle",
+   "aayat",
+   "आयत",
+   "रेक्टेंगल"
+  ],
+  "square": [
+   "square",
+   "varg",
+   "वर्ग",
+   "स्क्वेयर",
+   "स्क्वायर"
+  ],
+  "triangle": [
+   "triangle",
+   "tribhuj",
+   "त्रिभुज",
+   "ट्रायंगल"
+  ],
+  "circle": [
+   "circle",
+   "vritt",
+   "vrit",
+   "golai",
+   "वृत्त",
+   "गोला",
+   "सर्कल"
+  ],
+  "pythagoras": [
+   "pythagoras",
+   "pythagoras theorem",
+   "पाइथागोरस",
+   "पायथागोरस",
+   "हाइपोटेन्यूज़",
+   "कर्ण"
+  ],
+  "pi": [
+   "pi",
+   "पाई",
+   "π"
+  ],
+  "value": [
+   "value",
+   "maan",
+   "मान",
+   "वैल्यू",
+   "कितना होता"
+  ],
+  "prime": [
+   "prime number",
+   "prime numbers",
+   "abhajya",
+   "अभाज्य",
+   "अभाज्य संख्या",
+   "प्राइम नंबर",
+   "prime"
+  ],
+  "even_odd": [
+   "even number",
+   "odd number",
+   "even",
+   "odd",
+   "sam sankhya",
+   "visham",
+   "सम संख्या",
+   "विषम संख्या",
+   "सम",
+   "विषम"
+  ],
+  "lcm": [
+   "lcm",
+   "lcm hcf",
+   "lasa",
+   "lsa",
+   "ल स",
+   "लसा",
+   "लघुत्तम",
+   "एलसीएम"
+  ],
+  "hcf": [
+   "hcf",
+   "gcd",
+   "masa",
+   "मसा",
+   "महत्तम",
+   "एचसीएफ"
+  ],
+  "percentage": [
+   "percentage",
+   "percent",
+   "pratishat",
+   "प्रतिशत",
+   "परसेंट",
+   "परसेंटेज"
+  ],
+  "interest": [
+   "simple interest",
+   "saadharan byaj",
+   "साधारण ब्याज",
+   "byaj",
+   "ब्याज",
+   "सिंपल इंटरेस्ट"
+  ],
+  "fraction": [
+   "fraction",
+   "bhinn",
+   "भिन्न",
+   "फ्रैक्शन"
+  ],
+  "average": [
+   "average",
+   "mean",
+   "ausat",
+   "औसत",
+   "एवरेज",
+   "माध्य"
+  ],
+  "speed": [
+   "speed",
+   "chaal",
+   "gati",
+   "चाल",
+   "गति",
+   "स्पीड"
+  ],
+  "angles": [
+   "angles",
+   "angle",
+   "kon",
+   "konon",
+   "कोण",
+   "कोणों",
+   "एंगल"
+  ],
+  "sum": [
+   "sum",
+   "total",
+   "jod",
+   "yog",
+   "योग",
+   "जोड़",
+   "जोड"
+  ],
+  "ab_square": [
+   "a plus b whole square",
+   "a+b whole square",
+   "(a+b)2",
+   "a plus b ka square",
+   "ए प्लस बी होल स्क्वायर",
+   "ए प्लस बी का वर्ग",
+   "a+b ka square"
+  ],
+  "amb_square": [
+   "a minus b whole square",
+   "a-b whole square",
+   "(a-b)2",
+   "a minus b ka square",
+   "ए माइनस बी होल स्क्वायर",
+   "ए माइनस बी का वर्ग"
+  ],
+  "a2_b2": [
+   "a square minus b square",
+   "a2-b2",
+   "a2 minus b2",
+   "ए स्क्वायर माइनस बी स्क्वायर"
+  ],
+  "quadratic": [
+   "quadratic",
+   "quadratic formula",
+   "dwighat",
+   "द्विघात",
+   "क्वाड्रेटिक",
+   "श्रीधराचार्य"
+  ],
+  "bodmas": [
+   "bodmas",
+   "बोडमास",
+   "बॉडमास",
+   "बीओडीएमएएस"
+  ],
+  "ratio": [
+   "ratio",
+   "anupat",
+   "अनुपात",
+   "रेश्यो"
+  ],
+  "zero": [
+   "zero",
+   "shunya",
+   "शून्य",
+   "ज़ीरो",
+   "जीरो"
+  ],
+  "invented": [
+   "invented",
+   "discovered",
+   "khoja",
+   "aavishkar",
+   "खोजा",
+   "खोज",
+   "आविष्कार",
+   "दिया"
+  ],
+  "noun": [
+   "noun",
+   "sangya",
+   "संज्ञा",
+   "नाउन"
+  ],
+  "pronoun": [
+   "pronoun",
+   "sarvanam",
+   "सर्वनाम",
+   "प्रोनाउन"
+  ],
+  "verb": [
+   "verb",
+   "kriya",
+   "क्रिया",
+   "वर्ब"
+  ],
+  "adjective": [
+   "adjective",
+   "visheshan",
+   "विशेषण",
+   "एडजेक्टिव"
+  ],
+  "adverb": [
+   "adverb",
+   "kriya visheshan",
+   "क्रिया विशेषण",
+   "एडवर्ब"
+  ],
+  "preposition": [
+   "preposition",
+   "सम्बन्धबोधक",
+   "संबंधबोधक",
+   "प्रिपोजिशन"
+  ],
+  "conjunction": [
+   "conjunction",
+   "samuchchay bodhak",
+   "समुच्चयबोधक",
+   "कंजंक्शन"
+  ],
+  "tense": [
+   "tense",
+   "tenses",
+   "kaal",
+   "काल",
+   "टेंस"
+  ],
+  "article": [
+   "article",
+   "articles",
+   "a an the",
+   "आर्टिकल"
+  ],
+  "synonym": [
+   "synonym",
+   "synonyms",
+   "paryayvachi",
+   "पर्यायवाची",
+   "सिनोनिम"
+  ],
+  "antonym": [
+   "antonym",
+   "antonyms",
+   "opposite",
+   "vilom",
+   "विलोम",
+   "उल्टा",
+   "एंटोनिम"
+  ],
+  "plural": [
+   "plural",
+   "singular",
+   "bahuvachan",
+   "ekvachan",
+   "बहुवचन",
+   "एकवचन",
+   "प्लूरल"
+  ],
+  "what_is": [
+   "what is",
+   "what are",
+   "what does",
+   "what do",
+   "kya karta",
+   "kya karti",
+   "क्या करता",
+   "क्या करती",
+   "kya hai",
+   "kya hota",
+   "kya hote",
+   "kise kehte",
+   "kya hain",
+   "क्या है",
+   "क्या होता",
+   "क्या होती",
+   "क्या होते",
+   "किसे कहते",
+   "क्या हैं",
+   "मतलब",
+   "meaning",
+   "matlab",
+   "define",
+   "explain",
+   "samjhao",
+   "समझाओ",
+   "बताओ"
+  ],
+  "democracy": [
+   "democracy",
+   "loktantra",
+   "लोकतंत्र",
+   "प्रजातंत्र",
+   "डेमोक्रेसी"
+  ],
+  "fundamental_rights": [
+   "fundamental rights",
+   "maulik adhikar",
+   "मौलिक अधिकार",
+   "फंडामेंटल राइट्स"
+  ],
+  "panchayat": [
+   "panchayat",
+   "gram panchayat",
+   "पंचायत",
+   "ग्राम पंचायत",
+   "sarpanch",
+   "सरपंच"
+  ],
+  "parliament": [
+   "parliament",
+   "sansad",
+   "संसद",
+   "lok sabha",
+   "rajya sabha",
+   "लोकसभा",
+   "राज्यसभा",
+   "पार्लियामेंट"
+  ],
+  "dandi": [
+   "dandi march",
+   "salt march",
+   "namak satyagraha",
+   "दांडी मार्च",
+   "दांडी यात्रा",
+   "नमक सत्याग्रह"
+  ],
+  "jallianwala": [
+   "jallianwala",
+   "jallianwala bagh",
+   "जलियांवाला",
+   "जलियाँवाला",
+   "जलियांवाला बाग"
+  ],
+  "mughal": [
+   "mughal",
+   "mugal",
+   "मुगल",
+   "मुग़ल",
+   "mughal empire",
+   "मुगल साम्राज्य"
+  ],
+  "founder": [
+   "founder",
+   "founded",
+   "sansthapak",
+   "संस्थापक",
+   "स्थापना",
+   "शुरू किया",
+   "started"
+  ],
+  "taj_mahal": [
+   "taj mahal",
+   "tajmahal",
+   "ताज महल",
+   "ताजमहल"
+  ],
+  "built": [
+   "built",
+   "banaya",
+   "banwaya",
+   "बनाया",
+   "बनवाया",
+   "बना"
+  ],
+  "indus": [
+   "indus valley",
+   "harappa",
+   "harappan",
+   "sindhu ghati",
+   "सिंधु घाटी",
+   "हड़प्पा",
+   "हड़प्पा सभ्यता"
+  ],
+  "equator": [
+   "equator",
+   "bhumadhya rekha",
+   "भूमध्य रेखा",
+   "इक्वेटर"
+  ],
+  "latitude": [
+   "latitude",
+   "longitude",
+   "akshansh",
+   "deshantar",
+   "अक्षांश",
+   "देशांतर"
+  ],
+  "monsoon": [
+   "monsoon",
+   "mansoon",
+   "मानसून",
+   "बारिश का मौसम",
+   "वर्षा ऋतु"
+  ],
+  "after_10": [
+   "after 10th",
+   "after class 10",
+   "10th ke baad",
+   "dasvi ke baad",
+   "10वीं के बाद",
+   "दसवीं के बाद",
+   "दसवी के बाद"
+  ],
+  "after_12": [
+   "after 12th",
+   "after class 12",
+   "12th ke baad",
+   "barahvi ke baad",
+   "12वीं के बाद",
+   "बारहवीं के बाद",
+   "बारहवी के बाद"
+  ],
+  "career": [
+   "career",
+   "stream",
+   "what to do",
+   "kya karein",
+   "kya karu",
+   "kya karun",
+   "क्या करें",
+   "क्या करूँ",
+   "क्या करूं",
+   "करियर",
+   "कौन सा विषय",
+   "स्ट्रीम",
+   "आगे क्या"
+  ],
+  "how_find": [
+   "how do we find",
+   "how to find",
+   "how to calculate",
+   "find",
+   "calculate",
+   "nikale",
+   "nikalte",
+   "nikalen",
+   "निकालते",
+   "निकालें",
+   "निकाले",
+   "निकालना"
+  ],
+  "gandhi": [
+   "gandhi",
+   "gandhi ji",
+   "mahatma gandhi",
+   "गांधी",
+   "गाँधी",
+   "गांधी जी",
+   "महात्मा गांधी",
+   "bapu",
+   "बापू"
+  ],
+  "computer": [
+   "computer",
+   "kampyutar",
+   "कंप्यूटर",
+   "कम्प्यूटर"
+  ],
+  "study_tips": [
+   "how to study",
+   "how should i study",
+   "how do i study",
+   "study kaise",
+   "padhai kaise",
+   "kaise padhe",
+   "kaise padhun",
+   "पढ़ाई कैसे",
+   "कैसे पढ़ें",
+   "कैसे पढ़ूँ",
+   "कैसे पढ़ूं",
+   "याद कैसे करें",
+   "yaad kaise",
+   "study tips",
+   "पढ़ाई में मन"
+  ],
+  "st_andhra": [
+   "andhra pradesh",
+   "andhra",
+   "आंध्र प्रदेश",
+   "आंध्र"
+  ],
+  "st_arunachal": [
+   "arunachal pradesh",
+   "arunachal",
+   "अरुणाचल प्रदेश",
+   "अरुणाचल"
+  ],
+  "st_assam": [
+   "assam",
+   "असम"
+  ],
+  "st_bihar": [
+   "bihar",
+   "बिहार"
+  ],
+  "st_chhattisgarh": [
+   "chhattisgarh",
+   "chattisgarh",
+   "छत्तीसगढ़",
+   "छत्तीसगढ"
+  ],
+  "st_goa": [
+   "goa",
+   "गोवा"
+  ],
+  "st_gujarat": [
+   "gujarat",
+   "गुजरात"
+  ],
+  "st_haryana": [
+   "haryana",
+   "हरियाणा"
+  ],
+  "st_himachal": [
+   "himachal pradesh",
+   "himachal",
+   "हिमाचल प्रदेश",
+   "हिमाचल"
+  ],
+  "st_jharkhand": [
+   "jharkhand",
+   "झारखंड",
+   "झारखण्ड"
+  ],
+  "st_karnataka": [
+   "karnataka",
+   "कर्नाटक"
+  ],
+  "st_kerala": [
+   "kerala",
+   "केरल"
+  ],
+  "st_mp": [
+   "madhya pradesh",
+   "mp",
+   "मध्य प्रदेश",
+   "मध्यप्रदेश"
+  ],
+  "st_maharashtra": [
+   "maharashtra",
+   "महाराष्ट्र"
+  ],
+  "st_manipur": [
+   "manipur",
+   "मणिपुर"
+  ],
+  "st_meghalaya": [
+   "meghalaya",
+   "मेघालय"
+  ],
+  "st_mizoram": [
+   "mizoram",
+   "मिजोरम",
+   "मिज़ोरम"
+  ],
+  "st_nagaland": [
+   "nagaland",
+   "नागालैंड"
+  ],
+  "st_odisha": [
+   "odisha",
+   "orissa",
+   "ओडिशा",
+   "उड़ीसा"
+  ],
+  "st_punjab": [
+   "punjab",
+   "पंजाब"
+  ],
+  "st_rajasthan": [
+   "rajasthan",
+   "राजस्थान"
+  ],
+  "st_sikkim": [
+   "sikkim",
+   "सिक्किम"
+  ],
+  "st_tamilnadu": [
+   "tamil nadu",
+   "tamilnadu",
+   "तमिलनाडु",
+   "तमिल नाडु"
+  ],
+  "st_telangana": [
+   "telangana",
+   "तेलंगाना"
+  ],
+  "st_tripura": [
+   "tripura",
+   "त्रिपुरा"
+  ],
+  "st_up": [
+   "uttar pradesh",
+   "up",
+   "उत्तर प्रदेश",
+   "यूपी"
+  ],
+  "st_uttarakhand": [
+   "uttarakhand",
+   "उत्तराखंड",
+   "उत्तराखण्ड"
+  ],
+  "st_wb": [
+   "west bengal",
+   "bengal",
+   "पश्चिम बंगाल",
+   "बंगाल"
+  ],
+  "st_delhi": [
+   "delhi",
+   "दिल्ली"
+  ],
+  "st_jk": [
+   "jammu and kashmir",
+   "jammu kashmir",
+   "kashmir",
+   "जम्मू कश्मीर",
+   "जम्मू और कश्मीर",
+   "कश्मीर"
+  ],
+  "co_usa": [
+   "america",
+   "usa",
+   "united states",
+   "अमेरिका",
+   "यूएसए"
+  ],
+  "co_uk": [
+   "england",
+   "britain",
+   "uk",
+   "united kingdom",
+   "इंग्लैंड",
+   "ब्रिटेन"
+  ],
+  "co_japan": [
+   "japan",
+   "जापान"
+  ],
+  "co_china": [
+   "china",
+   "चीन"
+  ],
+  "co_nepal": [
+   "nepal",
+   "नेपाल"
+  ],
+  "co_bangladesh": [
+   "bangladesh",
+   "बांग्लादेश"
+  ],
+  "co_pakistan": [
+   "pakistan",
+   "पाकिस्तान"
+  ],
+  "co_bhutan": [
+   "bhutan",
+   "भूटान"
+  ],
+  "co_russia": [
+   "russia",
+   "रूस"
+  ],
+  "co_france": [
+   "france",
+   "फ्रांस",
+   "फ़्रांस"
+  ],
+  "co_australia": [
+   "australia",
+   "ऑस्ट्रेलिया",
+   "आस्ट्रेलिया"
+  ],
+  "co_srilanka": [
+   "sri lanka",
+   "srilanka",
+   "श्रीलंका",
+   "श्री लंका"
+  ]
+ },
+ "items": [
+  {
+   "id": "cap_india",
+   "t": {
+    "en": "What is the capital of India?",
+    "hi": "भारत की राजधानी क्या है?"
+   },
+   "k": [
+    "india",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "india",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of India is New Delhi.",
+    "hi": "भारत की राजधानी नई दिल्ली है।"
+   },
+   "simple": {
+    "en": "New Delhi is the capital of India. The government works from there.",
+    "hi": "नई दिल्ली भारत की राजधानी है। देश की सरकार वहीं से काम करती है।"
+   }
+  },
+  {
+   "id": "india_animal",
+   "t": {
+    "en": "What is the national animal of India?",
+    "hi": "भारत का राष्ट्रीय पशु कौन सा है?"
+   },
+   "k": [
+    "india",
+    "national",
+    "animal",
+    "what_is"
+   ],
+   "need": [
+    "india",
+    "national",
+    "animal"
+   ],
+   "a": {
+    "en": "The national animal of India is the tiger (Bengal tiger).",
+    "hi": "भारत का राष्ट्रीय पशु बाघ है।"
+   }
+  },
+  {
+   "id": "national_animal",
+   "t": {
+    "en": "What is our national animal?",
+    "hi": "हमारा राष्ट्रीय पशु कौन सा है?"
+   },
+   "k": [
+    "national",
+    "animal",
+    "what_is"
+   ],
+   "need": [
+    "national",
+    "animal"
+   ],
+   "a": {
+    "en": "Our national animal is the tiger.",
+    "hi": "हमारा राष्ट्रीय पशु बाघ है।"
+   }
+  },
+  {
+   "id": "national_bird",
+   "t": {
+    "en": "What is the national bird of India?",
+    "hi": "भारत का राष्ट्रीय पक्षी कौन सा है?"
+   },
+   "k": [
+    "national",
+    "bird",
+    "what_is"
+   ],
+   "need": [
+    "national",
+    "bird"
+   ],
+   "a": {
+    "en": "The national bird of India is the peacock.",
+    "hi": "भारत का राष्ट्रीय पक्षी मोर है।"
+   }
+  },
+  {
+   "id": "national_flower",
+   "t": {
+    "en": "What is the national flower of India?",
+    "hi": "भारत का राष्ट्रीय फूल कौन सा है?"
+   },
+   "k": [
+    "national",
+    "flower",
+    "what_is"
+   ],
+   "need": [
+    "national",
+    "flower"
+   ],
+   "a": {
+    "en": "The national flower of India is the lotus.",
+    "hi": "भारत का राष्ट्रीय फूल कमल है।"
+   }
+  },
+  {
+   "id": "national_fruit",
+   "t": {
+    "en": "What is the national fruit of India?",
+    "hi": "भारत का राष्ट्रीय फल कौन सा है?"
+   },
+   "k": [
+    "national",
+    "fruit",
+    "what_is"
+   ],
+   "need": [
+    "national",
+    "fruit"
+   ],
+   "a": {
+    "en": "The national fruit of India is the mango.",
+    "hi": "भारत का राष्ट्रीय फल आम है।"
+   }
+  },
+  {
+   "id": "anthem",
+   "t": {
+    "en": "What is our national anthem?",
+    "hi": "हमारा राष्ट्रगान कौन सा है?"
+   },
+   "k": [
+    "anthem",
+    "what_is"
+   ],
+   "need": [
+    "anthem"
+   ],
+   "a": {
+    "en": "Our national anthem is Jana Gana Mana. Rabindranath Tagore wrote it. It takes about 52 seconds to sing.",
+    "hi": "हमारा राष्ट्रगान जन गण मन है। इसे रवींद्रनाथ टैगोर ने लिखा था। इसे गाने में लगभग 52 सेकंड लगते हैं।"
+   }
+  },
+  {
+   "id": "national_song",
+   "t": {
+    "en": "What is our national song?",
+    "hi": "हमारा राष्ट्रीय गीत कौन सा है?"
+   },
+   "k": [
+    "national_song",
+    "what_is"
+   ],
+   "need": [
+    "national_song"
+   ],
+   "a": {
+    "en": "Our national song is Vande Mataram. Bankim Chandra Chattopadhyay wrote it.",
+    "hi": "हमारा राष्ट्रीय गीत वंदे मातरम है। इसे बंकिम चंद्र चट्टोपाध्याय ने लिखा था।"
+   }
+  },
+  {
+   "id": "flag",
+   "t": {
+    "en": "What are the colours of our flag?",
+    "hi": "हमारे झंडे में कौन से रंग हैं?"
+   },
+   "k": [
+    "flag",
+    "colour",
+    "what_is"
+   ],
+   "need": [
+    "flag",
+    "colour"
+   ],
+   "a": {
+    "en": "Our flag, the Tiranga, has saffron on top, white in the middle and green at the bottom. In the middle is the blue Ashoka Chakra with 24 spokes.",
+    "hi": "हमारे तिरंगे में ऊपर केसरिया, बीच में सफ़ेद और नीचे हरा रंग है। बीच में नीले रंग का अशोक चक्र है, जिसमें 24 तीलियाँ हैं।"
+   }
+  },
+  {
+   "id": "independence",
+   "t": {
+    "en": "When did India get independence?",
+    "hi": "भारत को आज़ादी कब मिली?"
+   },
+   "k": [
+    "independence",
+    "what_is"
+   ],
+   "need": [
+    "independence"
+   ],
+   "a": {
+    "en": "India became free on 15 August 1947. We celebrate Independence Day every year on 15 August.",
+    "hi": "भारत 15 अगस्त 1947 को आज़ाद हुआ। हर साल 15 अगस्त को हम स्वतंत्रता दिवस मनाते हैं।"
+   }
+  },
+  {
+   "id": "republic",
+   "t": {
+    "en": "Why do we celebrate Republic Day?",
+    "hi": "गणतंत्र दिवस क्यों मनाते हैं?"
+   },
+   "k": [
+    "republic",
+    "what_is"
+   ],
+   "need": [
+    "republic"
+   ],
+   "a": {
+    "en": "On 26 January 1950 our Constitution came into force and India became a republic. So we celebrate Republic Day on 26 January.",
+    "hi": "26 जनवरी 1950 को हमारा संविधान लागू हुआ और भारत गणतंत्र बना। इसलिए 26 जनवरी को गणतंत्र दिवस मनाते हैं।"
+   }
+  },
+  {
+   "id": "father_nation",
+   "t": {
+    "en": "Who is called the Father of the Nation?",
+    "hi": "राष्ट्रपिता किसे कहते हैं?"
+   },
+   "k": [
+    "father_nation",
+    "what_is"
+   ],
+   "need": [
+    "father_nation"
+   ],
+   "a": {
+    "en": "Mahatma Gandhi is called the Father of the Nation. People lovingly call him Bapu.",
+    "hi": "महात्मा गांधी को राष्ट्रपिता कहते हैं। लोग उन्हें प्यार से बापू कहते हैं।"
+   }
+  },
+  {
+   "id": "constitution_writer",
+   "t": {
+    "en": "Who wrote the Constitution of India?",
+    "hi": "भारत का संविधान किसने लिखा?"
+   },
+   "k": [
+    "constitution",
+    "wrote",
+    "what_is"
+   ],
+   "need": [
+    "constitution",
+    "wrote"
+   ],
+   "a": {
+    "en": "Dr. B. R. Ambedkar led the committee that wrote our Constitution, so he is called the father of the Indian Constitution.",
+    "hi": "डॉ. भीमराव आंबेडकर ने संविधान लिखने वाली समिति की अगुवाई की, इसलिए उन्हें भारतीय संविधान का जनक कहते हैं।"
+   }
+  },
+  {
+   "id": "constitution",
+   "t": {
+    "en": "What is the Constitution?",
+    "hi": "संविधान क्या है?"
+   },
+   "k": [
+    "constitution",
+    "what_is"
+   ],
+   "need": [
+    "constitution",
+    "what_is"
+   ],
+   "a": {
+    "en": "The Constitution is the main rule book of our country. It gives every citizen rights and duties, and tells how the government works.",
+    "hi": "संविधान हमारे देश की सबसे बड़ी नियम की किताब है। यह हर नागरिक को अधिकार और कर्तव्य देता है, और बताता है कि सरकार कैसे काम करेगी।"
+   }
+  },
+  {
+   "id": "states_count",
+   "t": {
+    "en": "How many states are there in India?",
+    "hi": "भारत में कितने राज्य हैं?"
+   },
+   "k": [
+    "india",
+    "states",
+    "what_is"
+   ],
+   "need": [
+    "india",
+    "states"
+   ],
+   "a": {
+    "en": "India has 28 states and 8 union territories.",
+    "hi": "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"
+   }
+  },
+  {
+   "id": "largest_state",
+   "t": {
+    "en": "Which is the largest state of India?",
+    "hi": "भारत का सबसे बड़ा राज्य कौन सा है?"
+   },
+   "k": [
+    "largest",
+    "states",
+    "what_is",
+    "india"
+   ],
+   "need": [
+    "largest",
+    "states"
+   ],
+   "a": {
+    "en": "By area, Rajasthan is the largest state of India. By population, Uttar Pradesh is the largest.",
+    "hi": "क्षेत्रफल में राजस्थान भारत का सबसे बड़ा राज्य है। जनसंख्या में उत्तर प्रदेश सबसे बड़ा है।"
+   }
+  },
+  {
+   "id": "longest_river_india",
+   "t": {
+    "en": "Which is the longest river of India?",
+    "hi": "भारत की सबसे लंबी नदी कौन सी है?"
+   },
+   "k": [
+    "longest",
+    "river",
+    "what_is",
+    "india"
+   ],
+   "need": [
+    "longest",
+    "river"
+   ],
+   "a": {
+    "en": "The Ganga is the longest river of India. In the whole world, the Nile is the longest river.",
+    "hi": "गंगा भारत की सबसे लंबी नदी है। पूरी दुनिया में सबसे लंबी नदी नील नदी है।"
+   }
+  },
+  {
+   "id": "highest_peak",
+   "t": {
+    "en": "Which is the highest mountain peak?",
+    "hi": "सबसे ऊँची पर्वत चोटी कौन सी है?"
+   },
+   "k": [
+    "highest",
+    "mountain",
+    "what_is",
+    "india"
+   ],
+   "need": [
+    "highest",
+    "mountain"
+   ],
+   "a": {
+    "en": "Mount Everest is the highest peak in the world, about 8,849 metres. In India, Kangchenjunga is the highest.",
+    "hi": "माउंट एवरेस्ट दुनिया की सबसे ऊँची चोटी है, लगभग 8,849 मीटर। भारत में सबसे ऊँची चोटी कंचनजंगा है।"
+   }
+  },
+  {
+   "id": "largest_ocean",
+   "t": {
+    "en": "Which is the largest ocean?",
+    "hi": "सबसे बड़ा महासागर कौन सा है?"
+   },
+   "k": [
+    "largest",
+    "ocean",
+    "what_is"
+   ],
+   "need": [
+    "largest",
+    "ocean"
+   ],
+   "a": {
+    "en": "The Pacific Ocean is the largest ocean in the world.",
+    "hi": "प्रशांत महासागर दुनिया का सबसे बड़ा महासागर है।"
+   }
+  },
+  {
+   "id": "largest_continent",
+   "t": {
+    "en": "Which is the largest continent?",
+    "hi": "सबसे बड़ा महाद्वीप कौन सा है?"
+   },
+   "k": [
+    "largest",
+    "continent",
+    "what_is"
+   ],
+   "need": [
+    "largest",
+    "continent"
+   ],
+   "a": {
+    "en": "Asia is the largest continent. India is in Asia. There are 7 continents in all.",
+    "hi": "एशिया सबसे बड़ा महाद्वीप है। भारत एशिया में है। कुल 7 महाद्वीप हैं।"
+   }
+  },
+  {
+   "id": "continents_count",
+   "t": {
+    "en": "How many continents are there?",
+    "hi": "कितने महाद्वीप हैं?"
+   },
+   "k": [
+    "how_many",
+    "continent",
+    "what_is"
+   ],
+   "need": [
+    "how_many",
+    "continent"
+   ],
+   "a": {
+    "en": "There are 7 continents: Asia, Africa, North America, South America, Antarctica, Europe and Australia.",
+    "hi": "कुल 7 महाद्वीप हैं: एशिया, अफ़्रीका, उत्तरी अमेरिका, दक्षिणी अमेरिका, अंटार्कटिका, यूरोप और ऑस्ट्रेलिया।"
+   }
+  },
+  {
+   "id": "oceans_count",
+   "t": {
+    "en": "How many oceans are there?",
+    "hi": "कितने महासागर हैं?"
+   },
+   "k": [
+    "how_many",
+    "ocean",
+    "what_is"
+   ],
+   "need": [
+    "how_many",
+    "ocean"
+   ],
+   "a": {
+    "en": "There are 5 oceans: Pacific, Atlantic, Indian, Southern and Arctic.",
+    "hi": "कुल 5 महासागर हैं: प्रशांत, अटलांटिक, हिंद, दक्षिणी और आर्कटिक महासागर।"
+   }
+  },
+  {
+   "id": "currency",
+   "t": {
+    "en": "What is the currency of India?",
+    "hi": "भारत की मुद्रा क्या है?"
+   },
+   "k": [
+    "india",
+    "currency",
+    "what_is"
+   ],
+   "need": [
+    "india",
+    "currency"
+   ],
+   "a": {
+    "en": "The currency of India is the Indian Rupee. Its sign is ₹.",
+    "hi": "भारत की मुद्रा भारतीय रुपया है। इसका चिन्ह ₹ है।"
+   }
+  },
+  {
+   "id": "language_india",
+   "t": {
+    "en": "What is the language of India?",
+    "hi": "भारत की भाषा कौन सी है?"
+   },
+   "k": [
+    "india",
+    "language",
+    "what_is"
+   ],
+   "need": [
+    "india",
+    "language"
+   ],
+   "a": {
+    "en": "India has many languages. Hindi and English are used by the central government, and the Constitution lists 22 languages.",
+    "hi": "भारत में बहुत सारी भाषाएँ हैं। केंद्र सरकार हिंदी और अंग्रेज़ी में काम करती है, और संविधान में 22 भाषाएँ लिखी हैं।"
+   }
+  },
+  {
+   "id": "first_pm",
+   "t": {
+    "en": "Who was the first Prime Minister of India?",
+    "hi": "भारत के पहले प्रधानमंत्री कौन थे?"
+   },
+   "k": [
+    "first",
+    "prime_minister",
+    "what_is"
+   ],
+   "need": [
+    "first",
+    "prime_minister"
+   ],
+   "a": {
+    "en": "Pandit Jawaharlal Nehru was the first Prime Minister of India.",
+    "hi": "पंडित जवाहरलाल नेहरू भारत के पहले प्रधानमंत्री थे।"
+   }
+  },
+  {
+   "id": "first_president",
+   "t": {
+    "en": "Who was the first President of India?",
+    "hi": "भारत के पहले राष्ट्रपति कौन थे?"
+   },
+   "k": [
+    "first",
+    "president",
+    "what_is"
+   ],
+   "need": [
+    "first",
+    "president"
+   ],
+   "a": {
+    "en": "Dr. Rajendra Prasad was the first President of India.",
+    "hi": "डॉ. राजेंद्र प्रसाद भारत के पहले राष्ट्रपति थे।"
+   }
+  },
+  {
+   "id": "first_satellite",
+   "t": {
+    "en": "What was India's first satellite?",
+    "hi": "भारत का पहला उपग्रह कौन सा था?"
+   },
+   "k": [
+    "first",
+    "satellite",
+    "what_is"
+   ],
+   "need": [
+    "first",
+    "satellite"
+   ],
+   "a": {
+    "en": "India's first satellite was Aryabhata, launched in 1975.",
+    "hi": "भारत का पहला उपग्रह आर्यभट था, जो 1975 में छोड़ा गया।"
+   }
+  },
+  {
+   "id": "chandrayaan",
+   "t": {
+    "en": "What is Chandrayaan-3?",
+    "hi": "चंद्रयान-3 क्या है?"
+   },
+   "k": [
+    "chandrayaan",
+    "what_is"
+   ],
+   "need": [
+    "chandrayaan"
+   ],
+   "a": {
+    "en": "Chandrayaan-3 is ISRO's mission to the Moon. On 23 August 2023 it landed near the Moon's south pole. India was the first country to land there.",
+    "hi": "चंद्रयान-3 इसरो का चाँद मिशन है। 23 अगस्त 2023 को यह चाँद के दक्षिणी ध्रुव के पास उतरा। वहाँ उतरने वाला भारत पहला देश बना।"
+   }
+  },
+  {
+   "id": "cap_andhra",
+   "t": {
+    "en": "What is the capital of Andhra Pradesh?",
+    "hi": "आंध्र प्रदेश की राजधानी क्या है?"
+   },
+   "k": [
+    "st_andhra",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_andhra",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Andhra Pradesh is Amaravati.",
+    "hi": "आंध्र प्रदेश की राजधानी अमरावती है।"
+   }
+  },
+  {
+   "id": "cap_arunachal",
+   "t": {
+    "en": "What is the capital of Arunachal Pradesh?",
+    "hi": "अरुणाचल प्रदेश की राजधानी क्या है?"
+   },
+   "k": [
+    "st_arunachal",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_arunachal",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Arunachal Pradesh is Itanagar.",
+    "hi": "अरुणाचल प्रदेश की राजधानी ईटानगर है।"
+   }
+  },
+  {
+   "id": "cap_assam",
+   "t": {
+    "en": "What is the capital of Assam?",
+    "hi": "असम की राजधानी क्या है?"
+   },
+   "k": [
+    "st_assam",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_assam",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Assam is Dispur.",
+    "hi": "असम की राजधानी दिसपुर है।"
+   }
+  },
+  {
+   "id": "cap_bihar",
+   "t": {
+    "en": "What is the capital of Bihar?",
+    "hi": "बिहार की राजधानी क्या है?"
+   },
+   "k": [
+    "st_bihar",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_bihar",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Bihar is Patna.",
+    "hi": "बिहार की राजधानी पटना है।"
+   }
+  },
+  {
+   "id": "cap_chhattisgarh",
+   "t": {
+    "en": "What is the capital of Chhattisgarh?",
+    "hi": "छत्तीसगढ़ की राजधानी क्या है?"
+   },
+   "k": [
+    "st_chhattisgarh",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_chhattisgarh",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Chhattisgarh is Raipur.",
+    "hi": "छत्तीसगढ़ की राजधानी रायपुर है।"
+   }
+  },
+  {
+   "id": "cap_goa",
+   "t": {
+    "en": "What is the capital of Goa?",
+    "hi": "गोवा की राजधानी क्या है?"
+   },
+   "k": [
+    "st_goa",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_goa",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Goa is Panaji.",
+    "hi": "गोवा की राजधानी पणजी है।"
+   }
+  },
+  {
+   "id": "cap_gujarat",
+   "t": {
+    "en": "What is the capital of Gujarat?",
+    "hi": "गुजरात की राजधानी क्या है?"
+   },
+   "k": [
+    "st_gujarat",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_gujarat",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Gujarat is Gandhinagar.",
+    "hi": "गुजरात की राजधानी गांधीनगर है।"
+   }
+  },
+  {
+   "id": "cap_haryana",
+   "t": {
+    "en": "What is the capital of Haryana?",
+    "hi": "हरियाणा की राजधानी क्या है?"
+   },
+   "k": [
+    "st_haryana",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_haryana",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Haryana is Chandigarh.",
+    "hi": "हरियाणा की राजधानी चंडीगढ़ है।"
+   }
+  },
+  {
+   "id": "cap_himachal",
+   "t": {
+    "en": "What is the capital of Himachal Pradesh?",
+    "hi": "हिमाचल प्रदेश की राजधानी क्या है?"
+   },
+   "k": [
+    "st_himachal",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_himachal",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Himachal Pradesh is Shimla.",
+    "hi": "हिमाचल प्रदेश की राजधानी शिमला है।"
+   }
+  },
+  {
+   "id": "cap_jharkhand",
+   "t": {
+    "en": "What is the capital of Jharkhand?",
+    "hi": "झारखंड की राजधानी क्या है?"
+   },
+   "k": [
+    "st_jharkhand",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_jharkhand",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Jharkhand is Ranchi.",
+    "hi": "झारखंड की राजधानी रांची है।"
+   }
+  },
+  {
+   "id": "cap_karnataka",
+   "t": {
+    "en": "What is the capital of Karnataka?",
+    "hi": "कर्नाटक की राजधानी क्या है?"
+   },
+   "k": [
+    "st_karnataka",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_karnataka",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Karnataka is Bengaluru.",
+    "hi": "कर्नाटक की राजधानी बेंगलुरु है।"
+   }
+  },
+  {
+   "id": "cap_kerala",
+   "t": {
+    "en": "What is the capital of Kerala?",
+    "hi": "केरल की राजधानी क्या है?"
+   },
+   "k": [
+    "st_kerala",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_kerala",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Kerala is Thiruvananthapuram.",
+    "hi": "केरल की राजधानी तिरुवनंतपुरम है।"
+   }
+  },
+  {
+   "id": "cap_mp",
+   "t": {
+    "en": "What is the capital of Madhya Pradesh?",
+    "hi": "मध्य प्रदेश की राजधानी क्या है?"
+   },
+   "k": [
+    "st_mp",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_mp",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Madhya Pradesh is Bhopal.",
+    "hi": "मध्य प्रदेश की राजधानी भोपाल है।"
+   }
+  },
+  {
+   "id": "cap_maharashtra",
+   "t": {
+    "en": "What is the capital of Maharashtra?",
+    "hi": "महाराष्ट्र की राजधानी क्या है?"
+   },
+   "k": [
+    "st_maharashtra",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_maharashtra",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Maharashtra is Mumbai.",
+    "hi": "महाराष्ट्र की राजधानी मुंबई है।"
+   }
+  },
+  {
+   "id": "cap_manipur",
+   "t": {
+    "en": "What is the capital of Manipur?",
+    "hi": "मणिपुर की राजधानी क्या है?"
+   },
+   "k": [
+    "st_manipur",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_manipur",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Manipur is Imphal.",
+    "hi": "मणिपुर की राजधानी इंफाल है।"
+   }
+  },
+  {
+   "id": "cap_meghalaya",
+   "t": {
+    "en": "What is the capital of Meghalaya?",
+    "hi": "मेघालय की राजधानी क्या है?"
+   },
+   "k": [
+    "st_meghalaya",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_meghalaya",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Meghalaya is Shillong.",
+    "hi": "मेघालय की राजधानी शिलांग है।"
+   }
+  },
+  {
+   "id": "cap_mizoram",
+   "t": {
+    "en": "What is the capital of Mizoram?",
+    "hi": "मिज़ोरम की राजधानी क्या है?"
+   },
+   "k": [
+    "st_mizoram",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_mizoram",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Mizoram is Aizawl.",
+    "hi": "मिज़ोरम की राजधानी आइज़ोल है।"
+   }
+  },
+  {
+   "id": "cap_nagaland",
+   "t": {
+    "en": "What is the capital of Nagaland?",
+    "hi": "नागालैंड की राजधानी क्या है?"
+   },
+   "k": [
+    "st_nagaland",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_nagaland",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Nagaland is Kohima.",
+    "hi": "नागालैंड की राजधानी कोहिमा है।"
+   }
+  },
+  {
+   "id": "cap_odisha",
+   "t": {
+    "en": "What is the capital of Odisha?",
+    "hi": "ओडिशा की राजधानी क्या है?"
+   },
+   "k": [
+    "st_odisha",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_odisha",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Odisha is Bhubaneswar.",
+    "hi": "ओडिशा की राजधानी भुवनेश्वर है।"
+   }
+  },
+  {
+   "id": "cap_punjab",
+   "t": {
+    "en": "What is the capital of Punjab?",
+    "hi": "पंजाब की राजधानी क्या है?"
+   },
+   "k": [
+    "st_punjab",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_punjab",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Punjab is Chandigarh.",
+    "hi": "पंजाब की राजधानी चंडीगढ़ है।"
+   }
+  },
+  {
+   "id": "cap_rajasthan",
+   "t": {
+    "en": "What is the capital of Rajasthan?",
+    "hi": "राजस्थान की राजधानी क्या है?"
+   },
+   "k": [
+    "st_rajasthan",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_rajasthan",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Rajasthan is Jaipur.",
+    "hi": "राजस्थान की राजधानी जयपुर है।"
+   }
+  },
+  {
+   "id": "cap_sikkim",
+   "t": {
+    "en": "What is the capital of Sikkim?",
+    "hi": "सिक्किम की राजधानी क्या है?"
+   },
+   "k": [
+    "st_sikkim",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_sikkim",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Sikkim is Gangtok.",
+    "hi": "सिक्किम की राजधानी गंगटोक है।"
+   }
+  },
+  {
+   "id": "cap_tamilnadu",
+   "t": {
+    "en": "What is the capital of Tamil Nadu?",
+    "hi": "तमिलनाडु की राजधानी क्या है?"
+   },
+   "k": [
+    "st_tamilnadu",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_tamilnadu",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Tamil Nadu is Chennai.",
+    "hi": "तमिलनाडु की राजधानी चेन्नई है।"
+   }
+  },
+  {
+   "id": "cap_telangana",
+   "t": {
+    "en": "What is the capital of Telangana?",
+    "hi": "तेलंगाना की राजधानी क्या है?"
+   },
+   "k": [
+    "st_telangana",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_telangana",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Telangana is Hyderabad.",
+    "hi": "तेलंगाना की राजधानी हैदराबाद है।"
+   }
+  },
+  {
+   "id": "cap_tripura",
+   "t": {
+    "en": "What is the capital of Tripura?",
+    "hi": "त्रिपुरा की राजधानी क्या है?"
+   },
+   "k": [
+    "st_tripura",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_tripura",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Tripura is Agartala.",
+    "hi": "त्रिपुरा की राजधानी अगरतला है।"
+   }
+  },
+  {
+   "id": "cap_up",
+   "t": {
+    "en": "What is the capital of Uttar Pradesh?",
+    "hi": "उत्तर प्रदेश की राजधानी क्या है?"
+   },
+   "k": [
+    "st_up",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_up",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Uttar Pradesh is Lucknow.",
+    "hi": "उत्तर प्रदेश की राजधानी लखनऊ है।"
+   }
+  },
+  {
+   "id": "cap_uttarakhand",
+   "t": {
+    "en": "What is the capital of Uttarakhand?",
+    "hi": "उत्तराखंड की राजधानी क्या है?"
+   },
+   "k": [
+    "st_uttarakhand",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_uttarakhand",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Uttarakhand is Dehradun.",
+    "hi": "उत्तराखंड की राजधानी देहरादून है।"
+   }
+  },
+  {
+   "id": "cap_wb",
+   "t": {
+    "en": "What is the capital of West Bengal?",
+    "hi": "पश्चिम बंगाल की राजधानी क्या है?"
+   },
+   "k": [
+    "st_wb",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_wb",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of West Bengal is Kolkata.",
+    "hi": "पश्चिम बंगाल की राजधानी कोलकाता है।"
+   }
+  },
+  {
+   "id": "cap_delhi",
+   "t": {
+    "en": "What is the capital of Delhi?",
+    "hi": "दिल्ली की राजधानी क्या है?"
+   },
+   "k": [
+    "st_delhi",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_delhi",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Delhi is New Delhi.",
+    "hi": "दिल्ली की राजधानी नई दिल्ली है।"
+   }
+  },
+  {
+   "id": "cap_jk",
+   "t": {
+    "en": "What is the capital of Jammu and Kashmir?",
+    "hi": "जम्मू और कश्मीर की राजधानी क्या है?"
+   },
+   "k": [
+    "st_jk",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "st_jk",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Jammu and Kashmir is Srinagar (summer) and Jammu (winter).",
+    "hi": "जम्मू और कश्मीर की राजधानी श्रीनगर (गर्मियों में) और जम्मू (सर्दियों में) है।"
+   }
+  },
+  {
+   "id": "cap_usa",
+   "t": {
+    "en": "What is the capital of the USA?",
+    "hi": "अमेरिका की राजधानी क्या है?"
+   },
+   "k": [
+    "co_usa",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_usa",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of the USA is Washington, D.C..",
+    "hi": "अमेरिका की राजधानी वॉशिंगटन डी.सी. है।"
+   }
+  },
+  {
+   "id": "cap_uk",
+   "t": {
+    "en": "What is the capital of the United Kingdom?",
+    "hi": "ब्रिटेन की राजधानी क्या है?"
+   },
+   "k": [
+    "co_uk",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_uk",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of the United Kingdom is London.",
+    "hi": "ब्रिटेन की राजधानी लंदन है।"
+   }
+  },
+  {
+   "id": "cap_japan",
+   "t": {
+    "en": "What is the capital of Japan?",
+    "hi": "जापान की राजधानी क्या है?"
+   },
+   "k": [
+    "co_japan",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_japan",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Japan is Tokyo.",
+    "hi": "जापान की राजधानी टोक्यो है।"
+   }
+  },
+  {
+   "id": "cap_china",
+   "t": {
+    "en": "What is the capital of China?",
+    "hi": "चीन की राजधानी क्या है?"
+   },
+   "k": [
+    "co_china",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_china",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of China is Beijing.",
+    "hi": "चीन की राजधानी बीजिंग है।"
+   }
+  },
+  {
+   "id": "cap_nepal",
+   "t": {
+    "en": "What is the capital of Nepal?",
+    "hi": "नेपाल की राजधानी क्या है?"
+   },
+   "k": [
+    "co_nepal",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_nepal",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Nepal is Kathmandu.",
+    "hi": "नेपाल की राजधानी काठमांडू है।"
+   }
+  },
+  {
+   "id": "cap_bangladesh",
+   "t": {
+    "en": "What is the capital of Bangladesh?",
+    "hi": "बांग्लादेश की राजधानी क्या है?"
+   },
+   "k": [
+    "co_bangladesh",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_bangladesh",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Bangladesh is Dhaka.",
+    "hi": "बांग्लादेश की राजधानी ढाका है।"
+   }
+  },
+  {
+   "id": "cap_pakistan",
+   "t": {
+    "en": "What is the capital of Pakistan?",
+    "hi": "पाकिस्तान की राजधानी क्या है?"
+   },
+   "k": [
+    "co_pakistan",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_pakistan",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Pakistan is Islamabad.",
+    "hi": "पाकिस्तान की राजधानी इस्लामाबाद है।"
+   }
+  },
+  {
+   "id": "cap_bhutan",
+   "t": {
+    "en": "What is the capital of Bhutan?",
+    "hi": "भूटान की राजधानी क्या है?"
+   },
+   "k": [
+    "co_bhutan",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_bhutan",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Bhutan is Thimphu.",
+    "hi": "भूटान की राजधानी थिम्पू है।"
+   }
+  },
+  {
+   "id": "cap_russia",
+   "t": {
+    "en": "What is the capital of Russia?",
+    "hi": "रूस की राजधानी क्या है?"
+   },
+   "k": [
+    "co_russia",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_russia",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Russia is Moscow.",
+    "hi": "रूस की राजधानी मॉस्को है।"
+   }
+  },
+  {
+   "id": "cap_france",
+   "t": {
+    "en": "What is the capital of France?",
+    "hi": "फ़्रांस की राजधानी क्या है?"
+   },
+   "k": [
+    "co_france",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_france",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of France is Paris.",
+    "hi": "फ़्रांस की राजधानी पेरिस है।"
+   }
+  },
+  {
+   "id": "cap_australia",
+   "t": {
+    "en": "What is the capital of Australia?",
+    "hi": "ऑस्ट्रेलिया की राजधानी क्या है?"
+   },
+   "k": [
+    "co_australia",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_australia",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Australia is Canberra.",
+    "hi": "ऑस्ट्रेलिया की राजधानी कैनबरा है।"
+   }
+  },
+  {
+   "id": "cap_srilanka",
+   "t": {
+    "en": "What is the capital of Sri Lanka?",
+    "hi": "श्रीलंका की राजधानी क्या है?"
+   },
+   "k": [
+    "co_srilanka",
+    "capital",
+    "what_is"
+   ],
+   "need": [
+    "co_srilanka",
+    "capital"
+   ],
+   "a": {
+    "en": "The capital of Sri Lanka is Sri Jayawardenepura Kotte (Colombo is its biggest city).",
+    "hi": "श्रीलंका की राजधानी श्री जयवर्धनेपुरा कोट्टे (सबसे बड़ा शहर कोलंबो है) है।"
+   }
+  },
+  {
+   "id": "planets_count",
+   "t": {
+    "en": "How many planets are there?",
+    "hi": "कितने ग्रह हैं?"
+   },
+   "k": [
+    "how_many",
+    "planet",
+    "what_is"
+   ],
+   "need": [
+    "how_many",
+    "planet"
+   ],
+   "a": {
+    "en": "There are 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.",
+    "hi": "कुल 8 ग्रह हैं: बुध, शुक्र, पृथ्वी, मंगल, बृहस्पति, शनि, अरुण और वरुण।"
+   }
+  },
+  {
+   "id": "largest_planet",
+   "t": {
+    "en": "Which is the largest planet?",
+    "hi": "सबसे बड़ा ग्रह कौन सा है?"
+   },
+   "k": [
+    "largest",
+    "planet",
+    "what_is"
+   ],
+   "need": [
+    "largest",
+    "planet"
+   ],
+   "a": {
+    "en": "Jupiter is the largest planet in our solar system.",
+    "hi": "बृहस्पति हमारे सौर मंडल का सबसे बड़ा ग्रह है।"
+   }
+  },
+  {
+   "id": "red_planet",
+   "t": {
+    "en": "Which is the red planet?",
+    "hi": "लाल ग्रह कौन सा है?"
+   },
+   "k": [
+    "red",
+    "planet",
+    "what_is"
+   ],
+   "need": [
+    "red",
+    "planet"
+   ],
+   "a": {
+    "en": "Mars is called the red planet, because its soil has a lot of iron rust.",
+    "hi": "मंगल को लाल ग्रह कहते हैं, क्योंकि उसकी मिट्टी में लोहे का जंग बहुत है।"
+   }
+  },
+  {
+   "id": "nearest_star",
+   "t": {
+    "en": "Which is the nearest star to Earth?",
+    "hi": "पृथ्वी के सबसे पास का तारा कौन सा है?"
+   },
+   "k": [
+    "nearest",
+    "star",
+    "what_is"
+   ],
+   "need": [
+    "nearest",
+    "star"
+   ],
+   "a": {
+    "en": "The Sun is the nearest star to Earth.",
+    "hi": "सूरज पृथ्वी के सबसे पास का तारा है।"
+   }
+  },
+  {
+   "id": "sun_star",
+   "t": {
+    "en": "Is the Sun a star?",
+    "hi": "क्या सूरज एक तारा है?"
+   },
+   "k": [
+    "sun",
+    "star",
+    "what_is"
+   ],
+   "need": [
+    "sun",
+    "star"
+   ],
+   "a": {
+    "en": "Yes! The Sun is a star. It looks big because it is much closer to us than other stars.",
+    "hi": "हाँ! सूरज एक तारा है। यह बड़ा इसलिए दिखता है क्योंकि बाकी तारों से यह हमारे बहुत पास है।"
+   }
+  },
+  {
+   "id": "moon",
+   "t": {
+    "en": "What is the Moon?",
+    "hi": "चाँद क्या है?"
+   },
+   "k": [
+    "moon",
+    "what_is"
+   ],
+   "need": [
+    "moon",
+    "what_is"
+   ],
+   "a": {
+    "en": "The Moon is Earth's natural satellite. It goes around the Earth in about 27 days and shines with the Sun's light.",
+    "hi": "चाँद पृथ्वी का प्राकृतिक उपग्रह है। यह लगभग 27 दिन में पृथ्वी का एक चक्कर लगाता है और सूरज की रोशनी से चमकता है।"
+   }
+  },
+  {
+   "id": "photosynthesis",
+   "t": {
+    "en": "What is photosynthesis?",
+    "hi": "प्रकाश संश्लेषण क्या है?"
+   },
+   "k": [
+    "photosynthesis",
+    "what_is"
+   ],
+   "need": [
+    "photosynthesis"
+   ],
+   "a": {
+    "en": "Photosynthesis is how green plants make their food. Using sunlight, water and carbon dioxide, the green leaves make sugar and give out oxygen.",
+    "hi": "प्रकाश संश्लेषण में हरे पौधे अपना खाना बनाते हैं। धूप, पानी और कार्बन डाइऑक्साइड से हरी पत्तियाँ शक्कर बनाती हैं और ऑक्सीजन छोड़ती हैं।"
+   },
+   "simple": {
+    "en": "Plants cook their food in their leaves using sunlight.",
+    "hi": "पौधे धूप की मदद से अपनी पत्तियों में खाना बनाते हैं।"
+   },
+   "example": {
+    "en": "A leaf is like a small kitchen, and sunlight is its stove.",
+    "hi": "पत्ती एक छोटी रसोई जैसी है, और धूप उसका चूल्हा है।"
+   }
+  },
+  {
+   "id": "water_cycle",
+   "t": {
+    "en": "What is the water cycle?",
+    "hi": "जल चक्र क्या है?"
+   },
+   "k": [
+    "water_cycle",
+    "what_is"
+   ],
+   "need": [
+    "water_cycle"
+   ],
+   "a": {
+    "en": "In the water cycle, the Sun heats water so it rises as vapour, the vapour cools into clouds, and it falls back as rain. Then it happens again and again.",
+    "hi": "जल चक्र में सूरज की गर्मी से पानी भाप बनकर ऊपर जाता है, भाप ठंडी होकर बादल बनती है, और फिर बारिश बनकर नीचे गिरती है। यह बार-बार होता रहता है।"
+   }
+  },
+  {
+   "id": "states_matter",
+   "t": {
+    "en": "What are the states of matter?",
+    "hi": "पदार्थ की अवस्थाएँ कौन सी हैं?"
+   },
+   "k": [
+    "states_matter",
+    "what_is"
+   ],
+   "need": [
+    "states_matter"
+   ],
+   "a": {
+    "en": "Matter has three common states: solid like ice, liquid like water, and gas like steam.",
+    "hi": "पदार्थ की तीन आम अवस्थाएँ हैं: ठोस जैसे बर्फ, द्रव जैसे पानी, और गैस जैसे भाप।"
+   }
+  },
+  {
+   "id": "gravity",
+   "t": {
+    "en": "What is gravity?",
+    "hi": "गुरुत्वाकर्षण क्या है?"
+   },
+   "k": [
+    "gravity",
+    "what_is"
+   ],
+   "need": [
+    "gravity"
+   ],
+   "a": {
+    "en": "Gravity is the pull of the Earth. It pulls everything down, so a ball falls back when you throw it up. Isaac Newton explained it.",
+    "hi": "गुरुत्वाकर्षण पृथ्वी का खिंचाव है। यह हर चीज़ को नीचे खींचता है, इसलिए ऊपर फेंकी गेंद वापस गिरती है। आइज़क न्यूटन ने इसे समझाया था।"
+   }
+  },
+  {
+   "id": "boil",
+   "t": {
+    "en": "At what temperature does water boil?",
+    "hi": "पानी कितने डिग्री पर उबलता है?"
+   },
+   "k": [
+    "boil",
+    "water",
+    "what_is"
+   ],
+   "need": [
+    "boil",
+    "water"
+   ],
+   "a": {
+    "en": "Water boils at 100 degrees Celsius.",
+    "hi": "पानी 100 डिग्री सेल्सियस पर उबलता है।"
+   }
+  },
+  {
+   "id": "freeze",
+   "t": {
+    "en": "At what temperature does water freeze?",
+    "hi": "पानी कितने डिग्री पर जमता है?"
+   },
+   "k": [
+    "freeze",
+    "water",
+    "what_is"
+   ],
+   "need": [
+    "freeze",
+    "water"
+   ],
+   "a": {
+    "en": "Water freezes into ice at 0 degrees Celsius.",
+    "hi": "पानी 0 डिग्री सेल्सियस पर जमकर बर्फ बन जाता है।"
+   }
+  },
+  {
+   "id": "water_formula",
+   "t": {
+    "en": "What is the formula of water?",
+    "hi": "पानी का सूत्र क्या है?"
+   },
+   "k": [
+    "water",
+    "formula",
+    "what_is"
+   ],
+   "need": [
+    "water",
+    "formula"
+   ],
+   "a": {
+    "en": "The formula of water is H2O: two hydrogen atoms and one oxygen atom.",
+    "hi": "पानी का सूत्र H2O है: हाइड्रोजन के दो परमाणु और ऑक्सीजन का एक परमाणु।"
+   }
+  },
+  {
+   "id": "heart",
+   "t": {
+    "en": "How many chambers does the heart have?",
+    "hi": "दिल में कितने खाने होते हैं?"
+   },
+   "k": [
+    "heart",
+    "chambers",
+    "what_is"
+   ],
+   "need": [
+    "heart",
+    "chambers"
+   ],
+   "a": {
+    "en": "The human heart has 4 chambers. It pumps blood to the whole body.",
+    "hi": "इंसान के दिल में 4 खाने होते हैं। यह पूरे शरीर में खून पहुँचाता है।"
+   }
+  },
+  {
+   "id": "heart_what",
+   "t": {
+    "en": "What does the heart do?",
+    "hi": "दिल क्या करता है?"
+   },
+   "k": [
+    "heart",
+    "what_is"
+   ],
+   "need": [
+    "heart",
+    "what_is"
+   ],
+   "a": {
+    "en": "The heart pumps blood to the whole body, about 70 times a minute.",
+    "hi": "दिल पूरे शरीर में खून पहुँचाता है, एक मिनट में लगभग 70 बार धड़कता है।"
+   }
+  },
+  {
+   "id": "bones",
+   "t": {
+    "en": "How many bones are in the human body?",
+    "hi": "इंसान के शरीर में कितनी हड्डियाँ होती हैं?"
+   },
+   "k": [
+    "bones",
+    "how_many",
+    "what_is"
+   ],
+   "need": [
+    "bones",
+    "how_many"
+   ],
+   "a": {
+    "en": "An adult human body has 206 bones. A newborn baby has about 300, and some join together as we grow.",
+    "hi": "बड़े इंसान के शरीर में 206 हड्डियाँ होती हैं। नवजात बच्चे में लगभग 300 होती हैं, बढ़ते-बढ़ते कुछ आपस में जुड़ जाती हैं।"
+   }
+  },
+  {
+   "id": "largest_organ",
+   "t": {
+    "en": "Which is the largest organ of the body?",
+    "hi": "शरीर का सबसे बड़ा अंग कौन सा है?"
+   },
+   "k": [
+    "largest",
+    "organ",
+    "what_is"
+   ],
+   "need": [
+    "largest",
+    "organ"
+   ],
+   "a": {
+    "en": "The skin is the largest organ of the human body.",
+    "hi": "त्वचा इंसान के शरीर का सबसे बड़ा अंग है।"
+   }
+  },
+  {
+   "id": "cell",
+   "t": {
+    "en": "What is a cell?",
+    "hi": "कोशिका क्या है?"
+   },
+   "k": [
+    "cell",
+    "what_is"
+   ],
+   "need": [
+    "cell"
+   ],
+   "a": {
+    "en": "A cell is the smallest living unit. All living things are made of cells. Robert Hooke first saw cells in 1665.",
+    "hi": "कोशिका जीवन की सबसे छोटी इकाई है। सभी जीव कोशिकाओं से बने हैं। रॉबर्ट हुक ने 1665 में पहली बार कोशिका देखी।"
+   }
+  },
+  {
+   "id": "atom",
+   "t": {
+    "en": "What is an atom?",
+    "hi": "परमाणु क्या है?"
+   },
+   "k": [
+    "atom",
+    "what_is"
+   ],
+   "need": [
+    "atom"
+   ],
+   "a": {
+    "en": "An atom is the tiniest piece of an element. It has protons and neutrons in the centre, and electrons moving around it.",
+    "hi": "परमाणु किसी तत्व का सबसे छोटा कण है। इसके बीच में प्रोटॉन और न्यूट्रॉन होते हैं, और चारों ओर इलेक्ट्रॉन घूमते हैं।"
+   }
+  },
+  {
+   "id": "oxygen",
+   "t": {
+    "en": "Which gas do we breathe in?",
+    "hi": "हम साँस में कौन सी गैस लेते हैं?"
+   },
+   "k": [
+    "breathe",
+    "what_is"
+   ],
+   "need": [
+    "breathe"
+   ],
+   "a": {
+    "en": "We breathe in oxygen and breathe out carbon dioxide.",
+    "hi": "हम साँस में ऑक्सीजन लेते हैं और कार्बन डाइऑक्साइड छोड़ते हैं।"
+   }
+  },
+  {
+   "id": "speed_light",
+   "t": {
+    "en": "What is the speed of light?",
+    "hi": "प्रकाश की गति कितनी है?"
+   },
+   "k": [
+    "speed_light",
+    "what_is"
+   ],
+   "need": [
+    "speed_light"
+   ],
+   "a": {
+    "en": "Light travels about 3 lakh kilometres in one second. That is 300,000 km per second.",
+    "hi": "प्रकाश एक सेकंड में लगभग 3 लाख किलोमीटर चलता है।"
+   }
+  },
+  {
+   "id": "sound_vacuum",
+   "t": {
+    "en": "Can sound travel in space?",
+    "hi": "क्या आवाज़ अंतरिक्ष में जा सकती है?"
+   },
+   "k": [
+    "sound",
+    "vacuum",
+    "what_is"
+   ],
+   "need": [
+    "sound",
+    "vacuum"
+   ],
+   "a": {
+    "en": "No. Sound needs air, water or a solid to travel. Space is empty, so there is no sound there.",
+    "hi": "नहीं। आवाज़ को चलने के लिए हवा, पानी या कोई ठोस चाहिए। अंतरिक्ष खाली है, इसलिए वहाँ आवाज़ नहीं जाती।"
+   }
+  },
+  {
+   "id": "newton_laws",
+   "t": {
+    "en": "What are Newton's laws of motion?",
+    "hi": "न्यूटन के गति के नियम क्या हैं?"
+   },
+   "k": [
+    "newton",
+    "what_is"
+   ],
+   "need": [
+    "newton"
+   ],
+   "a": {
+    "en": "One: things stay still or keep moving until a force acts. Two: force equals mass times acceleration. Three: every action has an equal and opposite reaction.",
+    "hi": "पहला: कोई चीज़ तब तक रुकी या चलती रहती है जब तक उस पर बल न लगे। दूसरा: बल बराबर द्रव्यमान गुणा त्वरण। तीसरा: हर क्रिया की बराबर और उल्टी प्रतिक्रिया होती है।"
+   }
+  },
+  {
+   "id": "food_chain",
+   "t": {
+    "en": "What is a food chain?",
+    "hi": "खाद्य श्रृंखला क्या है?"
+   },
+   "k": [
+    "food_chain",
+    "what_is"
+   ],
+   "need": [
+    "food_chain"
+   ],
+   "a": {
+    "en": "A food chain shows who eats whom. For example: grass, then a grasshopper, then a frog, then a snake, then an eagle.",
+    "hi": "खाद्य श्रृंखला बताती है कि कौन किसे खाता है। जैसे: घास, फिर टिड्डा, फिर मेंढक, फिर साँप, फिर बाज।"
+   }
+  },
+  {
+   "id": "vitamin_c",
+   "t": {
+    "en": "Where do we get vitamin C?",
+    "hi": "विटामिन सी कहाँ से मिलता है?"
+   },
+   "k": [
+    "vitamin_c",
+    "what_is"
+   ],
+   "need": [
+    "vitamin_c"
+   ],
+   "a": {
+    "en": "We get vitamin C from amla, lemon, orange, guava and tomatoes. It helps fight colds.",
+    "hi": "विटामिन सी आँवला, नींबू, संतरा, अमरूद और टमाटर से मिलता है। यह सर्दी-ज़ुकाम से बचाता है।"
+   }
+  },
+  {
+   "id": "vitamin_d",
+   "t": {
+    "en": "Where do we get vitamin D?",
+    "hi": "विटामिन डी कहाँ से मिलता है?"
+   },
+   "k": [
+    "vitamin_d",
+    "what_is"
+   ],
+   "need": [
+    "vitamin_d"
+   ],
+   "a": {
+    "en": "Our skin makes vitamin D in morning sunlight. Milk and eggs also have it. It keeps bones strong.",
+    "hi": "सुबह की धूप में हमारी त्वचा विटामिन डी बनाती है। दूध और अंडे में भी होता है। यह हड्डियाँ मज़बूत रखता है।"
+   }
+  },
+  {
+   "id": "conductor",
+   "t": {
+    "en": "What is a conductor and an insulator?",
+    "hi": "चालक और कुचालक क्या होते हैं?"
+   },
+   "k": [
+    "conductor",
+    "what_is"
+   ],
+   "need": [
+    "conductor"
+   ],
+   "a": {
+    "en": "A conductor lets electricity pass, like copper and iron. An insulator stops it, like rubber, plastic and wood.",
+    "hi": "चालक बिजली को जाने देता है, जैसे ताँबा और लोहा। कुचालक बिजली को रोकता है, जैसे रबर, प्लास्टिक और लकड़ी।"
+   }
+  },
+  {
+   "id": "acid_base",
+   "t": {
+    "en": "What are acids and bases?",
+    "hi": "अम्ल और क्षार क्या होते हैं?"
+   },
+   "k": [
+    "acid",
+    "what_is"
+   ],
+   "need": [
+    "acid"
+   ],
+   "a": {
+    "en": "Acids taste sour, like lemon and curd. Bases taste bitter and feel soapy, like soap. Pure water is neutral, with pH 7.",
+    "hi": "अम्ल खट्टे होते हैं, जैसे नींबू और दही। क्षार कड़वे और फिसलन वाले होते हैं, जैसे साबुन। शुद्ध पानी न्यूट्रल होता है, उसका pH 7 है।"
+   }
+  },
+  {
+   "id": "global_warming",
+   "t": {
+    "en": "What is global warming?",
+    "hi": "ग्लोबल वार्मिंग क्या है?"
+   },
+   "k": [
+    "global_warming",
+    "what_is"
+   ],
+   "need": [
+    "global_warming"
+   ],
+   "a": {
+    "en": "Global warming means the Earth is slowly getting hotter, because smoke from cars and factories traps heat. Planting trees and saving electricity help.",
+    "hi": "ग्लोबल वार्मिंग का मतलब है धरती धीरे-धीरे गरम हो रही है, क्योंकि गाड़ियों और कारखानों का धुआँ गर्मी रोक लेता है। पेड़ लगाने और बिजली बचाने से मदद मिलती है।"
+   }
+  },
+  {
+   "id": "renewable",
+   "t": {
+    "en": "What is renewable energy?",
+    "hi": "नवीकरणीय ऊर्जा क्या है?"
+   },
+   "k": [
+    "renewable",
+    "what_is"
+   ],
+   "need": [
+    "renewable"
+   ],
+   "a": {
+    "en": "Renewable energy never runs out, like energy from the sun, wind and water. Coal and petrol will run out one day.",
+    "hi": "नवीकरणीय ऊर्जा कभी खत्म नहीं होती, जैसे सूरज, हवा और पानी से मिलने वाली ऊर्जा। कोयला और पेट्रोल एक दिन खत्म हो जाएँगे।"
+   }
+  },
+  {
+   "id": "gold_symbol",
+   "t": {
+    "en": "What is the symbol of gold?",
+    "hi": "सोने का चिन्ह क्या है?"
+   },
+   "k": [
+    "gold",
+    "symbol",
+    "what_is"
+   ],
+   "need": [
+    "gold",
+    "symbol"
+   ],
+   "a": {
+    "en": "The chemical symbol of gold is Au.",
+    "hi": "सोने का रासायनिक चिन्ह Au है।"
+   }
+  },
+  {
+   "id": "elements_count",
+   "t": {
+    "en": "How many elements are there?",
+    "hi": "कितने तत्व हैं?"
+   },
+   "k": [
+    "how_many",
+    "elements",
+    "what_is"
+   ],
+   "need": [
+    "how_many",
+    "elements"
+   ],
+   "a": {
+    "en": "There are 118 known elements in the periodic table.",
+    "hi": "आवर्त सारणी में 118 ज्ञात तत्व हैं।"
+   }
+  },
+  {
+   "id": "periodic_table",
+   "t": {
+    "en": "Who made the periodic table?",
+    "hi": "आवर्त सारणी किसने बनाई?"
+   },
+   "k": [
+    "periodic",
+    "what_is"
+   ],
+   "need": [
+    "periodic"
+   ],
+   "a": {
+    "en": "Dmitri Mendeleev made the first periodic table in 1869.",
+    "hi": "दिमित्री मेंडेलीव ने 1869 में पहली आवर्त सारणी बनाई।"
+   }
+  },
+  {
+   "id": "area_rectangle",
+   "t": {
+    "en": "What is the area of a rectangle?",
+    "hi": "आयत का क्षेत्रफल कैसे निकालते हैं?"
+   },
+   "k": [
+    "area",
+    "rectangle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "area",
+    "rectangle"
+   ],
+   "a": {
+    "en": "Area of a rectangle = length × breadth.",
+    "hi": "आयत का क्षेत्रफल = लंबाई × चौड़ाई।"
+   },
+   "example": {
+    "en": "A room 4 metres long and 3 metres wide has area 4 × 3 = 12 square metres.",
+    "hi": "4 मीटर लंबे और 3 मीटर चौड़े कमरे का क्षेत्रफल 4 × 3 = 12 वर्ग मीटर।"
+   }
+  },
+  {
+   "id": "area_square",
+   "t": {
+    "en": "What is the area of a square?",
+    "hi": "वर्ग का क्षेत्रफल कैसे निकालते हैं?"
+   },
+   "k": [
+    "area",
+    "square",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "area",
+    "square"
+   ],
+   "a": {
+    "en": "Area of a square = side × side.",
+    "hi": "वर्ग का क्षेत्रफल = भुजा × भुजा।"
+   }
+  },
+  {
+   "id": "area_triangle",
+   "t": {
+    "en": "What is the area of a triangle?",
+    "hi": "त्रिभुज का क्षेत्रफल कैसे निकालते हैं?"
+   },
+   "k": [
+    "area",
+    "triangle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "area",
+    "triangle"
+   ],
+   "a": {
+    "en": "Area of a triangle = ½ × base × height.",
+    "hi": "त्रिभुज का क्षेत्रफल = ½ × आधार × ऊँचाई।"
+   }
+  },
+  {
+   "id": "area_circle",
+   "t": {
+    "en": "What is the area of a circle?",
+    "hi": "वृत्त का क्षेत्रफल कैसे निकालते हैं?"
+   },
+   "k": [
+    "area",
+    "circle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "area",
+    "circle"
+   ],
+   "a": {
+    "en": "Area of a circle = π × r × r, where r is the radius and π is about 22/7 or 3.14.",
+    "hi": "वृत्त का क्षेत्रफल = π × r × r, जहाँ r त्रिज्या है और π लगभग 22/7 या 3.14 है।"
+   }
+  },
+  {
+   "id": "perimeter_circle",
+   "t": {
+    "en": "What is the circumference of a circle?",
+    "hi": "वृत्त की परिधि कैसे निकालते हैं?"
+   },
+   "k": [
+    "perimeter",
+    "circle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "perimeter",
+    "circle"
+   ],
+   "a": {
+    "en": "Circumference of a circle = 2 × π × r.",
+    "hi": "वृत्त की परिधि = 2 × π × r।"
+   }
+  },
+  {
+   "id": "perimeter_rectangle",
+   "t": {
+    "en": "What is the perimeter of a rectangle?",
+    "hi": "आयत का परिमाप कैसे निकालते हैं?"
+   },
+   "k": [
+    "perimeter",
+    "rectangle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "perimeter",
+    "rectangle"
+   ],
+   "a": {
+    "en": "Perimeter of a rectangle = 2 × (length + breadth).",
+    "hi": "आयत का परिमाप = 2 × (लंबाई + चौड़ाई)।"
+   }
+  },
+  {
+   "id": "perimeter_square",
+   "t": {
+    "en": "What is the perimeter of a square?",
+    "hi": "वर्ग का परिमाप कैसे निकालते हैं?"
+   },
+   "k": [
+    "perimeter",
+    "square",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "perimeter",
+    "square"
+   ],
+   "a": {
+    "en": "Perimeter of a square = 4 × side.",
+    "hi": "वर्ग का परिमाप = 4 × भुजा।"
+   }
+  },
+  {
+   "id": "pythagoras",
+   "t": {
+    "en": "What is the Pythagoras theorem?",
+    "hi": "पाइथागोरस प्रमेय क्या है?"
+   },
+   "k": [
+    "pythagoras",
+    "what_is"
+   ],
+   "need": [
+    "pythagoras"
+   ],
+   "a": {
+    "en": "In a right-angled triangle, hypotenuse² = base² + perpendicular². For example 3, 4 and 5: 9 + 16 = 25.",
+    "hi": "समकोण त्रिभुज में कर्ण² = आधार² + लंब²। जैसे 3, 4 और 5: 9 + 16 = 25।"
+   }
+  },
+  {
+   "id": "pi",
+   "t": {
+    "en": "What is the value of pi?",
+    "hi": "पाई का मान कितना है?"
+   },
+   "k": [
+    "pi",
+    "value",
+    "what_is"
+   ],
+   "need": [
+    "pi",
+    "value"
+   ],
+   "a": {
+    "en": "The value of π is about 3.14, or 22/7.",
+    "hi": "π का मान लगभग 3.14 है, या 22/7।"
+   }
+  },
+  {
+   "id": "prime",
+   "t": {
+    "en": "What is a prime number?",
+    "hi": "अभाज्य संख्या क्या होती है?"
+   },
+   "k": [
+    "prime",
+    "what_is"
+   ],
+   "need": [
+    "prime"
+   ],
+   "a": {
+    "en": "A prime number can be divided only by 1 and itself, like 2, 3, 5, 7, 11 and 13. The number 2 is the only even prime.",
+    "hi": "अभाज्य संख्या सिर्फ़ 1 से और खुद से पूरी बँटती है, जैसे 2, 3, 5, 7, 11 और 13। 2 अकेली सम अभाज्य संख्या है।"
+   }
+  },
+  {
+   "id": "even_odd",
+   "t": {
+    "en": "What are even and odd numbers?",
+    "hi": "सम और विषम संख्या क्या होती है?"
+   },
+   "k": [
+    "even_odd",
+    "what_is"
+   ],
+   "need": [
+    "even_odd"
+   ],
+   "a": {
+    "en": "Even numbers divide by 2 exactly, like 2, 4, 6. Odd numbers do not, like 1, 3, 5.",
+    "hi": "सम संख्याएँ 2 से पूरी बँट जाती हैं, जैसे 2, 4, 6। विषम संख्याएँ नहीं बँटतीं, जैसे 1, 3, 5।"
+   }
+  },
+  {
+   "id": "lcm",
+   "t": {
+    "en": "What is LCM?",
+    "hi": "LCM क्या होता है?"
+   },
+   "k": [
+    "lcm",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "lcm"
+   ],
+   "a": {
+    "en": "LCM is the smallest number that two numbers both divide into. LCM of 4 and 6 is 12.",
+    "hi": "LCM वह सबसे छोटी संख्या है जिसमें दोनों संख्याएँ पूरी बँट जाएँ। 4 और 6 का LCM 12 है।"
+   }
+  },
+  {
+   "id": "hcf",
+   "t": {
+    "en": "What is HCF?",
+    "hi": "HCF क्या होता है?"
+   },
+   "k": [
+    "hcf",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "hcf"
+   ],
+   "a": {
+    "en": "HCF is the biggest number that divides both numbers exactly. HCF of 12 and 18 is 6.",
+    "hi": "HCF वह सबसे बड़ी संख्या है जो दोनों संख्याओं को पूरा बाँट दे। 12 और 18 का HCF 6 है।"
+   }
+  },
+  {
+   "id": "percentage",
+   "t": {
+    "en": "How do we find a percentage?",
+    "hi": "प्रतिशत कैसे निकालते हैं?"
+   },
+   "k": [
+    "percentage",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "percentage"
+   ],
+   "a": {
+    "en": "Percentage = (part ÷ total) × 100. If you got 45 out of 50, that is 45 ÷ 50 × 100 = 90%.",
+    "hi": "प्रतिशत = (हिस्सा ÷ कुल) × 100। अगर 50 में से 45 नंबर आए, तो 45 ÷ 50 × 100 = 90%।"
+   }
+  },
+  {
+   "id": "simple_interest",
+   "t": {
+    "en": "What is the formula of simple interest?",
+    "hi": "साधारण ब्याज का सूत्र क्या है?"
+   },
+   "k": [
+    "interest",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "interest"
+   ],
+   "a": {
+    "en": "Simple interest = (Principal × Rate × Time) ÷ 100.",
+    "hi": "साधारण ब्याज = (मूलधन × दर × समय) ÷ 100।"
+   }
+  },
+  {
+   "id": "fraction",
+   "t": {
+    "en": "What is a fraction?",
+    "hi": "भिन्न क्या होता है?"
+   },
+   "k": [
+    "fraction",
+    "what_is"
+   ],
+   "need": [
+    "fraction"
+   ],
+   "a": {
+    "en": "A fraction is a part of a whole, like ½ or ¾. The top number is the numerator, the bottom is the denominator.",
+    "hi": "भिन्न किसी पूरी चीज़ का हिस्सा है, जैसे ½ या ¾। ऊपर वाला अंश है, नीचे वाला हर।"
+   },
+   "example": {
+    "en": "Cut a roti into 4 pieces and eat 1: you ate ¼.",
+    "hi": "एक रोटी के 4 टुकड़े करके 1 खाया: तुमने ¼ खाया।"
+   }
+  },
+  {
+   "id": "average",
+   "t": {
+    "en": "How do we find the average?",
+    "hi": "औसत कैसे निकालते हैं?"
+   },
+   "k": [
+    "average",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "average"
+   ],
+   "a": {
+    "en": "Average = sum of all numbers ÷ how many numbers. Average of 4, 6 and 8 is 18 ÷ 3 = 6.",
+    "hi": "औसत = सभी संख्याओं का योग ÷ संख्याओं की गिनती। 4, 6 और 8 का औसत 18 ÷ 3 = 6।"
+   }
+  },
+  {
+   "id": "speed_formula",
+   "t": {
+    "en": "What is the formula of speed?",
+    "hi": "चाल का सूत्र क्या है?"
+   },
+   "k": [
+    "speed",
+    "formula",
+    "what_is",
+    "how_find"
+   ],
+   "need": [
+    "speed",
+    "formula"
+   ],
+   "a": {
+    "en": "Speed = distance ÷ time. A bus going 120 km in 2 hours has speed 60 km per hour.",
+    "hi": "चाल = दूरी ÷ समय। 2 घंटे में 120 किलोमीटर जाने वाली बस की चाल 60 किलोमीटर प्रति घंटा है।"
+   }
+  },
+  {
+   "id": "triangle_angles",
+   "t": {
+    "en": "What is the sum of angles of a triangle?",
+    "hi": "त्रिभुज के कोणों का योग कितना होता है?"
+   },
+   "k": [
+    "angles",
+    "triangle",
+    "what_is",
+    "how_find",
+    "formula"
+   ],
+   "need": [
+    "angles",
+    "triangle"
+   ],
+   "a": {
+    "en": "The three angles of a triangle always add up to 180 degrees.",
+    "hi": "त्रिभुज के तीनों कोणों का योग हमेशा 180 डिग्री होता है।"
+   }
+  },
+  {
+   "id": "ab_square",
+   "t": {
+    "en": "What is a plus b whole square, (a + b)²?",
+    "hi": "ए प्लस बी होल स्क्वायर, (a + b)² का सूत्र क्या है?"
+   },
+   "k": [
+    "ab_square",
+    "what_is"
+   ],
+   "need": [
+    "ab_square"
+   ],
+   "a": {
+    "en": "(a + b)² = a² + 2ab + b².",
+    "hi": "(a + b)² = a² + 2ab + b²।"
+   }
+  },
+  {
+   "id": "amb_square",
+   "t": {
+    "en": "What is a minus b whole square, (a − b)²?",
+    "hi": "ए माइनस बी होल स्क्वायर, (a − b)² का सूत्र क्या है?"
+   },
+   "k": [
+    "amb_square",
+    "what_is"
+   ],
+   "need": [
+    "amb_square"
+   ],
+   "a": {
+    "en": "(a − b)² = a² − 2ab + b².",
+    "hi": "(a − b)² = a² − 2ab + b²।"
+   }
+  },
+  {
+   "id": "a2_b2",
+   "t": {
+    "en": "What is a square minus b square, a² − b²?",
+    "hi": "ए स्क्वायर माइनस बी स्क्वायर, a² − b² का सूत्र क्या है?"
+   },
+   "k": [
+    "a2_b2",
+    "what_is"
+   ],
+   "need": [
+    "a2_b2"
+   ],
+   "a": {
+    "en": "a² − b² = (a + b)(a − b).",
+    "hi": "a² − b² = (a + b)(a − b)।"
+   }
+  },
+  {
+   "id": "quadratic",
+   "t": {
+    "en": "What is the quadratic formula?",
+    "hi": "द्विघात समीकरण का सूत्र क्या है?"
+   },
+   "k": [
+    "quadratic",
+    "what_is"
+   ],
+   "need": [
+    "quadratic"
+   ],
+   "a": {
+    "en": "For ax² + bx + c = 0, x = (−b ± √(b² − 4ac)) ÷ 2a.",
+    "hi": "ax² + bx + c = 0 के लिए x = (−b ± √(b² − 4ac)) ÷ 2a।"
+   }
+  },
+  {
+   "id": "bodmas",
+   "t": {
+    "en": "What is BODMAS?",
+    "hi": "BODMAS क्या है?"
+   },
+   "k": [
+    "bodmas",
+    "what_is"
+   ],
+   "need": [
+    "bodmas"
+   ],
+   "a": {
+    "en": "BODMAS is the order to solve a sum: Brackets, Orders (powers), Division, Multiplication, Addition, Subtraction.",
+    "hi": "BODMAS सवाल हल करने का क्रम है: पहले कोष्ठक, फिर घात, फिर भाग, गुणा, जोड़ और आखिर में घटाना।"
+   }
+  },
+  {
+   "id": "ratio",
+   "t": {
+    "en": "What is a ratio?",
+    "hi": "अनुपात क्या होता है?"
+   },
+   "k": [
+    "ratio",
+    "what_is"
+   ],
+   "need": [
+    "ratio"
+   ],
+   "a": {
+    "en": "A ratio compares two amounts. If there are 2 boys and 3 girls, the ratio is 2 : 3.",
+    "hi": "अनुपात दो मात्राओं की तुलना है। अगर 2 लड़के और 3 लड़कियाँ हैं, तो अनुपात 2 : 3 है।"
+   }
+  },
+  {
+   "id": "zero",
+   "t": {
+    "en": "Who invented zero?",
+    "hi": "शून्य किसने दिया?"
+   },
+   "k": [
+    "zero",
+    "invented",
+    "what_is"
+   ],
+   "need": [
+    "zero",
+    "invented"
+   ],
+   "a": {
+    "en": "Zero as a number came from India. Brahmagupta wrote its rules about 1,400 years ago.",
+    "hi": "शून्य को संख्या के रूप में भारत ने दुनिया को दिया। ब्रह्मगुप्त ने लगभग 1,400 साल पहले इसके नियम लिखे।"
+   }
+  },
+  {
+   "id": "eng_noun",
+   "t": {
+    "en": "What is a noun?",
+    "hi": "noun क्या होता है?"
+   },
+   "k": [
+    "noun",
+    "what_is"
+   ],
+   "need": [
+    "noun"
+   ],
+   "a": {
+    "en": "A noun is a naming word: the name of a person, place, animal or thing. For example: Riya, Delhi, cat, book.",
+    "hi": "नाउन यानी संज्ञा, किसी व्यक्ति, जगह, जानवर या चीज़ का नाम होता है। जैसे: Riya, Delhi, cat, book।"
+   }
+  },
+  {
+   "id": "eng_pronoun",
+   "t": {
+    "en": "What is a pronoun?",
+    "hi": "pronoun क्या होता है?"
+   },
+   "k": [
+    "pronoun",
+    "what_is"
+   ],
+   "need": [
+    "pronoun"
+   ],
+   "a": {
+    "en": "A pronoun is used in place of a noun: he, she, it, they, we, I, you.",
+    "hi": "प्रोनाउन यानी सर्वनाम, संज्ञा की जगह आता है: he, she, it, they, we, I, you।"
+   }
+  },
+  {
+   "id": "eng_verb",
+   "t": {
+    "en": "What is a verb?",
+    "hi": "verb क्या होता है?"
+   },
+   "k": [
+    "verb",
+    "what_is"
+   ],
+   "need": [
+    "verb"
+   ],
+   "a": {
+    "en": "A verb is an action word: run, eat, write, play, sleep.",
+    "hi": "वर्ब यानी क्रिया, काम बताने वाला शब्द है: run, eat, write, play, sleep।"
+   }
+  },
+  {
+   "id": "eng_adjective",
+   "t": {
+    "en": "What is a adjective?",
+    "hi": "adjective क्या होता है?"
+   },
+   "k": [
+    "adjective",
+    "what_is"
+   ],
+   "need": [
+    "adjective"
+   ],
+   "a": {
+    "en": "An adjective describes a noun: a big house, a red ball, a kind girl.",
+    "hi": "एडजेक्टिव यानी विशेषण, संज्ञा के बारे में बताता है: a big house, a red ball, a kind girl।"
+   }
+  },
+  {
+   "id": "eng_adverb",
+   "t": {
+    "en": "What is a adverb?",
+    "hi": "adverb क्या होता है?"
+   },
+   "k": [
+    "adverb",
+    "what_is"
+   ],
+   "need": [
+    "adverb"
+   ],
+   "a": {
+    "en": "An adverb tells how, when or where an action happens: slowly, quickly, today, here.",
+    "hi": "एडवर्ब बताता है कि काम कैसे, कब या कहाँ हुआ: slowly, quickly, today, here।"
+   }
+  },
+  {
+   "id": "eng_preposition",
+   "t": {
+    "en": "What is a preposition?",
+    "hi": "preposition क्या होता है?"
+   },
+   "k": [
+    "preposition",
+    "what_is"
+   ],
+   "need": [
+    "preposition"
+   ],
+   "a": {
+    "en": "A preposition shows position or relation: in, on, under, near, between.",
+    "hi": "प्रिपोज़िशन जगह या संबंध बताता है: in, on, under, near, between।"
+   }
+  },
+  {
+   "id": "eng_conjunction",
+   "t": {
+    "en": "What is a conjunction?",
+    "hi": "conjunction क्या होता है?"
+   },
+   "k": [
+    "conjunction",
+    "what_is"
+   ],
+   "need": [
+    "conjunction"
+   ],
+   "a": {
+    "en": "A conjunction joins words or sentences: and, but, or, because.",
+    "hi": "कंजंक्शन शब्दों या वाक्यों को जोड़ता है: and, but, or, because।"
+   }
+  },
+  {
+   "id": "eng_tense",
+   "t": {
+    "en": "What is a tense?",
+    "hi": "tense क्या होता है?"
+   },
+   "k": [
+    "tense",
+    "what_is"
+   ],
+   "need": [
+    "tense"
+   ],
+   "a": {
+    "en": "Tense tells the time of an action. Present: I play. Past: I played. Future: I will play.",
+    "hi": "टेंस बताता है कि काम कब हुआ। Present: I play. Past: I played. Future: I will play।"
+   }
+  },
+  {
+   "id": "eng_article",
+   "t": {
+    "en": "What is a article?",
+    "hi": "article क्या होता है?"
+   },
+   "k": [
+    "article",
+    "what_is"
+   ],
+   "need": [
+    "article"
+   ],
+   "a": {
+    "en": "A, an and the are articles. Use 'an' before vowel sounds: an apple, an egg. Use 'a' before others: a cat. Use 'the' for a particular thing.",
+    "hi": "A, an और the आर्टिकल हैं। a, e, i, o, u की आवाज़ से पहले an लगाते हैं: an apple, an egg। बाकी के पहले a: a cat। किसी खास चीज़ के लिए the।"
+   }
+  },
+  {
+   "id": "eng_synonym",
+   "t": {
+    "en": "What is a synonym?",
+    "hi": "synonym क्या होता है?"
+   },
+   "k": [
+    "synonym",
+    "what_is"
+   ],
+   "need": [
+    "synonym"
+   ],
+   "a": {
+    "en": "Synonyms are words with the same meaning: big and large, happy and glad.",
+    "hi": "सिनोनिम यानी समान अर्थ वाले शब्द: big और large, happy और glad।"
+   }
+  },
+  {
+   "id": "eng_antonym",
+   "t": {
+    "en": "What is a antonym?",
+    "hi": "antonym क्या होता है?"
+   },
+   "k": [
+    "antonym",
+    "what_is"
+   ],
+   "need": [
+    "antonym"
+   ],
+   "a": {
+    "en": "Antonyms are words with opposite meanings: hot and cold, big and small, day and night.",
+    "hi": "एंटोनिम यानी उल्टे अर्थ वाले शब्द: hot और cold, big और small, day और night।"
+   }
+  },
+  {
+   "id": "eng_plural",
+   "t": {
+    "en": "What is a plural?",
+    "hi": "plural क्या होता है?"
+   },
+   "k": [
+    "plural",
+    "what_is"
+   ],
+   "need": [
+    "plural"
+   ],
+   "a": {
+    "en": "Singular means one, plural means more than one: book, books; box, boxes; child, children.",
+    "hi": "सिंगुलर यानी एक, प्लूरल यानी एक से ज़्यादा: book, books; box, boxes; child, children।"
+   }
+  },
+  {
+   "id": "democracy",
+   "t": {
+    "en": "What is democracy?",
+    "hi": "लोकतंत्र क्या है?"
+   },
+   "k": [
+    "democracy",
+    "what_is"
+   ],
+   "need": [
+    "democracy"
+   ],
+   "a": {
+    "en": "In a democracy, people choose their government by voting. India is the largest democracy in the world.",
+    "hi": "लोकतंत्र में लोग वोट देकर अपनी सरकार चुनते हैं। भारत दुनिया का सबसे बड़ा लोकतंत्र है।"
+   }
+  },
+  {
+   "id": "fundamental_rights",
+   "t": {
+    "en": "What are fundamental rights?",
+    "hi": "मौलिक अधिकार क्या हैं?"
+   },
+   "k": [
+    "fundamental_rights",
+    "what_is"
+   ],
+   "need": [
+    "fundamental_rights"
+   ],
+   "a": {
+    "en": "Fundamental rights are basic rights the Constitution gives every Indian, like equality, freedom, education and freedom of religion.",
+    "hi": "मौलिक अधिकार वे ज़रूरी अधिकार हैं जो संविधान हर भारतीय को देता है, जैसे समानता, आज़ादी, शिक्षा और धर्म की आज़ादी।"
+   }
+  },
+  {
+   "id": "panchayat",
+   "t": {
+    "en": "What is a Gram Panchayat?",
+    "hi": "ग्राम पंचायत क्या है?"
+   },
+   "k": [
+    "panchayat",
+    "what_is"
+   ],
+   "need": [
+    "panchayat"
+   ],
+   "a": {
+    "en": "The Gram Panchayat is the village government. People of the village elect it, and the Sarpanch leads it. It looks after roads, water and cleanliness.",
+    "hi": "ग्राम पंचायत गाँव की सरकार है। गाँव के लोग इसे चुनते हैं, और सरपंच इसका मुखिया होता है। यह सड़क, पानी और सफ़ाई का ध्यान रखती है।"
+   }
+  },
+  {
+   "id": "parliament",
+   "t": {
+    "en": "What is the Parliament?",
+    "hi": "संसद क्या है?"
+   },
+   "k": [
+    "parliament",
+    "what_is"
+   ],
+   "need": [
+    "parliament"
+   ],
+   "a": {
+    "en": "The Parliament makes laws for the whole country. It has two houses: Lok Sabha and Rajya Sabha.",
+    "hi": "संसद पूरे देश के लिए कानून बनाती है। इसके दो सदन हैं: लोकसभा और राज्यसभा।"
+   }
+  },
+  {
+   "id": "dandi",
+   "t": {
+    "en": "What was the Dandi March?",
+    "hi": "दांडी मार्च क्या था?"
+   },
+   "k": [
+    "dandi",
+    "what_is"
+   ],
+   "need": [
+    "dandi"
+   ],
+   "a": {
+    "en": "In 1930 Mahatma Gandhi walked about 390 km to Dandi to make salt and break the unfair British salt law. It is also called the Salt Satyagraha.",
+    "hi": "1930 में महात्मा गांधी ने अंग्रेज़ों के गलत नमक कानून को तोड़ने के लिए दांडी तक लगभग 390 किलोमीटर पैदल यात्रा की और नमक बनाया। इसे नमक सत्याग्रह भी कहते हैं।"
+   }
+  },
+  {
+   "id": "jallianwala",
+   "t": {
+    "en": "What happened at Jallianwala Bagh?",
+    "hi": "जलियांवाला बाग में क्या हुआ था?"
+   },
+   "k": [
+    "jallianwala",
+    "what_is"
+   ],
+   "need": [
+    "jallianwala"
+   ],
+   "a": {
+    "en": "On 13 April 1919 in Amritsar, British soldiers under General Dyer fired on a peaceful crowd at Jallianwala Bagh. Hundreds of people died.",
+    "hi": "13 अप्रैल 1919 को अमृतसर के जलियांवाला बाग में जनरल डायर के सैनिकों ने शांत भीड़ पर गोलियाँ चलाईं। सैकड़ों लोग मारे गए।"
+   }
+  },
+  {
+   "id": "mughal_founder",
+   "t": {
+    "en": "Who founded the Mughal Empire?",
+    "hi": "मुगल साम्राज्य की स्थापना किसने की?"
+   },
+   "k": [
+    "mughal",
+    "founder",
+    "what_is"
+   ],
+   "need": [
+    "mughal",
+    "founder"
+   ],
+   "a": {
+    "en": "Babur founded the Mughal Empire in India after the First Battle of Panipat in 1526.",
+    "hi": "बाबर ने 1526 में पानीपत की पहली लड़ाई के बाद भारत में मुगल साम्राज्य की स्थापना की।"
+   }
+  },
+  {
+   "id": "taj_mahal",
+   "t": {
+    "en": "Who built the Taj Mahal?",
+    "hi": "ताजमहल किसने बनवाया?"
+   },
+   "k": [
+    "taj_mahal",
+    "what_is"
+   ],
+   "need": [
+    "taj_mahal"
+   ],
+   "a": {
+    "en": "Mughal emperor Shah Jahan built the Taj Mahal in Agra, in memory of his wife Mumtaz Mahal.",
+    "hi": "मुगल बादशाह शाहजहाँ ने अपनी पत्नी मुमताज़ महल की याद में आगरा में ताजमहल बनवाया।"
+   }
+  },
+  {
+   "id": "indus",
+   "t": {
+    "en": "What is the Indus Valley Civilisation?",
+    "hi": "सिंधु घाटी सभ्यता क्या है?"
+   },
+   "k": [
+    "indus",
+    "what_is"
+   ],
+   "need": [
+    "indus"
+   ],
+   "a": {
+    "en": "It was one of the oldest cities' civilisations, about 4,500 years ago, with planned towns like Harappa and Mohenjo-daro, good drains and brick houses.",
+    "hi": "यह लगभग 4,500 साल पुरानी सभ्यता थी, जिसमें हड़प्पा और मोहनजोदड़ो जैसे योजना से बने शहर, अच्छी नालियाँ और ईंटों के घर थे।"
+   }
+  },
+  {
+   "id": "equator",
+   "t": {
+    "en": "What is the equator?",
+    "hi": "भूमध्य रेखा क्या है?"
+   },
+   "k": [
+    "equator",
+    "what_is"
+   ],
+   "need": [
+    "equator"
+   ],
+   "a": {
+    "en": "The equator is an imaginary line around the middle of the Earth. It divides the Earth into north and south halves.",
+    "hi": "भूमध्य रेखा पृथ्वी के बीच में खींची गई एक काल्पनिक रेखा है। यह पृथ्वी को उत्तरी और दक्षिणी हिस्सों में बाँटती है।"
+   }
+  },
+  {
+   "id": "latitude",
+   "t": {
+    "en": "What are latitude and longitude?",
+    "hi": "अक्षांश और देशांतर क्या हैं?"
+   },
+   "k": [
+    "latitude",
+    "what_is"
+   ],
+   "need": [
+    "latitude"
+   ],
+   "a": {
+    "en": "They are imaginary lines on the globe. Latitudes go side to side, longitudes go from pole to pole. Together they tell the exact place of any city.",
+    "hi": "ये ग्लोब पर खींची काल्पनिक रेखाएँ हैं। अक्षांश आड़ी होती हैं, देशांतर एक ध्रुव से दूसरे ध्रुव तक। दोनों मिलकर किसी भी शहर की सही जगह बताती हैं।"
+   }
+  },
+  {
+   "id": "monsoon",
+   "t": {
+    "en": "What is the monsoon?",
+    "hi": "मानसून क्या है?"
+   },
+   "k": [
+    "monsoon",
+    "what_is"
+   ],
+   "need": [
+    "monsoon"
+   ],
+   "a": {
+    "en": "The monsoon is the season of rain winds. In India it usually comes in June and brings most of the year's rain, which farmers need.",
+    "hi": "मानसून बारिश लाने वाली हवाओं का मौसम है। भारत में यह आमतौर पर जून में आता है और साल की ज़्यादातर बारिश लाता है, जो किसानों के लिए ज़रूरी है।"
+   }
+  },
+  {
+   "id": "after_10",
+   "t": {
+    "en": "What can I do after class 10?",
+    "hi": "10वीं के बाद क्या करें?"
+   },
+   "k": [
+    "after_10",
+    "what_is"
+   ],
+   "need": [
+    "after_10"
+   ],
+   "a": {
+    "en": "After class 10 you can choose Science, Commerce or Arts in class 11, or a skill course at ITI or a polytechnic diploma. Pick what you enjoy, and talk to your teacher and family.",
+    "hi": "10वीं के बाद तुम 11वीं में साइंस, कॉमर्स या आर्ट्स ले सकते हो, या ITI का कोर्स या पॉलिटेक्निक डिप्लोमा कर सकते हो। जो पसंद हो वह चुनो, और टीचर और घर वालों से बात करो।"
+   }
+  },
+  {
+   "id": "after_12",
+   "t": {
+    "en": "What can I do after class 12?",
+    "hi": "12वीं के बाद क्या करें?"
+   },
+   "k": [
+    "after_12",
+    "what_is"
+   ],
+   "need": [
+    "after_12"
+   ],
+   "a": {
+    "en": "After class 12 you can do a college degree like B.A., B.Com or B.Sc., a professional course like engineering, nursing or teaching, or a skill course. Computer skills help in every job.",
+    "hi": "12वीं के बाद तुम कॉलेज डिग्री जैसे बी.ए., बी.कॉम या बी.एससी., या इंजीनियरिंग, नर्सिंग, टीचिंग जैसे कोर्स, या कोई स्किल कोर्स कर सकते हो। कंप्यूटर आना हर नौकरी में काम आता है।"
+   }
+  },
+  {
+   "id": "study_tips",
+   "t": {
+    "en": "How should I study?",
+    "hi": "पढ़ाई कैसे करें?"
+   },
+   "k": [
+    "study_tips",
+    "what_is"
+   ],
+   "need": [
+    "study_tips"
+   ],
+   "a": {
+    "en": "Study a little every day at a fixed time. Read, then close the book and say it in your own words. Write the hard parts, revise on Sunday, and sleep well.",
+    "hi": "रोज़ तय समय पर थोड़ा पढ़ो। पढ़कर किताब बंद करो और अपने शब्दों में बोलो। मुश्किल बातें लिख लो, रविवार को दोहराओ, और अच्छी नींद लो।"
+   }
+  },
+  {
+   "id": "gandhi",
+   "t": {
+    "en": "Who was Mahatma Gandhi?",
+    "hi": "महात्मा गांधी कौन थे?"
+   },
+   "k": [
+    "gandhi",
+    "what_is"
+   ],
+   "need": [
+    "gandhi"
+   ],
+   "a": {
+    "en": "Mahatma Gandhi led India's freedom struggle with truth and non-violence. We call him Bapu and the Father of the Nation. His birthday, 2 October, is Gandhi Jayanti.",
+    "hi": "महात्मा गांधी ने सच और अहिंसा के रास्ते से भारत की आज़ादी की लड़ाई की अगुवाई की। हम उन्हें बापू और राष्ट्रपिता कहते हैं। उनका जन्मदिन 2 अक्टूबर गांधी जयंती है।"
+   }
+  },
+  {
+   "id": "computer_what",
+   "t": {
+    "en": "What is a computer?",
+    "hi": "कंप्यूटर क्या है?"
+   },
+   "k": [
+    "computer",
+    "what_is"
+   ],
+   "need": [
+    "computer",
+    "what_is"
+   ],
+   "a": {
+    "en": "A computer is a machine that follows our instructions. It can write, calculate, draw, play videos and connect to the internet. A laptop is a computer you can carry.",
+    "hi": "कंप्यूटर एक मशीन है जो हमारे बताए काम करती है। यह लिख सकता है, हिसाब लगा सकता है, चित्र बना सकता है, वीडियो चला सकता है और इंटरनेट से जुड़ सकता है। लैपटॉप ऐसा कंप्यूटर है जिसे साथ ले जा सकते हैं।"
+   },
+   "simple": {
+    "en": "A computer is a clever machine that does what we tell it.",
+    "hi": "कंप्यूटर एक होशियार मशीन है जो हमारा कहा काम करती है।"
+   }
+  }
+ ],
+ "weak": [],
+ "stop": [
+  "what",
+  "which",
+  "who",
+  "whom",
+  "how",
+  "is",
+  "are",
+  "was",
+  "were",
+  "the",
+  "a",
+  "an",
+  "of",
+  "in",
+  "our",
+  "to",
+  "do",
+  "does",
+  "did",
+  "kya",
+  "kaun",
+  "kaunsa",
+  "kaun sa",
+  "kaun si",
+  "kab",
+  "kahan",
+  "kitna",
+  "kitne",
+  "kitni",
+  "hai",
+  "hain",
+  "tha",
+  "the",
+  "thi",
+  "ka",
+  "ki",
+  "ke",
+  "ko",
+  "se",
+  "me",
+  "mein",
+  "batao",
+  "क्या",
+  "कौन",
+  "कौनसा",
+  "कौनसी",
+  "सा",
+  "सी",
+  "से",
+  "कब",
+  "कहाँ",
+  "कितना",
+  "कितने",
+  "कितनी",
+  "है",
+  "हैं",
+  "था",
+  "थे",
+  "थी",
+  "का",
+  "की",
+  "के",
+  "को",
+  "में",
+  "बताओ",
+  "दीदी",
+  "didi",
+  "please",
+  "tell",
+  "me"
+ ]
+}

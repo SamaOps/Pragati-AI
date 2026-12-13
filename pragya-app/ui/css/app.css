@@ -788,3 +788,28 @@ h2.sec{font-size:24px;margin:10px 0 10px}
 .v-icon,.lbig{display:inline-block;animation:floatPop 2.8s ease-in-out infinite}
 .phases .ph.on{box-shadow:0 4px 14px rgba(124,58,237,.25);transform:translateY(-1px)}
 @media (prefers-reduced-motion:reduce){.lcard,.v-card,.coach-hero,.unit,.tile,.v-icon,.lbig{animation:none!important;transition:none!important}}
+
+/* Speak English: stages, rule cards, sentence building */
+.lv-about{margin:6px 0 0;color:var(--muted);font-size:18px;font-weight:600;max-width:900px}
+.stage-h{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin:14px 0 -4px;padding:12px 16px;border-radius:18px;background:color-mix(in srgb,var(--lv) 9%,#fff);border:2px solid color-mix(in srgb,var(--lv) 25%,var(--line))}
+.stage-h:first-child{margin-top:0}
+.stage-h .stage-n{font-size:30px}
+.stage-h div{flex:1;display:flex;flex-direction:column}
+.stage-h b{font-size:21px}
+.stage-h small{font-size:15px;color:var(--muted);font-weight:600}
+.stage-h .stage-c{font-weight:900;font-size:17px;color:var(--lv);background:#fff;border-radius:999px;padding:4px 12px;border:2px solid color-mix(in srgb,var(--lv) 30%,var(--line))}
+.tile.lp .sub{font-size:15px;color:var(--muted);font-weight:600;line-height:1.35}
+.rule{max-width:760px;margin:0 auto;background:#fff;border:3px solid color-mix(in srgb,var(--lv) 35%,var(--line));border-radius:22px;padding:18px 22px;box-shadow:0 6px 0 var(--line);text-align:left}
+.rule-t{font-weight:900;font-size:20px;color:var(--lv)}
+.formula{margin:12px 0;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--lv) 10%,#fff);font-size:24px;font-weight:900;letter-spacing:.3px;text-align:center}
+.rule-ex{display:grid;gap:8px}
+.rule-ex .ex{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;cursor:pointer;text-align:left}
+.rule-ex .ex:hover{border-color:var(--lv)}
+.rule-ex .en{font-size:21px;font-weight:800}
+.rule-ex .hi{font-size:16px;color:var(--muted);font-weight:600}
+.rule-tip{margin-top:12px;font-size:17px;font-weight:700;background:#FEF3C7;border-radius:12px;padding:10px 14px}
+.build-hi{text-align:center;font-size:20px;font-weight:700;color:var(--muted);margin-bottom:12px}
+.build-line{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:62px;margin-bottom:20px}
+.bslot{min-width:70px;height:54px;border-bottom:4px dashed var(--line);display:grid;place-items:center;font-size:24px;font-weight:900;padding:0 8px}
+.bslot.filled{border-bottom-style:solid;border-color:var(--lv);color:var(--lv);animation:pop .3s ease both}
+.bword{font-size:22px}

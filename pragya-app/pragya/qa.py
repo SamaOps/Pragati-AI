@@ -22,6 +22,33 @@ def clean(s: str) -> str:
     return " " + " ".join("".join(out).split()) + " "
 
 
+
+# Sound-alike spelling, for the school knowledge bank: speech recognition writes "बाहरत की राज्दानी" for
+# "भारत की राजधानी". Folding both the question and the bank's words the same way makes them meet:
+# aspirated letters become plain (ध -> द, भ -> ब), long vowels short (ी -> ि), श/ष -> स, ण -> न, and ह and
+# the halant are dropped (but ह after a half letter stays: चिन्ह is not चीन). Roman Hindi gets the same treatment (bh -> b, aa -> a). Same as fold() in ui/js/qa.js.
+_FOLD = str.maketrans({
+    "ख": "क", "घ": "ग", "छ": "च", "झ": "ज", "ठ": "ट", "ढ": "ड", "थ": "त", "ध": "द", "फ": "प", "भ": "ब",
+    "ण": "न", "ष": "स", "श": "स", "ी": "ि", "ू": "ु", "ई": "इ", "ऊ": "उ", "ँ": "ं", "ृ": "ि", "ऋ": "रि",
+    "ै": "े", "ौ": "ो", "ऐ": "ए", "औ": "ओ", "ह": None, "्": None,
+})
+_ROMAN_FOLD = [("chh", "ch"), ("aa", "a"), ("ee", "i"), ("oo", "u"), ("bh", "b"), ("dh", "d"), ("th", "t"),
+               ("kh", "k"), ("gh", "g"), ("ph", "p"), ("sh", "s"), ("w", "v"), ("z", "j")]
+
+
+def fold(text: str) -> str:
+    s = clean(text).replace("्ह", "\x01").translate(_FOLD).replace("\x01", "ह")  # चिन्ह keeps its ह (≠ चीन)
+    for a, b in _ROMAN_FOLD:
+        s = s.replace(a, b)
+    return " " + " ".join(s.split()) + " "
+
+
+def fold_kb(kb: dict) -> dict:
+    """The same bank with every idea word and stop word folded: Matcher(fold_kb(kb)).match(fold(question))."""
+    return dict(kb, syn={k: [fold(w).strip() for w in v] for k, v in kb.get("syn", {}).items()},
+                stop=[fold(w).strip() for w in kb.get("stop", [])])
+
+
 class Matcher:
     def __init__(self, kb: dict):
         self.items = kb.get("items", [])

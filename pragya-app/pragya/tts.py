@@ -81,12 +81,15 @@ def _pronounce() -> dict:
 
 def speakable_hindi(text: str) -> str:
     """Respell the English words in a Hindi sentence in Devanagari, for the voice only."""
+    text = text.replace("«", "").replace("»", "")  # English-voice marks (ui/js/voice.js); this voice reads it all
     if not re.search(r"[A-Za-z]", text):
         return text
     pr = _pronounce()
     text = re.sub(r"(?<=[A-Za-z])\.(?=[A-Za-z])", " डॉट ", text)  # learn.pragati -> लर्न डॉट प्रगति
     if pr["rx"] is not None:
         text = pr["rx"].sub(lambda m: pr["words"][m.group(1).lower()], text)
+    from .translit import names_in_hindi
+    text = names_in_hindi(text)  # a child's name typed in English: "शाबाश, Aman!" -> "शाबाश, अमन!"
     if pr["letters"]:  # single letters left over: "A" -> "ए"
         text = re.sub(r"(?<![A-Za-z])([A-Za-z])(?![A-Za-z'])", lambda m: pr["letters"].get(m.group(1).lower(), m.group(1)), text)
     return text
@@ -148,7 +151,7 @@ class TTS:
     def _find_voice(folder: Path) -> Path | None:
         if folder.is_dir():
             for f in sorted(folder.glob("*.onnx")):
-                if Path(str(f) + ".json").is_file():
+                if not f.name.startswith(".") and Path(str(f) + ".json").is_file():  # not Mac "._voice.onnx"
                     return f
         return None
 

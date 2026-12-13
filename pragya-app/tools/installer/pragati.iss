@@ -42,7 +42,7 @@ Name: "desktopicon"; Description: "Desktop shortcut"
 [Files]
 ; The app itself (built by PyInstaller). Models are NOT inside the setup file: they come from the USB.
 Source: "..\..\dist\Pragati\*"; DestDir: "{app}"; Excludes: "\models\*,\pragya.config.json"; Flags: recursesubdirs ignoreversion
-Source: "{src}\models\*"; DestDir: "{app}\models"; Flags: external recursesubdirs skipifsourcedoesntexist ignoreversion
+Source: "{src}\models\*"; DestDir: "{app}\models"; Excludes: "._*,.DS_Store,Thumbs.db"; Flags: external recursesubdirs skipifsourcedoesntexist ignoreversion
 Source: "{src}\pragya.config.json"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist ignoreversion
 
 [Icons]
@@ -97,6 +97,8 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
+  if WizardSilent() then
+    Exit;
   if NeedWebView2() and not WebView2InstallerOnUsb() then
     Result := MsgBox('This laptop does not have Microsoft Edge WebView2, which Pragati needs to show its window.' + #13#10 +
       'Put MicrosoftEdgeWebView2RuntimeInstallerX64.exe next to PragatiSetup.exe, or install it first.' + #13#10#13#10 +

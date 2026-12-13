@@ -52,6 +52,7 @@ class SyncBatchIn(BaseModel):
     school_details: dict[str, Any] = Field(default_factory=dict)
     device: dict[str, Any] = Field(default_factory=dict)
     app_version: str = Field(default="", max_length=40)
+    update_status: dict[str, Any] | str = Field(default_factory=dict)
     events: list[SyncEventIn] = Field(default_factory=list, max_length=200)
 
 
@@ -106,7 +107,7 @@ class AskIn(BaseModel):
 
 
 _DIDI_PROMPT = (
-    "You are Pragati Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
+    "You are Computer Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
     "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
     "Write 2 to 3 short sentences, each under 15 words. Use plain text only: no emojis, no markdown, no asterisks, no bullet points. "
     "Never ask for or share personal details, phone numbers, addresses, or passwords."
@@ -203,7 +204,10 @@ def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dic
 @app.get("/dashboard")
 def analytics_page() -> FileResponse:
     """Serve the live pilot analytics dashboard (reads /report with the team's token)."""
-    return FileResponse(os.path.join(os.path.dirname(__file__), "analytics.html"))
+    return FileResponse(
+        os.path.join(os.path.dirname(__file__), "analytics.html"),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/health")
@@ -515,8 +519,8 @@ def ingest_sync(
             cur.execute(
                 """
                 INSERT INTO laptops (laptop_id, serial_number, mac_address, manufacturer, model, ram_gb,
-                                     app_version, last_seen_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, now())
+                                     app_version, update_status, last_seen_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb, now())
                 ON CONFLICT (laptop_id) DO UPDATE SET
                   serial_number = COALESCE(NULLIF(EXCLUDED.serial_number, ''), laptops.serial_number),
                   mac_address = COALESCE(NULLIF(EXCLUDED.mac_address, ''), laptops.mac_address),
@@ -524,6 +528,7 @@ def ingest_sync(
                   model = COALESCE(NULLIF(EXCLUDED.model, ''), laptops.model),
                   ram_gb = COALESCE(EXCLUDED.ram_gb, laptops.ram_gb),
                   app_version = COALESCE(NULLIF(EXCLUDED.app_version, ''), laptops.app_version),
+                  update_status = CASE WHEN EXCLUDED.update_status <> '{}'::jsonb THEN EXCLUDED.update_status ELSE laptops.update_status END,
                   last_seen_at = now()
                 """,
                 (
@@ -532,6 +537,7 @@ def ingest_sync(
                     _txt(dev.get("manufacturer"), 60), _txt(dev.get("model"), 80),
                     dev.get("ram_gb") if isinstance(dev.get("ram_gb"), (int, float)) else None,
                     batch.app_version,
+                    json.dumps({"status": batch.update_status} if isinstance(batch.update_status, str) and batch.update_status else (batch.update_status if isinstance(batch.update_status, dict) else {})),
                 ),
             )
             # School first, so this batch's children and lessons can link to it.
@@ -681,105 +687,150 @@ def _stage(lesson_ids: list[str] | None) -> int | None:
     return max(nums) + 1 if nums else None
 
 
+def _parse_day(value: str, label: str) -> date | None:
+    v = (value or "").strip()
+    if not v:
+        return None
+    try:
+        return date.fromisoformat(v)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"{label} must look like YYYY-MM-DD")
+
+
 @app.get("/report")
-def report(udise: str = "", days: int = 30, since: str = "", format: str = "json",
-           authorization: str | None = Header(default=None)) -> Any:
+def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = "",
+           since: str = "", format: str = "json",
+           authorization: str | None = Header(default=None),
+           response: Response = None) -> Any:
     """Everything in one call: the whole pilot, then each school with its laptops, day-by-day use and children.
 
-    ?udise=09123456789  one school only
+    ?udise=09123456789  one school only (or ?udise=__unassigned__ for unassigned laptops)
     ?days=30            how many days of day-by-day rows (India time), 1-366
+    ?from_date=...      start day YYYY-MM-DD (IST)
+    ?to_date=...        end day YYYY-MM-DD (IST)
     ?since=2026-12-10   only schools with a laptop that synced at or after this time (new data)
     ?format=csv         one row per child, for Excel
     """
     _check_read(authorization)
+    if response is not None:
+        response.headers["Cache-Control"] = "no-store"
     days = max(1, min(int(days), 366))
+    d_from = _parse_day(from_date, "from_date")
+    d_to = _parse_day(to_date, "to_date")
     after = _since(since)
-    code = _udise(udise) if udise else ""
+    only_unassigned = (udise or "").strip() == "__unassigned__"
+    code = "" if only_unassigned else (_udise(udise) if udise else "")
+    include_unassigned = only_unassigned or not code
+
+    if d_from or d_to:
+        day_cond = ""
+        day_args: list[Any] = []
+        if d_from:
+            day_cond += " AND day >= %s"
+            day_args.append(d_from)
+        if d_to:
+            day_cond += " AND day <= %s"
+            day_args.append(d_to)
+    else:
+        day_cond = " AND day >= (now() AT TIME ZONE 'Asia/Kolkata')::date - %s"
+        day_args = [days]
+
     with _connect() as conn, conn.cursor() as cur:
         laptops = _rows(cur, """
             SELECT d.udise, d.laptop_id, d.serial_number, d.manufacturer, d.model, d.ram_gb, d.app_version,
-                   d.last_seen_at AS last_sync_at, d.assigned_at
-            FROM laptop_directory d WHERE (%s = '' OR d.udise = %s) ORDER BY d.last_seen_at DESC""", [code, code])
+                   d.update_status, d.last_seen_at AS last_sync_at, d.assigned_at
+            FROM laptop_directory d
+            WHERE (%s = '' OR d.udise = %s) AND NOT %s
+            ORDER BY d.last_seen_at DESC""", [code, code, only_unassigned])
         if after:
             fresh = {l["udise"] for l in laptops if l["last_sync_at"] and datetime.fromisoformat(l["last_sync_at"]) >= after}
-        schools = _rows(cur, "SELECT * FROM school_summary WHERE (%s = '' OR udise = %s) ORDER BY last_activity_at DESC NULLS LAST",
-                        [code, code])
+        schools = [] if only_unassigned else _rows(
+            cur, "SELECT * FROM school_summary WHERE (%s = '' OR udise = %s) ORDER BY last_activity_at DESC NULLS LAST",
+            [code, code])
         if after:
             schools = [s for s in schools if s["udise"] in fresh]
         wanted = [s["udise"] for s in schools]
-        daily = _rows(cur, """
+        school_filter = "(udise = ANY(%s::text[]) OR (%s AND udise IS NULL))"
+        s_filter_s = "(s.udise = ANY(%s::text[]) OR (%s AND s.udise IS NULL))"
+        s_filter_ss = "(ss.udise = ANY(%s::text[]) OR (%s AND ss.udise IS NULL))"
+
+        daily = _rows(cur, f"""
             SELECT day, udise, laptops_used, students_active, sessions, minutes, attempts, lessons_passed
             FROM daily_school_usage
-            WHERE udise = ANY(%s::text[]) AND day >= (now() AT TIME ZONE 'Asia/Kolkata')::date - %s
-            ORDER BY day DESC""", [wanted, days])
-        students = _rows(cur, """
+            WHERE {school_filter}{day_cond}
+            ORDER BY day DESC""", [wanted, include_unassigned, *day_args])
+        students = _rows(cur, f"""
             SELECT ss.udise, ss.laptop_id, ss.student_id, ss.name, ss.avatar, ss.cls, ss.lang, ss.experience,
                    ss.created_at, ss.sessions, ss.minutes, ss.last_session_at, ss.lessons_done,
                    ss.lessons_already_known, ss.stars, ss.attempts,
                    (SELECT array_agg(p.lesson_id) FROM student_progress p
                      WHERE p.laptop_id = ss.laptop_id AND p.student_id = ss.student_id AND p.done) AS done_lessons
-            FROM student_summary ss WHERE ss.udise = ANY(%s::text[])
-            ORDER BY ss.last_session_at DESC NULLS LAST""", [wanted])
-        child_days = _rows(cur, """
+            FROM student_summary ss WHERE {s_filter_ss}
+            ORDER BY ss.last_session_at DESC NULLS LAST""", [wanted, include_unassigned])
+        child_days = _rows(cur, f"""
             SELECT laptop_id, student_id, day, sessions, minutes, attempts, lessons_passed, stars
             FROM daily_student_usage
-            WHERE udise = ANY(%s::text[]) AND day >= (now() AT TIME ZONE 'Asia/Kolkata')::date - %s
-            ORDER BY day DESC""", [wanted, days])
-        # Pragati didi: typing, badges, help when stuck, confidence surveys, for every child shown.
-        typing = _rows(cur, """
+            WHERE {school_filter}{day_cond}
+            ORDER BY day DESC""", [wanted, include_unassigned, *day_args])
+        # Computer Didi: typing, badges, help when stuck, confidence surveys, for every child shown.
+        typing = _rows(cur, f"""
             SELECT k.laptop_id, k.student_id,
                    (array_agg(k.value ORDER BY k.scored_at, k.score_id))[1] AS first_wpm,
                    (array_agg(k.value ORDER BY k.scored_at DESC, k.score_id DESC))[1] AS latest_wpm,
                    MAX(k.value) AS best_wpm, COUNT(*) AS typing_runs
             FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
-            WHERE k.skill = 'typing' AND k.metric = 'wpm' AND s.udise = ANY(%s::text[])
-            GROUP BY 1, 2""", [wanted])
-        acc = _rows(cur, """
+            WHERE k.skill = 'typing' AND k.metric = 'wpm' AND {s_filter_s}
+            GROUP BY 1, 2""", [wanted, include_unassigned])
+        acc = _rows(cur, f"""
             SELECT k.laptop_id, k.student_id, (array_agg(k.value ORDER BY k.scored_at DESC, k.score_id DESC))[1] AS latest_accuracy
             FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
-            WHERE k.skill = 'typing' AND k.metric = 'accuracy' AND s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        badges = _rows(cur, """
+            WHERE k.skill = 'typing' AND k.metric = 'accuracy' AND {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        badges = _rows(cur, f"""
             SELECT b.laptop_id, b.student_id, array_agg(b.badge_id ORDER BY b.earned_at) AS badges
             FROM student_badges b JOIN students s ON s.laptop_id = b.laptop_id AND s.student_id = b.student_id
-            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        helps = _rows(cur, """
+            WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        helps = _rows(cur, f"""
             SELECT h.laptop_id, h.student_id, COUNT(*) AS hints,
                    COUNT(*) FILTER (WHERE h.kind = 'mentor') AS needs_teacher,
                    (array_agg(h.lesson_id ORDER BY h.happened_at DESC) FILTER (WHERE h.kind = 'mentor'))[1] AS stuck_on
             FROM help_events h JOIN students s ON s.laptop_id = h.laptop_id AND s.student_id = h.student_id
-            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        alone = _rows(cur, """
+            WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        alone = _rows(cur, f"""
             SELECT a.laptop_id, a.student_id,
                    COUNT(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped IS NOT NULL) AS lessons_tracked,
                    COUNT(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped = false) AS lessons_alone,
                    array_agg(DISTINCT a.lesson_id) FILTER (WHERE a.passed AND NOT a.placed AND a.helped = false) AS alone_ids
             FROM lesson_attempts a JOIN students s ON s.laptop_id = a.laptop_id AND s.student_id = a.student_id
-            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        capstones = _rows(cur, """
+            WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        capstones = _rows(cur, f"""
             SELECT k.laptop_id, k.student_id, array_agg(DISTINCT k.metric) AS capstone
             FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
-            WHERE k.skill = 'capstone' AND s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        typing_days = _rows(cur, """
+            WHERE k.skill = 'capstone' AND {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        typing_days = _rows(cur, f"""
             SELECT laptop_id, student_id, COUNT(*) AS typing_days FROM (
               SELECT k.laptop_id, k.student_id, (k.scored_at AT TIME ZONE 'Asia/Kolkata')::date AS d
               FROM skill_scores k JOIN students s ON s.laptop_id = k.laptop_id AND s.student_id = k.student_id
-              WHERE k.skill = 'typing' AND k.metric = 'minutes' AND s.udise = ANY(%s::text[])
-              GROUP BY 1, 2, 3 HAVING SUM(k.value) >= 12) x GROUP BY 1, 2""", [wanted])
-        practice = _rows(cur, """
+              WHERE k.skill = 'typing' AND k.metric = 'minutes' AND {s_filter_s}
+              GROUP BY 1, 2, 3 HAVING SUM(k.value) >= 12) x GROUP BY 1, 2""", [wanted, include_unassigned])
+        practice = _rows(cur, f"""
             SELECT t.laptop_id, t.student_id, COUNT(*) AS typing_sessions,
                    ROUND(SUM(t.active_seconds) / 60.0, 1) AS typing_minutes,
-                   ROUND(SUM(t.active_seconds) FILTER (WHERE t.typed_at >= now() - interval '7 days') / 60.0, 1) AS typing_minutes_week
+                   ROUND(SUM(t.active_seconds) FILTER (WHERE t.typed_at >= now() - interval '7 days') / 60.0, 1) AS typing_minutes_week,
+                   (array_agg(t.wpm ORDER BY t.typed_at, t.session_id) FILTER (WHERE t.wpm IS NOT NULL))[1] AS ts_first_wpm,
+                   (array_agg(t.wpm ORDER BY t.typed_at DESC, t.session_id DESC) FILTER (WHERE t.wpm IS NOT NULL))[1] AS ts_latest_wpm,
+                   MAX(COALESCE(t.best_wpm, t.wpm)) AS ts_best_wpm,
+                   (array_agg(t.accuracy ORDER BY t.typed_at DESC, t.session_id DESC) FILTER (WHERE t.accuracy IS NOT NULL))[1] AS ts_latest_accuracy
             FROM typing_sessions t JOIN students s ON s.laptop_id = t.laptop_id AND s.student_id = t.student_id
-            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
+            WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
         reviews = _rows(cur, """
             SELECT udise, MAX(reviewed_at) AS last_mentor_review, COUNT(*) AS mentor_reviews
             FROM mentor_reviews WHERE udise = ANY(%s::text[]) GROUP BY 1""", [wanted])
-        surveys = _rows(cur, """
+        surveys = _rows(cur, f"""
             SELECT c.laptop_id, c.student_id, jsonb_object_agg(c.wave, c.score) AS confidence
             FROM confidence_surveys c JOIN students s ON s.laptop_id = c.laptop_id AND s.student_id = c.student_id
-            WHERE s.udise = ANY(%s::text[]) GROUP BY 1, 2""", [wanted])
-        unassigned = [] if code else _rows(cur, """
-            SELECT laptop_id, serial_number, model, app_version, last_seen_at AS last_sync_at
+            WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        unassigned = [] if (code and not only_unassigned) else _rows(cur, """
+            SELECT laptop_id, serial_number, manufacturer, model, ram_gb, app_version, update_status, last_seen_at AS last_sync_at
             FROM laptop_directory WHERE udise IS NULL ORDER BY last_seen_at DESC""", [])
 
     extra: dict[tuple, dict[str, Any]] = {}
@@ -788,7 +839,13 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
             extra.setdefault((r.pop("laptop_id"), r.pop("student_id")), {}).update(r)
     for st in students:
         x = extra.get((st["laptop_id"], st["student_id"]), {})
-        st["typing"] = {k: x.get(k) for k in ("first_wpm", "latest_wpm", "best_wpm", "latest_accuracy", "typing_runs")}
+        st["typing"] = {
+            "first_wpm": x.get("first_wpm") if x.get("first_wpm") is not None else x.get("ts_first_wpm"),
+            "latest_wpm": x.get("latest_wpm") if x.get("latest_wpm") is not None else x.get("ts_latest_wpm"),
+            "best_wpm": x.get("best_wpm") if x.get("best_wpm") is not None else x.get("ts_best_wpm"),
+            "latest_accuracy": x.get("latest_accuracy") if x.get("latest_accuracy") is not None else x.get("ts_latest_accuracy"),
+            "typing_runs": x.get("typing_runs") or x.get("typing_sessions") or 0,
+        }
         st["badges"] = x.get("badges") or []
         st["hints"] = x.get("hints") or 0
         st["needs_teacher"] = x.get("needs_teacher") or 0
@@ -845,6 +902,37 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
         s["daily"] = [{k: v for k, v in d.items() if k != "udise"} for d in daily if d["udise"] == u]
         s["students"] = [{k: v for k, v in st.items() if k != "udise"} for st in students if st["udise"] == u]
 
+    unassigned_students = [{k: v for k, v in st.items() if k != "udise"} for st in students if st["udise"] is None]
+    unassigned_daily = [{k: v for k, v in d.items() if k != "udise"} for d in daily if d["udise"] is None]
+    if include_unassigned and (unassigned or unassigned_students or unassigned_daily):
+        last_u_sync = max(
+            ([l["last_sync_at"] for l in unassigned if l.get("last_sync_at")]
+             + [st["last_session_at"] for st in unassigned_students if st.get("last_session_at")]),
+            default=None,
+        )
+        schools.append({
+            "udise": "__unassigned__",
+            "sama_school_id": None,
+            "school": "Unassigned / Local Test Laptops",
+            "district": "—",
+            "state": "—",
+            "partner_name": "Unassigned",
+            "laptops_now": len(unassigned),
+            "student_count": len(unassigned_students),
+            "active_last_7_days": sum(1 for st in unassigned_students if st.get("last_session_at")),
+            "sessions": sum(st.get("sessions") or 0 for st in unassigned_students),
+            "minutes": round(sum(float(st.get("minutes") or 0) for st in unassigned_students), 1),
+            "lessons_done": sum(st.get("lessons_done") or 0 for st in unassigned_students),
+            "avg_lessons_per_student": round(sum(st.get("lessons_done") or 0 for st in unassigned_students) / len(unassigned_students), 1) if unassigned_students else 0,
+            "last_activity_at": last_u_sync,
+            "last_sync_at": last_u_sync,
+            "laptops": unassigned,
+            "last_mentor_review": None,
+            "mentor_reviews": 0,
+            "daily": unassigned_daily,
+            "students": unassigned_students,
+        })
+
     total_days: dict[str, dict[str, Any]] = {}
     for d in daily:
         t = total_days.setdefault(d["day"], {"day": d["day"], "schools_active": 0, "students_active": 0,
@@ -853,12 +941,12 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
         for k in ("students_active", "sessions", "minutes", "lessons_passed"):
             t[k] = round(t[k] + (d[k] or 0), 1)
     summary = {
-        "schools": len(schools),
+        "schools": len([s for s in schools if s["udise"] != "__unassigned__"]),
         "laptops": sum(len(s["laptops"]) for s in schools),
         "students": len(students),
         "active_last_7_days": sum(s["active_last_7_days"] or 0 for s in schools),
         "sessions": sum(s["sessions"] or 0 for s in schools),
-        "minutes": round(sum(s["minutes"] or 0 for s in schools), 1),
+        "minutes": round(sum(float(s["minutes"] or 0) for s in schools), 1),
         "lessons_done": sum(s["lessons_done"] or 0 for s in schools),
         "last_sync_at": max((s["last_sync_at"] for s in schools if s["last_sync_at"]), default=None),
     }
@@ -866,7 +954,13 @@ def report(udise: str = "", days: int = 30, since: str = "", format: str = "json
     return {
         "generated_at": _out(datetime.now(timezone.utc)),
         "timezone": "Asia/Kolkata",
-        "filters": {"udise": code or None, "days": days, "since": _out(after) if after else None},
+        "filters": {
+            "udise": code or ("__unassigned__" if only_unassigned else None),
+            "days": days,
+            "from_date": d_from.isoformat() if d_from else None,
+            "to_date": d_to.isoformat() if d_to else None,
+            "since": _out(after) if after else None,
+        },
         "summary": summary,
         "daily": sorted(total_days.values(), key=lambda x: x["day"], reverse=True),
         "schools": schools,

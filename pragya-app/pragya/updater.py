@@ -127,7 +127,9 @@ class AutoUpdater:
         self.cfg = config or {}
         self.log = log
         self.manifest_url = (os.environ.get("PRAGYA_UPDATE_URL") or self.cfg.get("update_manifest_url") or "").strip()
-        self.github_repo = (os.environ.get("PRAGYA_UPDATE_REPO") or self.cfg.get("update_github_repo") or "").strip().strip("/")
+        default_repo = "" if self.manifest_url else "SamaOps/Pragati-AI"
+        repo_val = os.environ.get("PRAGYA_UPDATE_REPO") if "PRAGYA_UPDATE_REPO" in os.environ else self.cfg.get("update_github_repo", default_repo)
+        self.github_repo = str(repo_val or "").strip().strip("/")
         self.github_api = (os.environ.get("PRAGYA_GITHUB_API") or GITHUB_API).rstrip("/")  # tests point this elsewhere
         self.token = (os.environ.get("PRAGYA_UPDATE_TOKEN") or self.cfg.get("update_token") or "").strip()
         self._stop = threading.Event()
@@ -233,6 +235,7 @@ class AutoUpdater:
                     if not block:
                         break
                     out.write(block)
+                    out.flush()
                     h.update(block)
         return h.hexdigest().lower()
 
@@ -305,6 +308,12 @@ class AutoUpdater:
             self.state["status"] = "downloading"
             updates_dir.mkdir(parents=True, exist_ok=True)
             part = updates_dir / ((exe_path.name if is_exe else f"content-{latest}.zip") + ".part")
+            for old in updates_dir.iterdir():
+                if old.is_file() and old not in (part, exe_path, exe_path.with_name(exe_path.name + ".sha256")):
+                    if old.suffix in (".tmp", ".part", ".exe", ".sha256"):
+                        old.unlink(missing_ok=True)
+            if shutil.disk_usage(updates_dir).free < 600_000_000:
+                raise OSError("not enough free disk space (<600 MB) for update")
             self.log(f"updater: downloading {latest}" + (f" (continuing from {part.stat().st_size // CHUNK} MB)"
                                                          if part.is_file() else ""))
             actual_sha = self._download(bundle_url, str(manifest.get("_accept") or ""), part)

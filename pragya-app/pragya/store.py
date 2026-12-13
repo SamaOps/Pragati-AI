@@ -96,19 +96,46 @@ class Store:
         self._lock = threading.Lock()
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        try:
+            ok = self.db.execute("PRAGMA quick_check").fetchone()
+            if ok and ok[0] != "ok":
+                raise sqlite3.DatabaseError(ok[0])
+        except sqlite3.DatabaseError:
+            self.db.close()
+            bak = Path(path).with_suffix(".db.bak")
+            if bak.is_file():
+                import shutil
+                shutil.copy2(str(bak), str(path))
+            self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+            self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(SCHEMA)
         self._migrate()
+        self._daily_backup(path)
         if self.get_setting("teacher_pin_hash") is None:
             self.set_teacher_pin(DEFAULT_TEACHER_PIN, must_change=True)
         if self.get_setting("laptop_id") is None:
-            self.set_setting("laptop_id", "LAPTOP-" + secrets.token_hex(3).upper())
+            self.set_setting("laptop_id", "LAPTOP-" + secrets.token_hex(6).upper())
         self._pin_fails, self._pin_locked_until = 0, 0.0
         self.sync_names = False  # send student names to the backend? set from pragya.config.json "sync_student_names"
         self.close_open_sessions()  # the app was closed or crashed while a child was learning
         self.queue_history()        # once per laptop: everything learned so far, in today's upload format
         self._prune()
+
+    def _daily_backup(self, path: str) -> None:
+        """Keep one safe daily backup (pragya.db.bak) so a power cut cannot lose all student progress."""
+        if not path or path == ":memory:":
+            return
+        try:
+            bak = Path(path).with_suffix(".db.bak")
+            if bak.is_file() and (time.time() - bak.stat().st_mtime) < 86400:
+                return
+            dst = sqlite3.connect(str(bak))
+            self.db.backup(dst)
+            dst.close()
+        except Exception:  # noqa: BLE001
+            pass
 
     def _prune(self) -> None:
         """Keep the laptop's database small: drop uploaded queue rows and old debug logs."""

@@ -31,7 +31,8 @@ class OrbApi:
                             student=main_api._current_student, open_lessons=self._lessons,
                             route_ai=main_api._helper.route_command,
                             explain_term=main_api._helper.explain_term,
-                            explain=main_api._helper.explain, log=log)
+                            explain=main_api._helper.explain, log=log,
+                            chat=getattr(main_api._helper, "chat", None))
         main_api._agent = self._agent
         main_api._stop_other = lambda: self._js("window.PragyaVoice && PragyaVoice.stop()")
         self._stop_other = None
@@ -95,7 +96,8 @@ class OrbApi:
         intro = self._agent.intro_message(first)
         return {"lang": self._agent.lang, "hotkey": self._main._cfg.get("hotkey", "ctrl+space"),
                 "stt": self._main._stt.capabilities(), "tts": self._main._tts.capabilities(),
-                "pointer": self._pointer.ok, "real_os": self._os.real, "intro": intro}
+                "pointer": self._pointer.ok, "real_os": self._os.real, "intro": intro,
+                "setup_problems": list(getattr(self._main, "_setup_problems", []) or [])}
 
     def listen(self) -> dict:
         if self._busy:
@@ -188,12 +190,19 @@ class OrbApi:
             return name
         return "none"
 
+    def voice_log(self, msg: str) -> None:
+        """The window's voice reports a problem (Swara would not load or play): one short line in pragya.log."""
+        self._log(f"voice[helper]: {str(msg)[:300]}")
+
     def voice_start(self) -> None:
         """The helper started talking: the lessons window stops, so only one voice is heard."""
         self._main._js("window.PragyaVoice && PragyaVoice.stop()")
 
     def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
         return self._main._tts.synth(text, lang, float(rate))
+
+    def open_mic_settings(self) -> bool:
+        return self._main.open_mic_settings()
 
     def resize(self, expanded: bool) -> None:
         if not self._win:
@@ -216,7 +225,7 @@ class OrbApi:
             _clip_orb_circle(self._win, not expanded)
             if os.name == "nt":
                 # pywebview resizes asynchronously on the WinForms UI thread; re-apply after resize settles.
-                for delay in (0.15, 0.35):
+                for delay in (0.1, 0.3, 0.6):
                     threading.Timer(delay, _clip_orb_circle, args=(self._win, not expanded)).start()
         except Exception as e:  # noqa: BLE001
             self._log(f"orb resize: {e}")
@@ -232,6 +241,8 @@ class OrbApi:
             nx = max(4, min((self._win.x or 0) + int(dx), scr.width - w - 4))
             ny = max(20, min((self._win.y or 0) + int(dy), scr.height - h - 4))
             self._win.move(nx, ny)
+            if self._win.width and self._win.width <= COLLAPSED[0] + 16:
+                _clip_orb_circle(self._win, True)
         except Exception:  # noqa: BLE001
             pass
 
@@ -287,7 +298,7 @@ def _clip_orb_circle(win, circle: bool) -> None:
                 w, h = target_w, target_h
         except Exception:  # noqa: BLE001
             pass
-        rgn = ctypes.windll.gdi32.CreateEllipticRgn(0, 0, w, h)
+        rgn = ctypes.windll.gdi32.CreateEllipticRgn(2, 2, max(3, w - 2), max(3, h - 2))
         if rgn:
             ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
     except Exception:  # noqa: BLE001

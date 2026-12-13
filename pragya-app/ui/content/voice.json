@@ -1,6 +1,6 @@
 {
  "_help": "Pragati's voice. One persona for every engine. Change the descriptions and re-run tools/prerender_audio.py; compare engines with tools/voice_lab.py.",
- "persona": "Pragati didi: a warm, cheerful young Indian woman who teaches like a kind elder sister. Patient, encouraging, never in a hurry.",
+ "persona": "Computer Didi: a warm, cheerful young Indian woman who teaches like a kind elder sister. Patient, encouraging, never in a hurry.",
  "prerender": {
   "engine": "kokoro",
   "model": "ai4bharat/indic-parler-tts",

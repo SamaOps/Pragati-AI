@@ -49,8 +49,17 @@
   };
 
   /* ---------------------------------------------------------------- step kinds */
+  /* A grammar rule: the pattern, then examples (English, and its meaning); tap an example to hear it. */
+  function ruleCard(r) {
+    return `<div class="rule"><div class="rule-t">📘 ${esc(P.tx(r.title))}</div>${r.formula ? `<div class="formula">${esc(r.formula)}</div>` : ""}
+      <div class="rule-ex">${r.examples.map((x, i) => `<button class="ex" data-ex="${i}"><span class="en">🔊 ${esc(x.en)}</span><span class="hi">${esc(x.hi)}</span></button>`).join("")}</div>
+      ${r.tip ? `<div class="rule-tip">💡 ${esc(P.tx(r.tip))}</div>` : ""}</div>`;
+  }
   function talk(body, step, ctx) {
-    body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
+    if (step.rule) {
+      body.innerHTML = ruleCard(step.rule);
+      body.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => P.say({ en: step.rule.examples[+b.dataset.ex].en, hi: `«${step.rule.examples[+b.dataset.ex].en}»` }, { remember: false })));
+    } else body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
     if (!ctx.announce) return ctx.unlock(false);
     P.say(step.say).then(() => {
       ctx.unlock(false);
@@ -110,7 +119,7 @@
   function real(body, step, ctx) {
     const local = !!P.api.local || S.caps.os !== "windows";
     body.innerHTML = `<div class="coach-box">
-      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop Pragati checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर प्रगति खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
+      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop Computer Didi checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर कंप्यूटर दीदी खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
       <div class="coach-status"><span class="spin"></span><span id="cst">${esc(P.tx(L2("Waiting for you to do it…", "तुम्हारे करने का इंतज़ार है…")))}</span></div>
       <div class="row">${step.open ? `<button class="btn ghost" id="openIt">🪄 ${esc(P.tx(step.open === "folder" ? L2("Open my folder", "मेरा फ़ोल्डर खोलो") : L2("Open it for me", "मेरे लिए खोलो")))}</button>` : ""}
       <button class="btn ok" id="didIt" data-yes>✅ ${esc(P.tx(L2("I did it", "मैंने कर लिया")))}</button></div></div>`;

@@ -15,8 +15,10 @@ build/
 pragya-app/ui/voice-lab/
 pragya-app/pragya.config.json
 
-pragya-app/tests/
 bench/
 .env
 .env.*
 !.env.example
+
+# Voice recordings for training Computer Didi (large, personal)
+pragya-app/voice-training/

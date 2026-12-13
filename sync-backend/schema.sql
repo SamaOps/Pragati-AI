@@ -48,6 +48,7 @@ ALTER TABLE laptops ADD COLUMN IF NOT EXISTS mac_address   TEXT NOT NULL DEFAULT
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS manufacturer  TEXT NOT NULL DEFAULT '';
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS model         TEXT NOT NULL DEFAULT '';
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS ram_gb        REAL;
+ALTER TABLE laptops ADD COLUMN IF NOT EXISTS update_status JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE TABLE IF NOT EXISTS laptop_assignments (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -398,7 +399,7 @@ GROUP BY s.udise, s.sama_school_id, s.name, s.district, s.state, p.name;
 -- Laptops with their current school
 CREATE VIEW laptop_directory AS
 SELECT l.laptop_id, l.serial_number, l.mac_address, l.manufacturer, l.model, l.ram_gb, l.app_version,
-       l.last_seen_at, s.udise, s.name AS school, s.district, s.state, p.name AS partner_name, a.assigned_at
+       l.update_status, l.last_seen_at, s.udise, s.name AS school, s.district, s.state, p.name AS partner_name, a.assigned_at
 FROM laptops l
 LEFT JOIN laptop_assignments a ON a.laptop_id = l.laptop_id AND a.ended_at IS NULL
 LEFT JOIN schools s ON s.udise = a.udise

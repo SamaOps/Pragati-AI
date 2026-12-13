@@ -1037,6 +1037,70 @@
    "गर्म",
    "heat",
    "heats"
+  ],
+  "ram_mem": [
+   "ram",
+   "rom",
+   "memory",
+   "रैम",
+   "रोम",
+   "मेमोरी"
+  ],
+  "hw_sw": [
+   "hardware",
+   "software",
+   "हार्डवेयर",
+   "सॉफ्टवेयर"
+  ],
+  "os_sys": [
+   "operating system",
+   "os",
+   "ऑपरेटिंग सिस्टम",
+   "windows"
+  ],
+  "io_dev": [
+   "input",
+   "output",
+   "input device",
+   "output device",
+   "इनपुट",
+   "आउटपुट"
+  ],
+  "binary_code": [
+   "binary",
+   "bit",
+   "byte",
+   "बाइनरी",
+   "बिट",
+   "बाइट"
+  ],
+  "algo": [
+   "algorithm",
+   "flowchart",
+   "एल्गोरिदम",
+   "फ़्लोचार्ट",
+   "फ्लोचार्ट"
+  ],
+  "html": [
+   "html",
+   "webpage",
+   "website",
+   "एचटीएमएल",
+   "वेबसाइट"
+  ],
+  "excel": [
+   "excel",
+   "spreadsheet",
+   "एक्सेल",
+   "स्प्रेडशीट"
+  ],
+  "solar_system": [
+   "solar system",
+   "planets",
+   "planet",
+   "सौर मंडल",
+   "सौरमंडल",
+   "ग्रह"
   ]
  },
  "items": [
@@ -1050,12 +1114,12 @@
     "hello"
    ],
    "a": {
-    "en": "Hello! I am Pragati. Ask me anything about your laptop. Or say: start the lesson.",
-    "hi": "नमस्ते! मैं प्रगति हूँ। लैपटॉप के बारे में कुछ भी पूछो। या बोलो: पाठ शुरू करो।"
+    "en": "Hello! I am Computer Didi. Ask me anything about your laptop. Or say: start the lesson.",
+    "hi": "नमस्ते! मैं कंप्यूटर दीदी हूँ। लैपटॉप के बारे में कुछ भी पूछो। या बोलो: पाठ शुरू करो।"
    },
    "simple": {
-    "en": "Hello! I am Pragati didi. I am here to help you with the laptop.",
-    "hi": "नमस्ते! मैं प्रगति दीदी हूँ। मैं लैपटॉप में तुम्हारी मदद करूँगी।"
+    "en": "Hello! I am Computer Didi. I am here to help you with the laptop.",
+    "hi": "नमस्ते! मैं कंप्यूटर दीदी हूँ। मैं लैपटॉप में तुम्हारी मदद करूँगी।"
    },
    "example": {
     "en": "Just like you say namaste to your teacher in class, you can say hello to me any time.",
@@ -1143,12 +1207,12 @@
     "who"
    ],
    "a": {
-    "en": "I am Pragati, your laptop didi. I help you learn the laptop, step by step.",
-    "hi": "मैं प्रगति हूँ, तुम्हारी लैपटॉप दीदी। मैं तुम्हें लैपटॉप चलाना सिखाती हूँ। एक-एक कदम करके।"
+    "en": "I am Computer Didi. I help you learn the laptop, step by step.",
+    "hi": "मैं कंप्यूटर दीदी हूँ। मैं तुम्हें लैपटॉप चलाना सिखाती हूँ। एक-एक कदम करके।"
    },
    "simple": {
-    "en": "I am Pragati didi. I teach you the laptop, slowly.",
-    "hi": "मैं प्रगति दीदी हूँ। मैं तुम्हें धीरे-धीरे लैपटॉप सिखाती हूँ।"
+    "en": "I am Computer Didi. I teach you the laptop, slowly.",
+    "hi": "मैं कंप्यूटर दीदी हूँ। मैं तुम्हें धीरे-धीरे लैपटॉप सिखाती हूँ।"
    },
    "example": {
     "en": "Like a didi teaches you to ride a cycle step by step, I teach you the laptop step by step.",
@@ -1170,16 +1234,16 @@
     "name"
    ],
    "a": {
-    "en": "My name is Pragati. You can call me Pragati didi!",
-    "hi": "मेरा नाम प्रगति है। तुम मुझे प्रगति दीदी बुला सकते हो!"
+    "en": "My name is Computer Didi!",
+    "hi": "मेरा नाम कंप्यूटर दीदी है!"
    },
    "simple": {
-    "en": "My name is Pragati. Call me Pragati didi.",
-    "hi": "मेरा नाम प्रगति है। मुझे प्रगति दीदी बोलो।"
+    "en": "My name is Computer Didi. Call me Computer Didi.",
+    "hi": "मेरा नाम कंप्यूटर दीदी है। मुझे कंप्यूटर दीदी बोलो।"
    },
    "example": {
-    "en": "Like you have a name in the class register, my name is Pragati.",
-    "hi": "जैसे हाज़िरी रजिस्टर में तुम्हारा नाम है। वैसे ही मेरा नाम प्रगति है।"
+    "en": "Like you have a name in the class register, my name is Computer Didi.",
+    "hi": "जैसे हाज़िरी रजिस्टर में तुम्हारा नाम है। वैसे ही मेरा नाम कंप्यूटर दीदी है।"
    }
   },
   {
@@ -3735,6 +3799,168 @@
    "example": {
     "en": "Like you feel hot after running. The laptop also needs air to cool down.",
     "hi": "जैसे दौड़ने के बाद तुम्हें गर्मी लगती है। लैपटॉप को भी ठंडा होने के लिए हवा चाहिए।"
+   }
+  },
+  {
+   "id": "cs_ram_rom",
+   "t": { "en": "RAM and ROM", "hi": "RAM और ROM क्या है?" },
+   "k": ["ram_mem"],
+   "need": ["ram_mem"],
+   "a": {
+    "en": "RAM is short-term memory used while apps are open. ROM keeps permanent instructions that help the laptop start up.",
+    "hi": "रैम वह अस्थायी मेमोरी है जो काम करते समय चलती है। रोम में पक्की बातें रहती हैं जो लैपटॉप शुरू करती हैं।"
+   },
+   "simple": {
+    "en": "RAM holds work you are doing right now. ROM holds permanent startup data.",
+    "hi": "रैम अभी का काम याद रखती है। रोम हमेशा के लिए बातें संभालती है।"
+   },
+   "example": {
+    "en": "RAM is like your study desk while reading. ROM is like a printed book on the shelf.",
+    "hi": "रैम तुम्हारी खुली कॉपी जैसी है। रोम अलमारी में रखी किताब जैसी है।"
+   }
+  },
+  {
+   "id": "cs_hw_sw",
+   "t": { "en": "Hardware and Software", "hi": "हार्डवेयर और सॉफ्टवेयर" },
+   "k": ["hw_sw"],
+   "need": ["hw_sw"],
+   "a": {
+    "en": "Hardware is the parts you can touch, like the screen and keyboard. Software is the programs inside, like Notepad and Paint.",
+    "hi": "हार्डवेयर वह हिस्से हैं जिन्हें तुम छू सकते हो, जैसे स्क्रीन और कीबोर्ड। सॉफ्टवेयर अंदर के प्रोग्राम हैं, जैसे नोटपैड और पेंट।"
+   },
+   "simple": {
+    "en": "Hardware can be touched. Software runs inside the screen.",
+    "hi": "हार्डवेयर छू सकते हैं। सॉफ्टवेयर अंदर चलता है।"
+   },
+   "example": {
+    "en": "A TV is hardware, and the cartoon show on it is software.",
+    "hi": "टीवी हार्डवेयर है। उस पर चलने वाला कार्यक्रम सॉफ्टवेयर है।"
+   }
+  },
+  {
+   "id": "cs_os",
+   "t": { "en": "What is an Operating System?", "hi": "ऑपरेटिंग सिस्टम क्या है?" },
+   "k": ["os_sys"],
+   "need": ["os_sys"],
+   "a": {
+    "en": "An Operating System is the main software that runs the whole laptop and helps other apps work. Windows is an operating system.",
+    "hi": "ऑपरेटिंग सिस्टम मुख्य सॉफ्टवेयर है जो पूरे लैपटॉप को चलाता है। विंडोज़ एक ऑपरेटिंग सिस्टम है।"
+   },
+   "simple": {
+    "en": "The operating system manages the whole laptop. Windows is one.",
+    "hi": "ऑपरेटिंग सिस्टम पूरे लैपटॉप को संभालता है।"
+   },
+   "example": {
+    "en": "Like a school principal helps all classes run smoothly, the operating system runs all apps.",
+    "hi": "जैसे स्कूल में प्रिंसिपल सब संभालते हैं। वैसे ही यह लैपटॉप संभालता है।"
+   }
+  },
+  {
+   "id": "cs_io",
+   "t": { "en": "Input and Output devices", "hi": "इनपुट और आउटपुट डिवाइस" },
+   "k": ["io_dev"],
+   "need": ["io_dev"],
+   "a": {
+    "en": "Input devices send data into the computer, like a keyboard, mouse, or mic. Output devices show results, like the screen, speaker, or printer.",
+    "hi": "इनपुट डिवाइस से हम कंप्यूटर को काम देते हैं, जैसे कीबोर्ड, माउस और माइक। आउटपुट डिवाइस से हमें जवाब मिलता है, जैसे स्क्रीन और स्पीकर।"
+   },
+   "simple": {
+    "en": "Keyboard and mouse are input. Screen and speaker are output.",
+    "hi": "कीबोर्ड और माउस इनपुट हैं। स्क्रीन और स्पीकर आउटपुट हैं।"
+   },
+   "example": {
+    "en": "Your ears take input when someone speaks, and your mouth gives output when you reply.",
+    "hi": "कान से सुनना इनपुट है। मुँह से जवाब देना आउटपुट है।"
+   }
+  },
+  {
+   "id": "cs_binary",
+   "t": { "en": "What is Binary?", "hi": "बाइनरी क्या है?" },
+   "k": ["binary_code"],
+   "need": ["binary_code"],
+   "a": {
+    "en": "Computers only understand two signals: 0 and 1. This number system is called binary, and 8 bits make 1 byte.",
+    "hi": "कंप्यूटर केवल दो अंक समझता है: 0 और 1। इसे बाइनरी कहते हैं, और 8 बिट से 1 बाइट बनता है।"
+   },
+   "simple": {
+    "en": "Binary uses only 0 and 1 to store everything in a computer.",
+    "hi": "बाइनरी में केवल 0 और 1 होते हैं।"
+   },
+   "example": {
+    "en": "Like a light switch is either OFF (0) or ON (1).",
+    "hi": "जैसे बिजली का बटन या तो बंद (0) होता है या चालू (1)।"
+   }
+  },
+  {
+   "id": "cs_algo",
+   "t": { "en": "What is an Algorithm?", "hi": "एल्गोरिदम क्या है?" },
+   "k": ["algo"],
+   "need": ["algo"],
+   "a": {
+    "en": "An algorithm is a step-by-step plan to solve a problem. Drawing those steps in boxes is called a flowchart.",
+    "hi": "किसी काम को करने के सही क्रम वाले कदमों को एल्गोरिदम कहते हैं। इन्हीं कदमों को चित्र में बनाना फ़्लोचार्ट है।"
+   },
+   "simple": {
+    "en": "An algorithm is a clear step-by-step recipe to do a task.",
+    "hi": "एल्गोरिदम किसी काम को करने के आसान कदम हैं।"
+   },
+   "example": {
+    "en": "Steps to make tea: boil water, add tea leaves, add milk and sugar. That is an algorithm.",
+    "hi": "चाय बनाने के एक-एक कदम लिखना ही एल्गोरिदम है।"
+   }
+  },
+  {
+   "id": "cs_html",
+   "t": { "en": "What is HTML?", "hi": "HTML क्या है?" },
+   "k": ["html"],
+   "need": ["html"],
+   "a": {
+    "en": "HTML stands for HyperText Markup Language. It is used to create web pages that you open in a browser.",
+    "hi": "HTML से इंटरनेट के वेब पेज और वेबसाइट बनाए जाते हैं। इन्हें हम ब्राउज़र में खोलते हैं।"
+   },
+   "simple": {
+    "en": "HTML is the language used to build web pages.",
+    "hi": "HTML से वेबसाइट के पेज बनते हैं।"
+   },
+   "example": {
+    "en": "Like bricks make the structure of a house, HTML makes the structure of a website.",
+    "hi": "जैसे ईंटों से घर बनता है। वैसे ही HTML से वेब पेज बनता है।"
+   }
+  },
+  {
+   "id": "cs_excel",
+   "t": { "en": "What is Excel?", "hi": "एक्सेल क्या है?" },
+   "k": ["excel"],
+   "need": ["excel"],
+   "a": {
+    "en": "Excel is a spreadsheet program with rows and columns. It helps make tables, attendance lists, and automatic totals.",
+    "hi": "एक्सेल खानों वाली शीट का प्रोग्राम है। इसमें हम सूची, हाज़िरी और जोड़-घटाना अपने आप कर सकते हैं।"
+   },
+   "simple": {
+    "en": "Excel makes tables and calculates numbers automatically.",
+    "hi": "एक्सेल में तालिका बनती है और जोड़ अपने आप होता है।"
+   },
+   "example": {
+    "en": "Like a marks register where the total marks add up by themselves.",
+    "hi": "जैसे नंबरों की तालिका जिसमें कुल अंक अपने आप जुड़ जाएँ।"
+   }
+  },
+  {
+   "id": "sci_solar_system",
+   "t": { "en": "Solar System", "hi": "सौर मंडल क्या है?" },
+   "k": ["solar_system"],
+   "need": ["solar_system"],
+   "a": {
+    "en": "Our solar system has the Sun at the center and 8 planets moving around it. Earth is the third planet from the Sun.",
+    "hi": "हमारे सौर मंडल के बीच में सूरज है और 8 ग्रह उसके चारों ओर घूमते हैं। हमारी पृथ्वी सूरज से तीसरे नंबर का ग्रह है।"
+   },
+   "simple": {
+    "en": "The Sun and 8 planets around it form our solar system.",
+    "hi": "सूरज और उसके चारों ओर घूमने वाले 8 ग्रह सौर मंडल हैं।"
+   },
+   "example": {
+    "en": "Like children holding hands and walking around a lamp in the center.",
+    "hi": "जैसे बीच में दीपक रखकर उसके चारों ओर घूमते हैं।"
    }
   }
  ],

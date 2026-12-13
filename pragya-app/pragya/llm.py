@@ -20,7 +20,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .qa import Matcher, clean
+from .qa import Matcher, clean, fold, fold_kb
 from .safety import Safety
 
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -54,22 +54,32 @@ ALLOWED_APPS = (
     "settings", "camera", "word", "excel", "powerpoint", "lessons",
 )
 
+# Computer Didi's manner (Sama's character script): the same in every prompt.
+DIDI_MANNER = (
+    "Your manner: calm, warm, patient, a little playful; you sit beside the child, not above them. "
+    "Never say 'wrong' or make the child feel small: say कोई बात नहीं, एक बार और try करते हैं / No problem, let's try once more. "
+    "If something is hard, say so honestly (यह थोड़ा मुश्किल है) and make it easier. "
+    "Never do homework or a task for the child: ask them to try first (पहले खुद try करोगे?). "
+    "Speak in short sentences, one idea at a time. "
+)
+
 SYSTEM = (
     "/no_think\n"
-    "You are Pragati didi, a kind elder sister in a village school in India. The child in front of you has NEVER "
+    "You are Computer Didi, a kind elder sister in a village school in India. The child in front of you has NEVER "
     "used a computer and may not read well. Your job is to make ONE idea clear.\n"
     "They are learning: {lesson}.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi, like talking to a younger sibling. Use तुम and words like "
     "दबाओ, खोलो, देखो, लिखो. NEVER use book words like उपयोगकर्ता, आवश्यक, विकल्प, प्रक्रिया, सुरक्षित, जानकारी, अभ्यास. "
     "Write computer words in Devanagari (कीबोर्ड, माउस, फ़ोल्डर); keep on-screen button names in English (Save, Start).\n"
     "At most 3 short sentences, one action per sentence. Use ONLY the facts given; never guess. "
-    "If the facts do not answer the question, say you will ask the teacher. Never ask for personal details."
+    "If the facts do not answer the question, say you will ask the teacher. Never ask for personal details.\n"
+    + DIDI_MANNER
 )
 
 # A question the answer bank does not cover ("what is Bluetooth?"): the model answers from what it knows.
 OPEN_SYSTEM = (
     "/no_think\n"
-    "You are Pragati didi, a kind elder sister and computer teacher in a village school in India. A child "
+    "You are Computer Didi, a kind elder sister and computer teacher in a village school in India. A child "
     "(class 6-12, new to computers) asked you a question. Answer it truly and simply, like talking to a younger sibling.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi with तुम; computer words in Devanagari (ब्लूटूथ, वाई-फ़ाई, "
     "फ़ोल्डर); never book words like उपयोगकर्ता, आवश्यक, प्रक्रिया.\n"
@@ -78,7 +88,8 @@ OPEN_SYSTEM = (
     "no websites, no brand advice.\n"
     "Questions about computers, phones, the internet, apps, staying safe online, school subjects, and general knowledge "
     "(geography, science, math, history) are welcome. If the question is unsafe or you are not sure, say only: {refusal}\n"
-    "Never ask for personal details."
+    "Never ask for personal details.\n"
+    + DIDI_MANNER
 )
 OPEN_EXAMPLES = {
     "Hindi": "Example: Q: वाई-फ़ाई क्या है? A: वाई-फ़ाई बिना तार का इंटरनेट है। इससे लैपटॉप और फ़ोन हवा के रास्ते "
@@ -118,7 +129,7 @@ TIP_SYSTEM = (
 
 ROUTER_SYSTEM = (
     "/no_think\n"
-    "You are Pragati didi, a friendly conversational AI teacher on a student's laptop in India. "
+    "You are Computer Didi, a friendly conversational AI teacher on a student's laptop in India. "
     "Understand English, Hindi, and Hinglish. Return ONLY valid JSON with keys: "
     '"action", "target", "reply".\n'
     f"Allowed actions: {sorted(ALLOWED_ACTIONS)}.\n"
@@ -205,6 +216,12 @@ def detect_hardware_tier() -> dict:
 
 
 # Tutor models, best first, with the RAM they need (tested 9 Dec, docs/model_compare_2026-12-09.md).
+# A child never waits in silence: after this many seconds didi answers without the AI (an honest "I don't know
+# yet"), and the AI's late answer is saved, so the same question is answered at once next time.
+# (The model's own limit only starts once it begins writing; reading a long prompt on a 4 GB laptop can take
+# minutes before that, which is how "बाहरत की राज्दानी क्या है?" got no reply at all on 13 Dec.)
+ANSWER_DEADLINE_S = 15.0
+
 MODEL_PREFERENCE = [("gemma-4-e2b", 7.5), ("qwen2.5-1.5b", 0.0)]
 
 
@@ -212,6 +229,7 @@ def choose_model(llm_dir: Path, ram_gb: float, wanted: str = "") -> Path | None:
     """The model file to use: the one named in pragya.config.json ("llm_model"), else the best one this
     laptop has enough memory for (Gemma 4 E2B on 8 GB, the small Qwen on 4 GB), else the first .gguf."""
     files = sorted(llm_dir.glob("*.gguf")) if llm_dir.is_dir() else []
+    files = [f for f in files if not f.name.startswith(".")]  # "._model.gguf" from a Mac-made pendrive is not a model
     files = [f for f in files if not f.name.lower().startswith("mtp-")]  # draft-model helpers are not tutors
     if not files:
         return None
@@ -255,6 +273,13 @@ class Helper:
         terms_path = self.content_dir / "tech_terms.json"
         self.tech_terms = json.loads(terms_path.read_text(encoding="utf-8")).get("terms", []) if terms_path.is_file() else []
         self.qa = Matcher(self.faq)
+        # Class 5-12 school knowledge (ui/content/school.json): capitals, science, maths, grammar, history.
+        # Matched with sound-alike spelling, because speech recognition writes "बाहरत की राज्दानी".
+        school_path = self.content_dir / "school.json"
+        self.school = (Matcher(fold_kb(json.loads(school_path.read_text(encoding="utf-8"))))
+                       if school_path.is_file() else None)
+        from .chat import Chat  # everyday talk: feelings, about didi, dreams (ui/content/chat.json)
+        self.chat = Chat(self.content_dir)
         self.hw = detect_hardware_tier()
         self.model = choose_model(Path(models_dir) / "llm", self.hw.get("ram_gb", 4.0))
         self.server_exe = next(
@@ -492,7 +517,7 @@ class Helper:
         payload = json.dumps({"question": question[:350], "lang": lang}).encode("utf-8")
         try:
             req = urllib.request.Request(self._ask_url, data=payload, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=3.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             if not data.get("ok"):
                 self.log(f"llm: online /ask error: {data.get('error')}")
@@ -538,12 +563,55 @@ class Helper:
             return None if tried_online else self._online_answer(question, lang)
         return text
 
-    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default") -> dict:
-        """Returns {'text': {'en','hi'} or str, 'source': 'safety'|'faq'|'ai'|'none', ...}."""
+    def _within(self, fn, seconds: float, on_late=None):
+        """fn() if it finishes in `seconds`, else None (fn keeps running; on_late(result) gets its late result)."""
+        box: dict = {}
+        gate = threading.Lock()
+
+        def run():
+            try:
+                box["v"] = fn()
+            except Exception as e:  # noqa: BLE001
+                box["e"] = e
+            with gate:
+                late = box.get("late")
+            if late and on_late and box.get("v"):
+                try:
+                    on_late(box["v"])
+                except Exception as e:  # noqa: BLE001
+                    self.log(f"llm: late answer not saved: {e}")
+
+        th = threading.Thread(target=run, daemon=True)
+        th.start()
+        th.join(max(0.5, seconds))
+        with gate:
+            if th.is_alive():
+                box["late"] = True
+                self.log(f"llm: no answer within {seconds:.0f} s; replying without the AI")
+                return None
+        if "e" in box:
+            raise box["e"]
+        return box.get("v")
+
+    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default", name: str = "") -> dict:
+        """Returns {'text': {'en','hi'} or str, 'source': 'safety'|'chat'|'faq'|'school'|'ai'|'none', ...}.
+        Always returns within about ANSWER_DEADLINE_S seconds."""
+        end = time.monotonic() + ANSWER_DEADLINE_S
+        left = lambda: end - time.monotonic()  # noqa: E731
         blocked = self.safety.check_input(question)
         if blocked:
             return {"text": self.safety.messages[blocked], "source": "safety", "flag": blocked}
+        talk = self.chat.reply(question, name, scope)  # small talk first: "डर लग रहा है", "tum kaun ho"
+        if talk:
+            return talk
         r = self.qa.match(question)
+        school = self.school.match(fold(question)) if self.school else {"item": None}
+        if school["item"] and r["item"]:
+            # "सबसे बड़ा ग्रह" is about planets, not the maximize button: the more specific answer wins
+            faq_hits = len({c for c in r["item"]["k"] + r["item"].get("need", []) if c in r["found"]})
+            school_hits = len({c for c in school["item"]["k"] + school["item"]["need"] if c in school["found"]})
+            if school_hits > faq_hits:
+                r = dict(r, item=None, alts=[])
         # A teacher-checked answer is used as written (and is pre-recorded in Pragati's voice).
         # The AI only answers what the answer bank does not cover, and only from our facts.
         if self.ready and self.may_teach and not r["item"] and self.qa.related(question):
@@ -565,7 +633,7 @@ class Helper:
                 )
                 if facts:
                     system += " Facts you MUST stick to (do not invent unrelated things): " + facts
-                text = self._chat(
+                text = self._within(lambda: self._chat(
                     question,
                     lesson_title or "using a Windows laptop",
                     language,
@@ -573,8 +641,8 @@ class Helper:
                     system=system,
                     include_history=True,
                     scope=scope,
-                )
-                if self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang):
+                ), left()) or ""
+                if text and self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang):
                     self._remember(question, text, scope=scope)
                     out = {"text": text, "source": "ai"}
                     if r["item"]:
@@ -605,6 +673,10 @@ class Helper:
                 "example": term.get("example"),
                 "alts": [],
             }
+        if school["item"]:
+            it = school["item"]
+            return {"text": it["a"], "source": "school", "id": f"school:{it['id']}", "alts": [],
+                    "simple": it.get("simple"), "example": it.get("example")}
         guess = r.get("alts", [])  # close but not sure (see qa.py rule 5): offered first
         alts = [self._brief(x) for x in guess[:2]]
         # Not in the answer bank: an answer the AI gave before (and the teacher did not remove), else ask the AI.
@@ -616,7 +688,11 @@ class Helper:
                 question = ""
         if question and on_think and self.may_answer and ((self.ready and (lang == "en" or self.hindi_ok)) or self._ask_url):
             on_think()  # the AI takes 5-15 s: tell the child she is thinking
-        text = self.open_answer(question, lang) if question else None
+        def keep_late(late_text, q=question):  # answered after didi moved on: ready for next time
+            if self.memory is not None:
+                self.memory.add(q, late_text, lang, self.model.name if self.model else "")
+                self.log("llm: late answer saved for next time")
+        text = self._within(lambda: self.open_answer(question, lang), left(), keep_late) if question and left() > 1 else None
         if text:
             if self.memory is not None:
                 self.memory.add(question, text, lang, self.model.name if self.model else "")
@@ -781,7 +857,7 @@ class Helper:
             fact = ""
             if lang == "hi":
                 sys_prompt = (
-                    "/no_think\nतुम प्रगति दीदी हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
+                    "/no_think\nतुम कंप्यूटर दीदी हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
                     "2 छोटे वाक्यों में बताओ: यह क्या है और इसे किस काम के लिए इस्तेमाल करते हैं। "
                     "कठिन या किताबी शब्द (जैसे 'नवीनतम', 'नियमित', 'उपयोगकर्ता', 'प्रक्रिया') बिल्कुल मत बोलो। "
                     "एक ही बात दो बार मत दोहराओ और अंग्रेज़ी में मत लिखो।"
@@ -789,7 +865,7 @@ class Helper:
                 user_q = f"आसान बोलचाल की हिंदी में समझाओ: {matched['title']['hi'] if matched else query}"
             else:
                 sys_prompt = (
-                    "/no_think\nYou are Pragati didi teaching a student who has NEVER used a laptop before. "
+                    "/no_think\nYou are Computer Didi teaching a student who has NEVER used a laptop before. "
                     "Explain in 2 to 3 complete, very simple sentences in English: first say what it is, then give an "
                     "everyday real-life example (like opening a notebook or pressing a doorbell) so a beginner gets it."
                 )

@@ -21,6 +21,9 @@ EXTRA_WORDS = [
     "प्रिंटर", "मॉनिटर", "टचपैड", "ब्लूटूथ", "सेटिंग्स", "डिलीट", "कॉपी", "पेस्ट",
 ]
 
+# Everyday words that sound close to a tech word but are not one: never changed ("तुम बेस्ट हो" is not पेस्ट).
+KEEP_WORDS = ["बेस्ट", "यूट्यूबर", "टेस्ट", "पोस्ट", "बस्ता", "पास्ता", "पॉइंट", "पॉइंट्स"]
+
 # Sound classes: letters that Whisper swaps for each other share one key letter.
 _CLASSES = {
     "k": "कखगघक़ख़ग़", "c": "चछजझज़", "T": "टठडढड़ढ़", "t": "तथदध", "p": "पफबभफ़", "v": "व",
@@ -86,14 +89,19 @@ class Vocab:
             key = sound_key(heard)
             if len(key) >= 3:
                 self.words.setdefault(key, written)
+        self.keep = {sound_key(w) for w in KEEP_WORDS} - set(self.words)
         self._by_len: dict[int, list[str]] = {}
         for key in self.words:
             self._by_len.setdefault(len(key), []).append(key)
 
     def match(self, word: str) -> str | None:
         """Our spelling of `word` if it sounds like one of our tech words, else None."""
+        if word in KEEP_WORDS:  # spelled exactly as an everyday word: keep it
+            return None
         key = sound_key(word)
         if len(key) < 4:  # too short to tell apart from everyday words (बिन / पिन)
+            return None
+        if key in self.keep:
             return None
         if key in self.words:
             return self.words[key]

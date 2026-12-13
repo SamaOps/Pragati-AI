@@ -38,6 +38,16 @@ def has(text: str, words) -> bool:
 
 
 # Small word lists (English, Roman Hindi, Hindi). Longer phrases are checked by `has` as whole words.
+
+# Calling her by name alone ("Computer Didi!") is a hello, not a question about computers.
+# "english sikhao" / "अंग्रेज़ी बोलना सीखना है" means the Speak English course, not "talk to me in English".
+# Same pattern as ENGLISH_COURSE in ui/js/core.js.
+ENGLISH_COURSE = re.compile(
+    r"(english|angrezi|अंग्रेज़ी|अंग्रेजी|इंग्लिश)\s*(?:\S+\s+)?(speaking|sikh|seekh|सीख|सिख|bolna|बोलना|padh|पढ़|पढ|course|lesson|पाठ|class|क्लास)"
+    r"|learn(?:ing)?\s+english|english\s+speaking", re.I)
+
+CALL_NAMES = {"computer didi", "computer di", "कंप्यूटर दीदी", "कम्प्यूटर दीदी", "didi", "दीदी"}
+
 W = {
     "stop": ["stop", "cancel", "ruko", "ruk jao", "bas", "band karo guide", "रुको", "बस", "रहने दो", "rehne do"],
     "next": ["next", "done", "i did it", "ho gaya", "kar liya", "aage", "हो गया", "कर लिया", "आगे", "skip"],
@@ -86,7 +96,7 @@ APP_TYPED = {"notepad": "notepad", "paint": "paint", "calculator": "calc", "file
 class Agent:
     def __init__(self, content_dir: Path, os_, pointer, say, ui, *, ask=None, safety=None, store=None,
                  student=None, open_lessons=None, route_ai=None, explain_term=None, explain=None, log=print,
-                 clock=time.monotonic):
+                 clock=time.monotonic, chat=None):
         self.content_dir = Path(content_dir)
         self.c = json.loads((self.content_dir / "agent.json").read_text(encoding="utf-8"))
         terms_path = self.content_dir / "tech_terms.json"
@@ -94,6 +104,7 @@ class Agent:
         self.os, self.pointer, self._say, self._ui = os_, pointer, say, ui
         self.ask, self.safety, self.store = ask, safety, store
         self.route_ai = route_ai
+        self.chat = chat  # everyday talk (pragya/chat.py): feelings, about didi, dreams, goodbyes
         self.explain_term_fn = explain_term
         self.explain = explain  # (said, lang, mode, topic) -> {"ok","text"}: AI re-explanation, optional
         self.last_answer: dict | None = None  # what she answered last, for "समझ नहीं आया"
@@ -112,6 +123,16 @@ class Agent:
         self.app_names = sorted(((n, a) for a, v in self.c["apps"].items() for n in v["names"]), key=lambda x: -len(x[0]))
 
     # ------------------------------------------------------------ output helpers
+    def _chat_scope(self) -> str:
+        s = self.student()
+        return f"{s['id'] if s else 'guest'}:desktop"
+
+    def _name(self) -> str:
+        """The name the child told didi today ("my name is Ganesh"), else the name on their profile."""
+        told = self.chat.name_for(self._chat_scope()) if self.chat else ""
+        s = self.student()
+        return told or str((s or {}).get("name") or "").strip()
+
     def say(self, msg, **fmt):
         if isinstance(msg, dict):
             msg = {k: v.format(**fmt) if fmt else v for k, v in msg.items()}
@@ -131,16 +152,20 @@ class Agent:
 
     # ------------------------------------------------------------ main entry
     def intro_message(self, first_time: bool = True) -> dict:
+        """What didi says when her window opens. With the talk content she introduces herself and asks the
+        child's name (or class, if she knows the name): the start of a real conversation, not a menu."""
+        if self.chat and getattr(self.chat, "_gk", None):
+            return self.chat.greet(self._chat_scope(), self._name(), intro=True)["text"]
         s = self.student()
         name = (" " + s["name"]) if s else ""
         return L2(
-            f"Namaste{name}! I am Pragati didi, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
-            f"नमस्ते{name}! मैं प्रगति दीदी हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
+            f"Namaste{name}! I am Computer Didi, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
+            f"नमस्ते{name}! मैं कंप्यूटर दीदी हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
         )
 
     def greet(self, first_time: bool):
         msg = self.intro_message(first_time)
-        if first_time:
+        if first_time and not (self.chat and getattr(self.chat, "_gk", None)):  # the talk asks the name instead
             self.pending = ("tour",)
             self.say(msg)
             self._ui({"mode": "offer", "yes": L2("Yes, show me", "हाँ, दिखाओ"), "no": L2("Not now", "अभी नहीं")})
@@ -243,6 +268,13 @@ class Agent:
             else:
                 self.pending = offer
 
+        # 2b. the Speak English course (before "english" switches the language)
+        if ENGLISH_COURSE.search(raw):
+            self.open_lessons()
+            self.say(L2("Great choice! I am opening your lessons. Tap Speak English, the pink one at the end.",
+                        "बहुत बढ़िया! तुम्हारे पाठ खोल रही हूँ। आखिर में गुलाबी वाला “अंग्रेज़ी बोलना सीखो” दबाओ।"))
+            return "lessons:english"
+
         # 3. instant language & greeting fast-path (0 ms, no LLM needed)
         if len(t.split()) <= 4 and has(t, W["hindi"]) and not has(t, W["english"]):
             self.lang = "hi"
@@ -252,18 +284,25 @@ class Agent:
             self.lang = "en"
             self.say(L2("Okay, I will speak English.", "ठीक है, अब मैं अंग्रेज़ी में बोलूँगी।"))
             return "lang"
+        # "Hi, my name is Ganesh." / "मेरा नाम गणेश है": hello by name, remember it, keep the talk going.
+        # A clear answer to didi's own question ("6 class mein") also goes to the talk, not to app names.
+        if self.chat and (self.chat.find_name(raw) or self.chat.answers_question(raw, self._chat_scope())):
+            talk = self.chat.reply(raw, self._name(), self._chat_scope())
+            if talk:
+                self.say(talk["text"])
+                return "chat:" + talk["id"]
         if len(t.split()) <= 3 and (
             has(t, W["hello"] + ["hi", "hey", "हाय", "हेलो", "प्रगति", "प्रगड्या"])
             or ("प्रगति" in t or "pragati" in t)
+            or t.strip(" ,!?।") in CALL_NAMES
         ):
-            self.say(L2("Hi! Ask me any question, or say: open Notepad, Tech Terms, or Live Task!",
-                        "नमस्ते! मुझसे कोई भी सवाल पूछो, या बोलो: नोटपैड खोलो, कंप्यूटर शब्द, या लाइव टास्क!"))
-            return "hello"
-        m_name = re.match(r"^(?:i am|i'm|my name is|mera naam|main)\s+([a-zA-Z\u0900-\u097F]{2,20})(?:\s+hai|\s+hoon)?$", t.strip(), re.I)
-        if m_name:
-            nm = m_name.group(1).strip().title()
-            self.say(L2(f"Namaste {nm}! Nice to meet you. What would you like to learn or ask today?",
-                        f"नमस्ते {nm}! मिलकर बहुत अच्छा लगा। बताओ, आज क्या सीखना या पूछना है?"))
+            if self.chat and getattr(self.chat, "_gk", None):  # hello, then get to know the child: name, class, hobby, dream
+                talk = self.chat.greet(self._chat_scope(), self._name())
+                self.say(talk["text"])
+                return "hello:" + talk["id"]
+            nm = self._name()
+            self.say(L2(f"Hi{', ' + nm if nm else ''}! Ask me any question, or say: open Notepad, Tech Terms, or Live Task!",
+                        f"नमस्ते{', ' + nm if nm else ''}! मुझसे कोई भी सवाल पूछो, या बोलो: नोटपैड खोलो, कंप्यूटर शब्द, या लाइव टास्क!"))
             return "hello"
         if len(t.split()) <= 3 and has(t, W["thanks"]):
             self.say(L2("You are welcome! Keep learning.", "कोई बात नहीं! सीखते रहो।"))
@@ -361,9 +400,17 @@ class Agent:
         if how:  # "how do I ..." that no guide covers: answer it as a question
             pass
 
-        # 6. AI Intent & Tool Router for natural commands (skip for plain questions so we don't call LLM twice)
-        is_plain_q = "?" in raw or has(t, ["what", "who", "when", "where", "why", "which", "kya", "kaun", "kab", "kahan", "kyon", "क्या", "कौन", "कब", "कहाँ", "क्यों", "कैसे"])
-        if self.route_ai and not is_plain_q:
+        # 5b. everyday talk ("डर लग रहा है", "tum kaun ho", "mujhe doctor banna hai"): instant, before the AI
+        if self.chat:
+            talk = self.chat.reply(raw, self._name(), self._chat_scope())
+            if talk:
+                self.say(talk["text"])
+                return "chat:" + talk["id"]
+
+        # 6. AI Intent & Tool Router: only run for command-like inputs (never for questions, so questions go straight to fast FAQ / online AI in <2s).
+        is_plain_q = "?" in raw or has(t, ["what", "who", "when", "where", "why", "which", "how", "kya", "kaun", "kab", "kahan", "kyon", "kaise", "क्या", "कौन", "कब", "कहाँ", "क्यों", "कैसे", "किस", "क्योंकि", "बताओ", "समझाओ"])
+        has_cmd_cue = has(t, ["open", "launch", "start", "close", "quit", "exit", "minimize", "minimise", "maximize", "maximise", "volume", "sound", "mute", "bright", "screenshot", "folder", "search", "find", "lesson", "kholo", "khol", "band", "chalu", "chala", "badhao", "kam", "khinch", "banao", "dhund", "paath", "खोलो", "खोल", "बंद", "चलाओ", "बढ़ाओ", "कम", "स्क्रीनशॉट", "फ़ोल्डर", "ढूँढ", "खोज", "पाठ"])
+        if self.route_ai and not is_plain_q and has_cmd_cue:
             ctx = (self.os.foreground() or {}).get("title", "")
             ai_route = self.route_ai(raw, self.lang, ctx)
             if ai_route:
@@ -388,7 +435,7 @@ class Agent:
             return "lessons"
         if action == "open_app" and target:
             t_low = norm(raw)
-            if has(t_low, ["about", "ke baare", "baare mein", "padhna", "seekhna", "learn", "kya hai", "what is", "explain", "samjhao"]):
+            if not has(t_low, ["open", "launch", "start", "kholo", "khol", "chalu", "chala", "खोलो", "खोल", "चलाओ"]) or has(t_low, ["about", "ke baare", "baare mein", "padhna", "seekhna", "learn", "kya hai", "what is", "explain", "samjhao"]):
                 return self.answer(raw)
             return self.open_app(target)
         if action in ("close_app", "minimize_app", "maximize_app"):
@@ -772,7 +819,7 @@ class Agent:
                     else f"{text} {ask[self.lang]}")
             self.pending = ("guide", gid)
             self._ui({"mode": "offer", "yes": L2("Yes, show me", "हाँ, दिखाओ"), "no": L2("Not now", "अभी नहीं")})
-        self.last_answer = res if res.get("source") in ("faq", "ai") else None
+        self.last_answer = res if res.get("source") in ("faq", "school", "ai") else None
         self._tries = 0
         self.say(text)
         return "answer:" + res.get("source", "")

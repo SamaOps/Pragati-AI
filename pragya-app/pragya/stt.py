@@ -42,8 +42,8 @@ AGENT_PROMPT = (
 # Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
 # Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
 # A plain word list only: a sentence in the hint gets copied into what the child said ("वाई-प्रगति").
-HINDI_PROMPT = "प्रगति दीदी, नमस्ते। पाइथन, कंप्यूटर, फ़ोल्डर, नोटपैड, इंटरनेट, ब्राउज़र, वाईफाई, पासवर्ड, माउस।"
-ENGLISH_PROMPT = "Pragati, hello. Python, computer, folder, notepad, internet, browser, wifi, password, mouse."
+HINDI_PROMPT = "कंप्यूटर दीदी, नमस्ते। पाइथन, कंप्यूटर, फ़ोल्डर, नोटपैड, इंटरनेट, ब्राउज़र, वाईफाई, पासवर्ड, माउस।"
+ENGLISH_PROMPT = "Computer Didi, hello. Python, computer, folder, notepad, internet, browser, wifi, password, mouse."
 FREE_MODES = ("agent", "free", "auto")
 
 
@@ -68,6 +68,8 @@ def find_model(models_dir: Path, lang: str) -> Path | None:
             return exact
         for d in sorted(base.iterdir()):
             n = d.name.lower()
+            if n.startswith("."):  # Mac leftovers on a pendrive (._vosk-model-...)
+                continue
             if d.is_dir() and n.startswith("vosk-model") and f"-{lang}" in n:
                 return d
     return None
@@ -93,7 +95,7 @@ def find_whisper_model(models_dir: Path, ram_gb: float | None = None, wanted: st
         if not base.is_dir():
             continue
         found += [d for d in sorted(base.iterdir())
-                  if d.is_dir() and "whisper" in d.name.lower() and (d / "model.bin").is_file()]
+                  if d.is_dir() and not d.name.startswith(".") and "whisper" in d.name.lower() and (d / "model.bin").is_file()]
         found += [f for f in sorted(base.glob("ggml-*.bin")) if f.is_file()]
     if not found:
         return None
@@ -128,6 +130,22 @@ def _pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE) -> bytes
         w.setframerate(sample_rate)
         w.writeframes(pcm_bytes)
     return buf.getvalue()
+
+
+def _friendly_mic_error(err: Exception) -> tuple[str, str]:
+    """Turn raw PortAudio/OS mic exceptions into clear user-facing error codes and messages."""
+    low = str(err or "").lower()
+    if any(k in low for k in ("access", "denied", "permission", "not allowed", "privacy", "unanticipated host error")):
+        return (
+            "mic_permission",
+            "Microphone access is blocked. Allow microphone in Windows Settings -> Privacy -> Microphone.",
+        )
+    if any(k in low for k in ("no default input", "device -1", "invalid device", "0 channels", "invalid number of channels", "no input")):
+        return (
+            "mic_missing",
+            "No microphone found. Please check if your microphone is plugged in or enabled.",
+        )
+    return ("mic_error", str(err))
 
 
 class STT:
@@ -310,7 +328,7 @@ class STT:
         on_wake: Callable[[], None] | None = None,
     ) -> None:
         self._wake_cfg = (
-            {"lang": lang, "words": words or ["प्रगति", "pragati", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
+            {"lang": lang, "words": words or ["कंप्यूटर दीदी", "computer didi", "प्रगति", "pragati", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
             if enabled
             else None
         )
@@ -343,7 +361,9 @@ class STT:
                 try:
                     fut.set_result(self._do_listen(**args))
                 except Exception as e:  # noqa: BLE001
-                    fut.set_result({"ok": False, "error": str(e), "text": ""})
+                    code, msg = _friendly_mic_error(e)
+                    self.log(f"stt: mic error ({code}): {e}")
+                    fut.set_result({"ok": False, "error": msg, "error_code": code, "text": ""})
 
     def _stream(self):
         import sounddevice as sd

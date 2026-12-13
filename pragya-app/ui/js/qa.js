@@ -8,6 +8,22 @@
 "use strict";
 (function (root) {
   function clean(s) { return " " + String(s).toLowerCase().normalize("NFD").replace(/\u093C/g, "").replace(/[^\p{L}\p{M}\p{N}@]+/gu, " ").trim() + " "; }
+  // Sound-alike spelling for the school bank ("बाहरत की राज्दानी" = "भारत की राजधानी"). Same as fold() in pragya/qa.py.
+  const FOLD = { "ख": "क", "घ": "ग", "छ": "च", "झ": "ज", "ठ": "ट", "ढ": "ड", "थ": "त", "ध": "द", "फ": "प", "भ": "ब",
+    "ण": "न", "ष": "स", "श": "स", "ी": "ि", "ू": "ु", "ई": "इ", "ऊ": "उ", "ँ": "ं", "ृ": "ि", "ऋ": "रि",
+    "ै": "े", "ौ": "ो", "ऐ": "ए", "औ": "ओ", "ह": "", "्": "" };
+  const ROMAN_FOLD = [["chh", "ch"], ["aa", "a"], ["ee", "i"], ["oo", "u"], ["bh", "b"], ["dh", "d"], ["th", "t"],
+    ["kh", "k"], ["gh", "g"], ["ph", "p"], ["sh", "s"], ["w", "v"], ["z", "j"]];
+  function fold(text) {
+    let s = [...clean(text).split("्ह").join("\x01")].map((ch) => (ch in FOLD ? FOLD[ch] : ch)).join("").split("\x01").join("ह"); // चिन्ह ≠ चीन
+    for (const [a, b] of ROMAN_FOLD) s = s.split(a).join(b);
+    return " " + s.split(" ").filter(Boolean).join(" ") + " ";
+  }
+  function foldKb(kb) {
+    const syn = {};
+    for (const [k, v] of Object.entries(kb.syn || {})) syn[k] = v.map((w) => fold(w).trim());
+    return Object.assign({}, kb, { syn, stop: (kb.stop || []).map((w) => fold(w).trim()) });
+  }
   function build(kb) {
     const phrases = [];
     for (const [idea, words] of Object.entries(kb.syn)) for (const w of words) { const c = clean(w).trim(); if (c) phrases.push([c, idea]); }
@@ -45,6 +61,6 @@
     if (unknown.length && best.hit.every((c) => m.weak.has(c))) return { found: [...found].sort(), item: null, alts: [best.it].concat(alts.slice(0, 1)), unknown };
     return { found: [...found].sort(), item: best.it, score: Math.round(best.score * 100) / 100, alts };
   }
-  const QA = { clean, build, ideas, match };
+  const QA = { clean, build, ideas, match, fold, foldKb };
   if (typeof module === "object" && module.exports) module.exports = QA; else root.PragyaQA = QA;
 })(typeof window !== "undefined" ? window : globalThis);

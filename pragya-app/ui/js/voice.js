@@ -12,6 +12,14 @@
 "use strict";
 (function () {
   const O = { api: () => null, caps: () => null, cap: () => null, rate: () => 1, state: () => {}, claim: () => {} };
+  /* Voice problems go to pragya.log (api.voice_log), so a silent didi can be explained. A few lines at most. */
+  let logged = 0;
+  const report = (what, e) => {
+    const msg = what + (e ? ": " + String((e && (e.message || e.name)) || e) : "");
+    console.warn("voice:", msg);
+    if (logged++ >= 20) return;
+    try { const a = O.api(); if (a && a.voice_log) Promise.resolve(a.voice_log(msg)).catch(() => {}); } catch (x) {}
+  };
   let speaking = false;
   let VOICES = [];
   const VOICE = { rate: 0.92, pitch: 1.12, prefer: { hi: ["Swara", "Kalpana", "hi-IN"], en: ["Neerja", "Heera", "en-IN"] } };
@@ -35,13 +43,45 @@
   }
   /** Same split as tools/prerender_audio.py, so each recorded sentence can be found. */
   const sentences = (text) => text.split(/(?<=[.!?\u0964])\s+/).map((x) => x.trim()).filter(Boolean);
-  const clean = (text) => String(text).replace(/[\u{1F000}-\u{1FFFF}☀-➿]/gu, "").replace(/\s+/g, " ").trim();
+  const clean = (text) => String(text).replace(/[\u{1F000}-\u{1FFFF}☀-➿]/gu, "").replace(/_{2,}/g, " ... ").replace(/\s+/g, " ").trim();
 
+  /* A child's name typed in English letters, in Devanagari for the Hindi voice. Same rules as pragya/translit.py. */
+  const T_CONS = [["chh", "छ"], ["ksh", "क्ष"], ["shr", "श्र"], ["gya", "ज्ञ"], ["kh", "ख"], ["gh", "घ"], ["ch", "च"], ["jh", "झ"],
+    ["th", "थ"], ["dh", "ध"], ["ph", "फ"], ["bh", "भ"], ["sh", "श"], ["ng", "ङ्ग"], ["k", "क"], ["g", "ग"], ["c", "क"], ["j", "ज"],
+    ["t", "त"], ["d", "द"], ["n", "न"], ["p", "प"], ["f", "फ़"], ["b", "ब"], ["m", "म"], ["y", "य"], ["r", "र"], ["l", "ल"],
+    ["v", "व"], ["w", "व"], ["s", "स"], ["h", "ह"], ["z", "ज़"], ["q", "क"], ["x", "क्स"]];
+  const T_VOW = [["aa", "आ", "ा"], ["ee", "ई", "ी"], ["ii", "ई", "ी"], ["oo", "ऊ", "ू"], ["uu", "ऊ", "ू"], ["ai", "ऐ", "ै"],
+    ["au", "औ", "ौ"], ["ou", "औ", "ौ"], ["a", "अ", ""], ["i", "इ", "ि"], ["u", "उ", "ु"], ["e", "ए", "े"], ["o", "ओ", "ो"]];
+  const take = (w, i, table) => table.find((r) => w.startsWith(r[0], i)) || null;
+  function nameToDevanagari(word) {
+    const w = word.toLowerCase().replace(/([bcdfghjklmnpqrstvwxyz])\1/g, "$1");
+    const out = []; let i = 0, prevCons = false;
+    while (i < w.length) {
+      const v = take(w, i, T_VOW);
+      if (v) {
+        let [letters, alone, sign] = v; const end = i + letters.length === w.length;
+        if (letters === "a" && end && prevCons) sign = "ा";
+        if (letters === "i" && end) { alone = "ई"; sign = "ी"; }
+        out.push(prevCons ? sign : alone); prevCons = false; i += letters.length; continue;
+      }
+      const c = take(w, i, T_CONS);
+      if (!c) { out.push(w[i]); prevCons = false; i += 1; continue; }
+      const [letters, deva] = c, nxt = i + letters.length;
+      if (letters === "y" && nxt === w.length && prevCons) { out.push("ी"); prevCons = false; i = nxt; continue; }
+      if ((letters === "n" || letters === "m") && !prevCons && out.length && nxt < w.length && !"yrlvwh".includes(w[nxt])
+          && take(w, nxt, T_CONS) && !take(w, nxt, T_VOW)) { out.push("ं"); i = nxt; continue; }
+      if (prevCons) out.push("्");
+      out.push(deva); prevCons = true; i = nxt;
+    }
+    return out.join("");
+  }
   /** Same as speakable_hindi() in pragya/tts.py: English words in a Hindi line, respelled for the voice. */
   function speakableHindi(text) {
+    text = text.replace(/[«»]/g, ""); // English-voice marks: say() already split them off (see voiceParts)
     if (!/[A-Za-z]/.test(text)) return text;
     text = text.replace(/(?<=[A-Za-z])\.(?=[A-Za-z])/g, " डॉट ");
     if (PRON.rx) text = text.replace(PRON.rx, (m) => PRON.words[m.toLowerCase()] || m);
+    text = text.replace(/(?<![A-Za-z])[A-Z][a-z]{1,15}(?![A-Za-z])/g, (m) => nameToDevanagari(m)); // "Aman" -> "अमन"
     text = text.replace(/(?<![A-Za-z])([A-Za-z])(?![A-Za-z'])/g, (m) => PRON.letters[m.toLowerCase()] || m);
     return text;
   }
@@ -72,6 +112,7 @@
 
   /* karaoke caption */
   function setCaption(text) {
+    text = String(text).replace(/[«»]/g, ""); // the marks only pick the English voice
     const cap = O.cap(); capWords = []; if (!cap) return;
     cap.innerHTML = "";
     const total = text.length || 1; let pos = 0;
@@ -133,6 +174,60 @@
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     karaoke(1);
   }
+  /* English inside a Hindi line: «Good morning» is spoken by the English voice, the rest by the Hindi voice,
+     so a child learning English hears the real English sound, not a Hindi respelling. (The Python fallback
+     voice reads the whole line in Hindi.) The guillemets stay in the caption, where they read like quotation marks. */
+  function voiceParts(text, lang) {
+    if (lang !== "hi" || !text.includes("«")) return [[text.replace(/[«»]/g, ""), lang]];
+    const out = []; let last = 0;
+    for (const m of text.matchAll(/«([^»]+)»/g)) {
+      const before = text.slice(last, m.index).trim();
+      if (before) out.push([before, "hi"]);
+      if (m[1].trim()) out.push([m[1].trim(), "en"]);
+      last = m.index + m[0].length;
+    }
+    const tail = text.slice(last).replace(/[«»]/g, "").trim();
+    if (tail && /[\p{L}\p{N}]/u.test(tail)) out.push([tail, "hi"]);
+    return out;
+  }
+  /** Speak one piece in one language (no caption change). */
+  let failedAt = 0;
+  async function speakOne(t, lang, tk) {
+    if (swaraState === "failed" && swara && Date.now() - failedAt > 30000) swaraState = "loading"; // try Swara again later, not never
+    if (swara && swaraState !== "failed" && (lang === "hi" || lang === "en")) {
+      try {
+        await swara.speak(forVoice(t, lang), lang);
+        swaraState = "ok";
+        return;
+      } catch (e) {
+        if (tk !== token) return; // stopped on purpose
+        const msg = String(e && e.message || e || "");
+        report(`Swara could not say a line (${lang}, state ${swaraState})`, e);
+        if (swaraState === "ok") {
+          // Swara worked before: try the line once more; if it fails again, the backup voice says it (never silence).
+          try { await swara.speak(forVoice(t, lang), lang); return; }
+          catch (e2) { if (tk !== token) return; report("Swara retry failed, using the backup voice", e2); }
+        } else if (/blocked audio|NotAllowedError/i.test(msg)) {
+          console.warn("Swara waiting for user interaction, using fallback:", msg);
+        } else {
+          try { await swara.preloadVoice(lang); swaraState = "ok"; await swara.speak(forVoice(t, lang), lang); return; }
+          catch (e2) {
+            const msg2 = String(e2 && e2.message || e2 || "");
+            if (!/blocked audio|NotAllowedError/i.test(msg2)) { swaraState = "failed"; failedAt = Date.now(); }
+            report("Swara voice could not start", e2);
+          }
+        }
+      }
+    }
+    if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
+    const r = await Promise.resolve(O.api().speak(t, lang, O.rate())).catch(() => null);
+    if (r && r.ok) {
+      const played = await playSrc(r.audio, tk, 0, 1);
+      if (!played && tk === token) await browserSpeak(t, lang, tk, 0, 1);
+    } else if (tk === token) {
+      await browserSpeak(t, lang, tk, 0, 1);
+    }
+  }
   /** Show and speak text. Resolves when she stops (or is stopped). */
   async function say(text, lang) {
     stop(); setCaption(text);
@@ -141,35 +236,9 @@
     speaking = true; O.state("speaking");
     try { O.claim(); } catch (e) {}
     try {
-      if (swara && swaraState !== "failed" && (lang === "hi" || lang === "en")) {
-        try {
-          await swara.speak(forVoice(t, lang), lang);
-          swaraState = "ok";
-          if (tk === token) karaoke(1);
-          return;
-        } catch (e) {
-          // One voice only: once Swara works here, a failed line stays silent (the caption shows it).
-          if (swaraState === "ok" || tk !== token) return;
-          const msg = String(e && e.message || e || "");
-          if (/blocked audio|NotAllowedError/i.test(msg)) {
-            console.warn("Swara waiting for user interaction:", msg);
-          } else {
-            try { await swara.preloadVoice(lang); swaraState = "ok"; await swara.speak(forVoice(t, lang), lang); return; }
-            catch (e2) {
-              const msg2 = String(e2 && e2.message || e2 || "");
-              if (!/blocked audio|NotAllowedError/i.test(msg2)) swaraState = "failed";
-              console.warn("Swara voice could not start:", e2);
-            }
-          }
-        }
-      }
-      if (!live(lang)) { await browserSpeak(t, lang, tk); return; }
-      const r = await Promise.resolve(O.api().speak(t, lang, O.rate())).catch(() => null);
-      if (r && r.ok) {
-        const played = await playSrc(r.audio, tk, 0, 1);
-        if (!played && tk === token) await browserSpeak(t, lang, tk, 0, 1);
-      } else if (tk === token) {
-        await browserSpeak(t, lang, tk, 0, 1);
+      for (const [part, pl] of voiceParts(t, lang)) {
+        if (tk !== token) break;
+        await speakOne(part, pl, tk);
       }
     } finally {
       if (tk === token) { karaoke(1); speaking = false; O.state("idle"); }
@@ -183,10 +252,10 @@
     try {
       swara = await import("../swara-voice/swaraVoice.js");
       swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/" });
-      swara.preloadVoice("hi").then(() => { if (swaraState === "loading") swaraState = "ok"; }).catch(() => {});
-      swara.preloadVoice("en").catch(() => {});
-    } catch (e) { swara = null; swaraState = "failed"; }
+      swara.preloadVoice("hi").then(() => { if (swaraState === "loading") swaraState = "ok"; }).catch((e) => report("Swara Hindi voice did not load", e));
+      swara.preloadVoice("en").catch((e) => report("Swara English voice did not load", e));
+    } catch (e) { swara = null; swaraState = "failed"; report("Swara module did not load", e); }
   }
   window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
-    forVoice, engine: () => (swara ? swaraState : "failed") };
+    forVoice, voiceParts, nameToDevanagari, engine: () => (swara ? swaraState : "failed") };
 })();
