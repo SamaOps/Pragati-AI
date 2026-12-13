@@ -244,6 +244,7 @@
           </div>
         </div>
         <div class="row-flex">
+          <a href="/review" style="text-decoration:none;"><button type="button" class="ghost">💬 Review Questions</button></a>
           <button id="toggleChartBtn" class="ghost">📈 Charts</button>
           <button id="autoBtn" class="ghost" title="Auto-refresh every 60s">⏱ Auto: Off</button>
           <button id="refreshBtn">↻ Refresh</button>
@@ -372,6 +373,7 @@
               <option value="Active">Active / Learned</option>
               <option value="Opened">Opened Only</option>
             </select>
+            <button id="logsCsvBtn" type="button">⬇ Logs CSV</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -880,6 +882,7 @@
         }
       }
       logs.sort((a, b) => b.d.day.localeCompare(a.d.day) || (b.d.minutes || 0) - (a.d.minutes || 0));
+      lastFilteredLogs = logs;
       $("tabLogsCount").textContent = logs.length;
       $("logsTotal").textContent = logs.length;
 
@@ -1025,6 +1028,25 @@
       ["sessions", "schools", "students", "laptops"].forEach((t) => $(`tab-${t}`).classList.toggle("hidden", t !== name));
     }
 
+    let lastFilteredLogs = [];
+    function exportLogsCsv() {
+      const cols = ["Device ID", "Student Name", "Partner Name", "Session Date", "School Name", "State", "District", "Grade", "Sessions", "Minutes", "Time Used", "Lessons Passed", "Typing WPM", "Stars", "Status"];
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [cols.map(q).join(",")];
+      for (const { st, d, status } of lastFilteredLogs) {
+        const tp = st.typing || {};
+        lines.push([
+          st.laptop_id, st.name || st.student_id, st.partner_name || "Sama Digital Foundation",
+          d.day, st.school, st.state || "", st.district || "", st.cls ?? "",
+          d.sessions ?? 0, d.minutes ?? 0, fmtDur(d.minutes), d.lessons_passed ?? 0,
+          tp.latest_wpm ?? "", d.stars ?? 0, status === "Active" ? "Completed" : "Opened"
+        ].map(q).join(","));
+      }
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "computer-didi-session-logs.csv"; a.click(); URL.revokeObjectURL(url);
+    }
+
     async function downloadCsv() {
       const token = getToken(); if (!token) return;
       const params = buildReportParams({ format: "csv" });
@@ -1055,6 +1077,7 @@
     ["studentSearch", "classFilter", "langFilter", "stageFilter", "helpFilter", "sortFilter"].forEach((id) => $(id).addEventListener(id === "studentSearch" ? "input" : "change", () => renderStudents()));
     ["laptopSearch", "versionFilter", "updateStatusFilter"].forEach((id) => $(id).addEventListener(id === "laptopSearch" ? "input" : "change", () => renderLaptops()));
     $("csvBtn").addEventListener("click", downloadCsv);
+    $("logsCsvBtn").addEventListener("click", exportLogsCsv);
     document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
     let autoTimer = null;
