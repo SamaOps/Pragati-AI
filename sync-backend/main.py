@@ -104,22 +104,38 @@ class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=400)
     lang: str = Field(default="hi", max_length=10)
     context: str = Field(default="", max_length=120)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=6)  # last turns, oldest first
+    level: int = Field(default=0, ge=0, le=12)  # the child's class (0 = not known)
+
+
+def _ask_messages(body: "AskIn", system: str) -> list[dict[str, str]]:
+    """System prompt, the last few turns (so "give an example" makes sense), then the question."""
+    msgs = [{"role": "system", "content": system}]
+    for h in body.history[-4:]:
+        role, content = str(h.get("role", "")), str(h.get("content", ""))[:300].strip()
+        if role in ("user", "assistant") and content:
+            msgs.append({"role": role, "content": content})
+    msgs.append({"role": "user", "content": body.question})
+    return msgs
 
 
 _DIDI_PROMPT = (
     "You are Computer Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
     "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
     "Write 2 to 3 short sentences, each under 15 words. Use plain text only: no emojis, no markdown, no asterisks, no bullet points. "
-    "Never ask for or share personal details, phone numbers, addresses, or passwords."
+    "Never ask for or share personal details, phone numbers, addresses, or passwords. "
+    "The question often comes from speech recognition, so words may be misheard (for example 'पाइट' may mean Paint): "
+    "use the earlier conversation to guess what the student meant. If a short question follows an answer "
+    "(like 'example do' or 'aur batao'), it is about that answer."
 )
 
 
-def _call_groq(question: str, system: str) -> tuple[str, str]:
+def _call_groq(messages: list[dict[str, str]]) -> tuple[str, str]:
     last_err = None
     for model in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
         payload: dict[str, Any] = {
             "model": model,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
+            "messages": messages,
             "max_tokens": 450,
             "temperature": 0.4,
         }
@@ -144,10 +160,12 @@ def _call_groq(question: str, system: str) -> tuple[str, str]:
     raise last_err
 
 
-def _call_gemini(question: str, system: str) -> str:
+def _call_gemini(messages: list[dict[str, str]]) -> str:
+    system = messages[0]["content"]
+    contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in messages[1:]]
     body = json.dumps({
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": question}]}],
+        "contents": contents,
         "generationConfig": {"maxOutputTokens": 160, "temperature": 0.4},
     }).encode("utf-8")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -157,10 +175,10 @@ def _call_gemini(question: str, system: str) -> str:
     return str(data["candidates"][0]["content"]["parts"][0]["text"]).strip()
 
 
-def _call_mistral(question: str, system: str) -> str:
+def _call_mistral(messages: list[dict[str, str]]) -> str:
     body = json.dumps({
         "model": "mistral-small-latest",
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}],
+        "messages": messages,
         "max_tokens": 160,
         "temperature": 0.4,
     }).encode("utf-8")
@@ -181,6 +199,9 @@ def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dic
     _check_auth(authorization)
     language = "Hindi" if body.lang == "hi" else "English"
     system = _DIDI_PROMPT.format(language=language)
+    if body.level:
+        system += f" The student is in class {body.level}: explain at that level, simpler for younger classes."
+    messages = _ask_messages(body, system)
     errors = []
     for name, key, fn, model in (
         ("groq", GROQ_API_KEY, _call_groq, ""),
@@ -190,7 +211,7 @@ def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dic
         if not key:
             continue
         try:
-            res = fn(body.question, system)
+            res = fn(messages)
             text, used_model = res if isinstance(res, tuple) else (res, model)
             if not str(text).strip():
                 raise ValueError("empty response")
@@ -822,6 +843,15 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
                    (array_agg(t.accuracy ORDER BY t.typed_at DESC, t.session_id DESC) FILTER (WHERE t.accuracy IS NOT NULL))[1] AS ts_latest_accuracy
             FROM typing_sessions t JOIN students s ON s.laptop_id = t.laptop_id AND s.student_id = t.student_id
             WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
+        lesson_wpm = _rows(cur, f"""
+            SELECT a.laptop_id, a.student_id,
+                   (array_agg(a.wpm ORDER BY a.attempted_at, a.attempt_id) FILTER (WHERE a.wpm IS NOT NULL))[1] AS la_first_wpm,
+                   (array_agg(a.wpm ORDER BY a.attempted_at DESC, a.attempt_id DESC) FILTER (WHERE a.wpm IS NOT NULL))[1] AS la_latest_wpm,
+                   MAX(a.wpm) AS la_best_wpm,
+                   (array_agg(a.accuracy ORDER BY a.attempted_at DESC, a.attempt_id DESC) FILTER (WHERE a.accuracy IS NOT NULL))[1] AS la_latest_accuracy,
+                   COUNT(*) FILTER (WHERE a.wpm IS NOT NULL) AS la_runs
+            FROM lesson_attempts a JOIN students s ON s.laptop_id = a.laptop_id AND s.student_id = a.student_id
+            WHERE a.wpm IS NOT NULL AND {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
         reviews = _rows(cur, """
             SELECT udise, MAX(reviewed_at) AS last_mentor_review, COUNT(*) AS mentor_reviews
             FROM mentor_reviews WHERE udise = ANY(%s::text[]) GROUP BY 1""", [wanted])
@@ -834,17 +864,22 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             FROM laptop_directory WHERE udise IS NULL ORDER BY last_seen_at DESC""", [])
 
     extra: dict[tuple, dict[str, Any]] = {}
-    for rows in (typing, acc, badges, helps, surveys, alone, capstones, typing_days, practice):
+    for rows in (typing, acc, badges, helps, surveys, alone, capstones, typing_days, practice, lesson_wpm):
         for r in rows:
             extra.setdefault((r.pop("laptop_id"), r.pop("student_id")), {}).update(r)
     for st in students:
         x = extra.get((st["laptop_id"], st["student_id"]), {})
+        def _pick(*keys):
+            for k in keys:
+                if x.get(k) is not None:
+                    return x.get(k)
+            return None
         st["typing"] = {
-            "first_wpm": x.get("first_wpm") if x.get("first_wpm") is not None else x.get("ts_first_wpm"),
-            "latest_wpm": x.get("latest_wpm") if x.get("latest_wpm") is not None else x.get("ts_latest_wpm"),
-            "best_wpm": x.get("best_wpm") if x.get("best_wpm") is not None else x.get("ts_best_wpm"),
-            "latest_accuracy": x.get("latest_accuracy") if x.get("latest_accuracy") is not None else x.get("ts_latest_accuracy"),
-            "typing_runs": x.get("typing_runs") or x.get("typing_sessions") or 0,
+            "first_wpm": _pick("first_wpm", "ts_first_wpm", "la_first_wpm"),
+            "latest_wpm": _pick("latest_wpm", "ts_latest_wpm", "la_latest_wpm"),
+            "best_wpm": _pick("best_wpm", "ts_best_wpm", "la_best_wpm"),
+            "latest_accuracy": _pick("latest_accuracy", "ts_latest_accuracy", "la_latest_accuracy"),
+            "typing_runs": x.get("typing_runs") or x.get("typing_sessions") or x.get("la_runs") or 0,
         }
         st["badges"] = x.get("badges") or []
         st["hints"] = x.get("hints") or 0

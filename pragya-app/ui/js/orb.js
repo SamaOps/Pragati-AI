@@ -42,6 +42,21 @@
   const V = window.PragyaVoice, M = window.PragyaMascot;
   const stop = () => V.stop();
   const speak = (text, lang) => V.say(text, lang);
+  /* Turn-taking like a real conversation: when didi asks a question, the mic opens by itself once she has
+     finished speaking (once per question; nothing heard = she simply waits, no nagging). Not while the
+     child is typing, and never over her own voice: the speech engine drops her own words (stt.is_echo). */
+  let lastQuestion = "";
+  function answerTurn(text, spoken) {
+    if (!/[?？]\s*$/.test(text || "") || !(S.caps && S.caps.stt && S.caps.stt.available)) return;
+    lastQuestion = text;
+    Promise.resolve(spoken).then(() => setTimeout(() => {
+      const typing = document.activeElement && document.activeElement.id === "askIn" && document.activeElement.value;
+      if (lastQuestion !== text || typing || !S.expanded || document.body.classList.contains("listening")
+          || document.body.classList.contains("speaking")) return;
+      lastQuestion = "";
+      Orb.listen();
+    }, 450)).catch(() => {});
+  }
 
   let lastAiSay = "", lastAiAt = 0;
   function addFeed(who, text, tag) {
@@ -215,7 +230,7 @@
     $("#inSub").textContent = tx(T.inSub);
     show("intro");
     expand(true);
-    if (speakNow && S.caps && S.caps.intro) speak(tx(S.caps.intro), S.lang);
+    if (speakNow && S.caps && S.caps.intro) answerTurn(tx(S.caps.intro), speak(tx(S.caps.intro), S.lang));
   }
 
   const Orb = (window.Orb = {
@@ -227,7 +242,9 @@
       lastAiSay = t; lastAiAt = now;
       addFeed("ai", t, "Computer Didi");
       expand(true);
-      return speak(t, S.lang);
+      const spoken = speak(t, S.lang);
+      answerTurn(t, spoken);
+      return spoken;
     },
     partial(t) { $("#you").textContent = "“" + t + "…”"; },
     ui(st) {
@@ -376,6 +393,7 @@
       button: async (b) => { const r = await call("button", b); if (b !== "lessons") drain(); return r; },
       voice_start: () => call("voice_start"),
       voice_log: (m) => call("voice_log", m),
+      voice_said: (t) => call("voice_said", t),
     };
   }
 

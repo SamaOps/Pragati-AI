@@ -813,3 +813,6 @@ h2.sec{font-size:24px;margin:10px 0 10px}
 .bslot{min-width:70px;height:54px;border-bottom:4px dashed var(--line);display:grid;place-items:center;font-size:24px;font-weight:900;padding:0 8px}
 .bslot.filled{border-bottom-style:solid;border-color:var(--lv);color:var(--lv);animation:pop .3s ease both}
 .bword{font-size:22px}
+/* read aloud: small words missed (orange, still a pass); every word can be tapped to hear it */
+.words .o{background:#FFF1DC;color:#B45309}
+.words span{cursor:pointer}

@@ -138,7 +138,13 @@ def run(quick: bool = False) -> Report:
     tts = TTS(paths.MODELS_DIR, paths.BIN_DIR, cfg, log=lambda m: None, voice=load_voice(paths.CONTENT_DIR))
     r.add(bool(tts.engine_for("hi")), "Voice (Hindi)", tts.engine_for("hi") or "missing")
     model = choose_model(paths.MODELS_DIR / "llm", hw["ram_gb"], str(cfg.get("llm_model", "")))
-    r.add(True if model else None, "AI model", model.name if model else "none (written answers only)")
+    r.add(True if model else None, "AI model", model.name if model else
+          "none that fits this laptop's memory: offline it answers from the answer bank"
+          + ("" if hw["ram_gb"] >= 7.5 else ". For offline AI on 4 GB laptops add qwen2.5-1.5b-instruct-q4_k_m.gguf to models/llm"))
+    engine = next((x for x in (paths.BIN_DIR / "llama" / "llama-server.exe", paths.BIN_DIR / "llama" / "llama-server") if x.is_file()), None)
+    if model:
+        r.add(True if engine else False, "AI engine (llama-server)", engine.name if engine else
+              "missing: the AI model cannot run offline. Rebuild with tools\\build_windows.ps1 (it adds bin\\llama)")
 
     # 3. Speed on this CPU
     clip = _sample_clip()

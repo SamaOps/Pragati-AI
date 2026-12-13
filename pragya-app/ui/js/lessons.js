@@ -14,7 +14,7 @@
     const run = (S.run = S.run && S.run.id === lesson.id ? S.run : { id: lesson.id, i: 0, mistakes: 0, detail: {} });
     if (run.i >= lesson.steps.length) return finish(lesson, run);
     const step = lesson.steps[run.i];
-    S.pendingYes = S.pendingNo = S.onDontKnow = S.expect = null; // a new step: old questions are over
+    S.pendingYes = S.pendingNo = S.onDontKnow = S.expect = S.onMic = null; // a new step: old questions are over
     if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
     P.setExplain({ say: step.say, simple: step.simple, example: step.example, topic: lesson.title.en });
     const app = P.$("#app");
@@ -420,14 +420,35 @@
       <div class="row" style="margin:16px 0"><button class="btn big" id="rec" style="background:#DC2626">🎤 ${esc(P.tx(L2("Tap and speak", "दबाओ और बोलो")))}</button></div>
       ${canHear ? "" : `<div class="banner">⌨️ ${esc(P.tx(L2("Speech engine not installed on this computer: type what you said instead.", "इस कंप्यूटर में सुनने वाला इंजन नहीं है: जो बोला वह टाइप करो।")))}</div><input class="inp" id="typed" autocomplete="off"><button class="btn" id="useTyped" style="margin-top:10px">✔ ${esc(P.tx(L2("Check", "जाँचो")))}</button>`}
       <div id="out"></div>`;
-    let seconds = 0;
+    let seconds = 0, tries = 0;
     const evaluate = (text) => {
       if (step.mode === "read") {
-        const ref = norm(step.text), hyp = norm(text), bad = alignBad(ref, hyp);
-        P.$("#w", body).innerHTML = step.text.split(" ").map((w, i) => `<span class="${bad.has(i) ? "r" : "g"}">${esc(w)}</span>`).join(" ");
-        const missed = [...bad].map((i) => ref[i]);
-        if (!missed.length) { P.sound("ok"); P.confetti(); P.say(L2("Perfect! You read every word.", "बहुत बढ़िया! तुमने हर शब्द पढ़ा।")); ctx.unlock(true); }
-        else { ctx.run.mistakes++; P.say(L2(`Good try! Read these words again: ${missed.join(", ")}.`, `अच्छी कोशिश! ये शब्द फिर से पढ़ो: ${missed.join(", ")}।`)); if (ctx.run.mistakes >= 3) ctx.unlock(false); }
+        tries++;
+        const raw = step.text.split(" "), ref = norm(step.text), names = nameSlots(raw);
+        const r = readCheck(ref, norm(text), names);
+        P.$("#w", body).innerHTML = raw.map((w, i) => `<span class="${r.bad.has(i) ? "r" : r.soft.has(i) ? "o" : "g"}" data-i="${i}" title="🔊">${esc(w)}</span>`).join(" ");
+        P.$("#w", body).querySelectorAll("span").forEach((sp) => sp.onclick = () => { const w = ref[+sp.dataset.i]; P.say({ en: w, hi: `«${w}»` }, { remember: false }); });
+        const missed = [...r.bad].map((i) => ref[i]), q = missed.map((w) => `«${w}»`).join(", ");
+        if (r.pass) {
+          P.sound("ok"); P.confetti();
+          P.say(!missed.length && !r.soft.size
+            ? L2("Perfect! You read every word clearly.", "शाबाश! तुमने हर शब्द साफ़ पढ़ा।")
+            : L2(`Very good! Almost perfect. Just say ${missed.concat([...r.soft].map((i) => ref[i])).join(", ")} a little more clearly.`,
+              `बहुत अच्छा! लगभग सही। बस ${missed.concat([...r.soft].map((i) => ref[i])).map((w) => `«${w}»`).join(", ")} थोड़ा और साफ़ बोलना।`));
+          ctx.unlock(true);
+        } else if (tries === 1) {
+          ctx.run.mistakes++;
+          P.say(L2(`Good try! Listen and say after me: ${missed.join(", ")}. Now read the sentence again.`,
+            `अच्छी कोशिश! सुनो और मेरे बाद बोलो: ${q}। अब पूरा वाक्य फिर से पढ़ो।`));
+        } else if (tries === 2) {
+          ctx.run.mistakes++;
+          P.say(L2(`Read slowly, one word at a time: ${ref.join(" ... ")}. Tap a red word to hear it.`,
+            `धीरे-धीरे, एक-एक शब्द पढ़ो: «${ref.join(" ... ")}»। लाल शब्द को दबाकर सुन भी सकते हो।`));
+        } else {
+          ctx.run.mistakes++;
+          P.say(L2("You are getting better every time! Let us go on, and practise these words later.", "तुम हर बार बेहतर कर रहे हो! चलो आगे बढ़ते हैं, ये शब्द बाद में फिर अभ्यास करेंगे।"));
+          ctx.unlock(false);
+        }
       } else {
         const fb = speechFeedback(text, seconds, "about");
         P.$("#out", body).innerHTML = feedbackHtml(fb);
@@ -437,12 +458,21 @@
         ctx.unlock(true);
       }
     };
-    P.$("#rec", body).onclick = async () => {
+    const hear = async () => {
       if (!canHear) { P.$("#typed", body).focus(); return; }
-      const prev = S.lang; // English practice: recognise English
-      S.lang = "en"; const r = await P.listen({ raw: true, seconds: step.mode === "read" ? 12 : 30 }); S.lang = prev;
-      if (r && r.text) { seconds = r.seconds || 0; P.$("#you").textContent = `${P.L("you")}: “${r.text}”`; evaluate(r.text); }
+      const prev = S.lang; // English practice: recognise English, with the sentence as spelling hints
+      const read = step.mode === "read";
+      S.lang = "en";
+      let r;
+      try { r = await P.listen({ raw: true, seconds: read ? Math.min(20, 6 + norm(step.text).length) : 30, mode: read ? "read" : "b2", expect: read ? [step.text] : [] }); }
+      finally { S.lang = prev; }
+      if (!r) return;
+      if (!r.text) { P.say(L2("I could not hear you. Press the mic and read a little louder.", "मुझे सुनाई नहीं दिया। माइक दबाओ और थोड़ा ज़ोर से पढ़ो।")); return; }
+      if (read && /[\u0900-\u097f]/.test(r.text)) { P.say(L2("Read the English words, please.", "यह वाक्य अंग्रेज़ी में पढ़ना है। ऊपर लिखे शब्द पढ़ो।")); return; }
+      seconds = r.seconds || 0; P.$("#you").textContent = `${P.L("you")}: “${r.text}”`; evaluate(r.text);
     };
+    P.$("#rec", body).onclick = hear;
+    S.onMic = hear; // Didi's own mic button does the same thing on this step
     if (!canHear) P.$("#useTyped", body).onclick = () => { const v = P.$("#typed", body).value.trim(); if (v) evaluate(v); };
     if (ctx.announce) P.say(step.say);
   }
@@ -541,13 +571,49 @@
   /* ---------------------------------------------------------------- helpers */
   function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
   function norm(s) { return s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, " ").split(/\s+/).filter(Boolean); }
-  function alignBad(ref, hyp) {
+  /* Reading aloud is checked like a kind teacher would, not letter by letter:
+     "6" is "six", "Ria" is "Riya", "willage" is "village" (Indian accents and recogniser spellings),
+     a name may be the child's own name, and a missed "a" or "the" alone does not fail the reading. */
+  const NUM = { 0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", "1st": "first", "2nd": "second", "3rd": "third" };
+  const SMALL = new Set(["a", "an", "the", "is", "am", "are", "in", "on", "at", "to", "of", "and"]);
+  const sound = (w) => (NUM[w] || w).replace(/'/g, "").replace(/ph/g, "f").replace(/w/g, "v").replace(/z/g, "j").replace(/th/g, "t")
+    .replace(/ck/g, "k").replace(/ee|ea|ie/g, "i").replace(/oo|ou/g, "u").replace(/y/g, "i").replace(/h/g, "").replace(/(.)\1+/g, "$1");
+  function lev(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function sameWord(a, b) {
+    if (a === b) return true;
+    const x = sound(a), y = sound(b);
+    if (x === y) return true;
+    const n = Math.max(x.length, y.length);
+    return n >= 4 && lev(x, y) <= (n >= 7 ? 2 : 1);
+  }
+  /** Positions of names in the sentence (capitalised, not first, not "I"): any one word there is fine. */
+  function nameSlots(raw) {
+    const out = new Set();
+    raw.forEach((w, i) => { const c = w.replace(/[^\p{L}]/gu, ""); if (i > 0 && c && c !== "I" && /^\p{Lu}/u.test(c) && !/[.!?]$/.test(raw[i - 1])) out.add(i); });
+    return out;
+  }
+  /** {bad, soft, pass}: bad = words to practise, soft = small words missed (orange), pass = good enough. */
+  function readCheck(ref, hyp, names) {
+    hyp = hyp.flatMap((w) => (/^[a-z]\d+$/.test(w) ? [w.slice(1)] : [w])); // "A6" -> "6"
+    const bad = alignBad(ref, hyp, names), soft = new Set();
+    for (const i of [...bad]) if (SMALL.has(ref[i])) { bad.delete(i); soft.add(i); }
+    const content = ref.filter((w, i) => !SMALL.has(w) && !names.has(i)).length || 1;
+    const order = (set) => new Set([...set].sort((x, y) => x - y)); // practise words in sentence order
+    return { bad: order(bad), soft: order(soft), pass: bad.size <= Math.floor(content / 6) && soft.size <= Math.max(1, Math.floor(ref.length / 5)) };
+  }
+  function alignBad(ref, hyp, names) {
     const m = ref.length, n = hyp.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    const cost = (i, j) => (names && names.has(i)) || sameWord(ref[i], hyp[j]) ? 0 : 1;
     for (let j = 1; j <= n; j++) d[0][j] = j;
-    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1));
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost(i - 1, j - 1));
     const bad = new Set(); let i = m, j = n;
     while (i > 0 || j > 0) {
-      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1)) { if (ref[i - 1] !== hyp[j - 1]) bad.add(i - 1); i--; j--; }
+      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + cost(i - 1, j - 1)) { if (cost(i - 1, j - 1)) bad.add(i - 1); i--; j--; }
       else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { bad.add(i - 1); i--; } else j--;
     }
     return bad;

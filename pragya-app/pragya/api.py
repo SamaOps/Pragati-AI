@@ -39,7 +39,7 @@ class Api:
         store.share_names(bool(cfg.get("sync_student_names", False)))
         self._safety = Safety(paths.CONTENT_DIR)
         self._stt = STT(paths.MODELS_DIR, paths.BIN_DIR, log=log, ram_gb=detect_hardware_tier().get("ram_gb"),
-                        whisper_model=str(cfg.get("whisper_model", "")))
+                        whisper_model=str(cfg.get("whisper_model", "")), speed_file=paths.data_dir() / "listening.json")
         self._tts = TTS(paths.MODELS_DIR, paths.BIN_DIR, cfg, log=log, voice=load_voice(paths.CONTENT_DIR))
         self._helper = Helper(paths.CONTENT_DIR, paths.MODELS_DIR, paths.BIN_DIR, self._safety, log=log)
         if cfg.get("llm_model"):  # a teacher/IT person picked the model file by name
@@ -297,6 +297,9 @@ class Api:
         They are tried first as a closed list, and given to Whisper as spelling hints."""
         def partial(text):
             self._js(f"window.Pragya && Pragya.onPartial({json.dumps(text, ensure_ascii=False)})")
+        if mode == "read":  # reading a sentence aloud: no command words, no second guess, the sentence as hints
+            hints = [str(w).strip()[:300] for w in (expect or []) if str(w).strip()][:2]
+            return self._stt.listen("en", None, float(max_seconds), on_partial=partial, mode="read", commands=None, hints=hints or None)
         want = [str(w).strip().lower()[:40] for w in (expect or []) if str(w).strip()][:30]
         deva = lambda p: any("\u0900" <= c <= "\u097f" for c in p)  # noqa: E731
         mine = [w for w in want if (deva(w) if lang == "hi" else not deva(w))]
@@ -371,6 +374,10 @@ class Api:
     def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
         return self._tts.synth(text, lang, float(rate))
 
+    def voice_said(self, text: str) -> None:
+        """The lessons window started speaking: the mic must not take these words for the child's."""
+        self._stt.note_said(text)
+
     def voice_log(self, msg: str) -> None:
         """The window's voice reports a problem (Swara would not load or play): one short line in pragya.log."""
         self._log(f"voice[lessons]: {str(msg)[:300]}")
@@ -395,7 +402,11 @@ class Api:
         t0 = _t.monotonic()
         scope = f"{sid or 'guest'}:lessons"
         st = self._store.student(sid) if sid else None
-        res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope, name=(st or {}).get("name", ""))
+        res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope, name=(st or {}).get("name", ""),
+                               cls=int((st or {}).get("cls") or 0))
+        if res.get("source") in ("faq", "school") or res.get("saved"):  # so "example do" next knows what it is about
+            t = res.get("text")
+            self._helper._remember(question, (t.get(lang) or t.get("en", "")) if isinstance(t, dict) else str(t or ""), scope)
         ms = int((_t.monotonic() - t0) * 1000)
         self._store.log(sid, "help", {"source": res["source"], "flag": res.get("flag", "")})
         self._store.log_turn(sid, "lessons", question, 1.0, "ask", res["source"], ms)

@@ -324,6 +324,7 @@ P.say = function (msg, opts = {}) {
   const lang = typeof msg === "string" ? S.lang : msg[S.lang] ? S.lang : "en";
   const text = P.tx(msg).replace(/\{name\}/g, S.student ? S.student.name : "");
   if (opts.remember !== false) S.lastSay = msg;
+  S.lastSaid = text; S.lastSaidAt = Date.now(); // to tell her own voice from the child's (P.isEcho)
   if (mascot().classList.contains("speaking")) P.setState("idle");
   return V.say(text, lang);
 };
@@ -586,8 +587,19 @@ P.answerItem = function (id) {
 /* ------------------------------------------------------------------ listening */
 P.onPartial = (t) => { P.$("#you").textContent = `${P.L("you")}: “${t}…”`; };
 P.onWake = () => { if (!S.busy) P.listen(); };
+/** Did the mic just hear Didi herself (her voice from the speakers), not the child? */
+P.isEcho = function (heard) {
+  const said = S.lastSaid || ""; if (!said || Date.now() - (S.lastSaidAt || 0) > 60000) return false;
+  const words = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
+  const h = words(heard), mine = new Set(words(said));
+  if (h.length < 3) return false;
+  return h.filter((w) => mine.has(w)).length / h.length >= 0.5;
+};
 P.listen = async function (opts = {}) {
+  if (!opts.raw && S.onMic) return S.onMic(); // a reading step: Didi's mic listens for the sentence too
+  const wasTalking = mascot().classList.contains("speaking");
   P.stopTalking();
+  if (wasTalking) await new Promise((r) => setTimeout(r, 350)); // let the speakers go quiet before the mic opens
   if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return null; }
   if (S.busy) { P.api.cancel_listen(); return null; }
   S.busy = true; P.sound("listen"); P.setState("listening"); P.$("#you").textContent = "";
@@ -617,6 +629,10 @@ P.listen = async function (opts = {}) {
       return null;
     }
     if (!r.text) { if (!opts.quiet) P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" }); return null; }
+    if (P.isEcho(r.text) || (r.first && P.isEcho(r.first))) { // her own voice from the speakers
+      if (!opts.quiet) P.say({ en: "Now it is your turn. Tap me and speak.", hi: "अब तुम्हारी बारी। मुझे दबाओ और बोलो।" }, { remember: false });
+      return opts.raw ? { ok: true, text: "" } : null;
+    }
     if (opts.raw) return r;
     if (opts.quiet && r.conf != null && r.conf < 0.45 && !r.first) return null; // noise while she waited
     await P.handleUtterance(r.text, { voice: true, quiet: !!opts.quiet });
@@ -668,7 +684,7 @@ P.setLang = function (l, speak, noRender) {
 P.screens = {};
 P.go = function (screen, params) {
   if (S.busy) P.api.cancel_listen(); // stop waiting for an answer to the old screen
-  P.stopTalking(); S.combo = 0; S.hook = null; S.expect = null; S.onDontKnow = null; S.pendingYes = S.pendingNo = null; S.screen = screen; S.params = params || {};
+  P.stopTalking(); S.combo = 0; S.hook = null; S.expect = null; S.onMic = null; S.onDontKnow = null; S.pendingYes = S.pendingNo = null; S.screen = screen; S.params = params || {};
   if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
   P.$("#you").textContent = ""; P.openAsk(false); P.$("#overlay").innerHTML = "";
   window.scrollTo(0, 0); P.render(true);

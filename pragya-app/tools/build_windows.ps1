@@ -47,6 +47,29 @@ function Sign-File($path) {
 }
 if ($Sign) { Sign-File "dist\Pragati\Pragati.exe" }
 
+# The offline AI engine (llama.cpp's llama-server, CPU build). Without it, a laptop with no internet answers only from
+# the answer bank ("llm: no llama-server binary" in pragya.log), even with the AI model on the pendrive.
+# Pin a version with PRAGATI_LLAMA_TAG (e.g. b6500); otherwise the newest release is used.
+if (-not (Test-Path bin\llama\llama-server.exe)) {
+  $api = if ($env:PRAGATI_LLAMA_TAG) { "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/$($env:PRAGATI_LLAMA_TAG)" }
+         else { "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest" }
+  try {
+    $rel = Invoke-RestMethod $api -Headers @{ "User-Agent" = "PragatiBuild" }
+    $asset = $rel.assets | Where-Object { $_.name -match 'bin-win-cpu-x64\.zip$' } | Select-Object -First 1
+    if (-not $asset) { throw "no Windows CPU build in $($rel.tag_name)" }
+    New-Item -ItemType Directory bin\llama -Force | Out-Null
+    $zip = Join-Path $env:TEMP "pragati-llama-win.zip"
+    Invoke-WebRequest $asset.browser_download_url -OutFile $zip
+    Expand-Archive $zip -DestinationPath bin\llama -Force
+    Remove-Item $zip
+    $exe = Get-ChildItem bin\llama -Recurse -Filter llama-server.exe | Select-Object -First 1
+    if (-not $exe) { throw "llama-server.exe not in $($asset.name)" }
+    if ($exe.DirectoryName -ne (Resolve-Path bin\llama).Path) { Get-ChildItem $exe.DirectoryName | Move-Item -Destination bin\llama -Force }
+    Get-ChildItem bin\llama -Recurse | Unblock-File
+    Write-Host "Offline AI engine: llama.cpp $($rel.tag_name)"
+  } catch { Write-Warning "Could not get llama-server ($_). Offline laptops will answer from the answer bank only." }
+}
+
 # Every model file and its size, so each laptop can tell a half-copied pendrive from a good one.
 if (Test-Path models) { .\.venv\Scripts\python tools\models_manifest.py models }
 
@@ -64,6 +87,25 @@ if ($Installer) {
   & $iscc tools\installer\pragati.iss
   if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
   if ($Sign) { Sign-File "dist\PragatiSetup.exe" }
+
+  # Small auto-updates: the list of this build's files (published with the release), and, when the previous
+  # release's list is given (PRAGATI_PREV_FILES + PRAGATI_PREV_VERSION), a patch installer with only the
+  # changed files. Laptops on the previous version download that (a few MB) instead of the full ~250 MB.
+  .\.venv\Scripts\python tools\release_files.py list dist\Pragati dist\files.json
+  if ($env:PRAGATI_PREV_FILES -and $env:PRAGATI_PREV_VERSION -and (Test-Path $env:PRAGATI_PREV_FILES)) {
+    $mb = (.\.venv\Scripts\python tools\release_files.py diff $env:PRAGATI_PREV_FILES dist\Pragati dist\patch-src).Trim()
+    if ($mb -ne "full") {
+      $patchName = "PragatiPatch-$($env:PRAGATI_PREV_VERSION)-to-$version"
+      $env:PRAGATI_APP_SRC = (Resolve-Path dist\patch-src).Path
+      $env:PRAGATI_PATCH_BASE = $env:PRAGATI_PREV_VERSION
+      $env:PRAGATI_SETUP_NAME = $patchName
+      & $iscc tools\installer\pragati.iss
+      if ($LASTEXITCODE -ne 0) { throw "Patch installer build failed" }
+      Remove-Item Env:PRAGATI_APP_SRC, Env:PRAGATI_PATCH_BASE, Env:PRAGATI_SETUP_NAME
+      if ($Sign) { Sign-File "dist\$patchName.exe" }
+      Write-Host "Done: dist\$patchName.exe ($mb MB of changed files before compression)"
+    } else { Write-Host "Most files changed: no patch, laptops take the full installer." }
+  }
 
   # A ready-to-copy USB folder: setup + models + settings (+ offline WebView2 if you put it in bin\).
   $usb = "dist\usb"

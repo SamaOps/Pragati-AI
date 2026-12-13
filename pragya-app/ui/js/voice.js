@@ -235,6 +235,7 @@
     if (!t) return karaoke(1);
     speaking = true; O.state("speaking");
     try { O.claim(); } catch (e) {}
+    try { const a = O.api(); if (a && a.voice_said) Promise.resolve(a.voice_said(t.replace(/[«»]/g, ""))).catch(() => {}); } catch (e) {} // so the mic never takes her voice for the child's
     try {
       for (const [part, pl] of voiceParts(t, lang)) {
         if (tk !== token) break;
@@ -253,7 +254,9 @@
       swara = await import("../swara-voice/swaraVoice.js");
       swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/" });
       swara.preloadVoice("hi").then(() => { if (swaraState === "loading") swaraState = "ok"; }).catch((e) => report("Swara Hindi voice did not load", e));
-      swara.preloadVoice("en").catch((e) => report("Swara English voice did not load", e));
+      // The second voice loads a little later, so the window and the first words are not slowed at start.
+      const loadEn = () => swara.preloadVoice("en").catch((e) => report("Swara English voice did not load", e));
+      if (O.lang && O.lang() === "en") loadEn(); else setTimeout(loadEn, 15000);
     } catch (e) { swara = null; swaraState = "failed"; report("Swara module did not load", e); }
   }
   window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,

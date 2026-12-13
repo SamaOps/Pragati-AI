@@ -190,6 +190,10 @@ class OrbApi:
             return name
         return "none"
 
+    def voice_said(self, text: str) -> None:
+        """The helper window started speaking: the mic must not take these words for the child's."""
+        self._main._stt.note_said(text)
+
     def voice_log(self, msg: str) -> None:
         """The window's voice reports a problem (Swara would not load or play): one short line in pragya.log."""
         self._log(f"voice[helper]: {str(msg)[:300]}")

@@ -428,6 +428,29 @@ class AutoUpdaterReliabilityTests(unittest.TestCase):
         self.assertEqual(Path(res["installer_path"]).read_bytes(), exe)
         self.assertFalse(part.exists())
 
+    def test_bad_saved_part_heals_in_the_same_run(self):
+        """A .part an older Pragati wrote badly (13 Dec, 0.1.10): one clean download at once, not a failed run."""
+        from unittest.mock import patch
+        from pragya.updater import AutoUpdater
+
+        base = Path(tempfile.mkdtemp())
+        exe = b"MZ" + bytes(range(256)) * 9000
+        upd = base / "updates"; upd.mkdir()
+        (upd / "Pragati-Setup-10.0.0.exe.part").write_bytes(b"X" * 1_500_000)  # wrong bytes
+        ranges = []
+
+        def serve(req, timeout=0):
+            if "v.json" in req.full_url:
+                return self.Resp(self._manifest(exe))
+            ranges.append(req.get_header("Range"))
+            return self.Resp(exe[1_500_000:], status=206) if req.get_header("Range") else self.Resp(exe)
+        up = AutoUpdater(base, base / "ui", {"update_manifest_url": "http://127.0.0.1/v.json"}, log=lambda *_: None)
+        with patch("pragya.updater._OPENER.open", side_effect=serve):
+            res = up.check_and_apply()
+        self.assertEqual(res["status"], "installer_ready")
+        self.assertEqual(ranges, ["bytes=1500000-", None])  # tried to continue, then once from the start
+        self.assertEqual(Path(res["installer_path"]).read_bytes(), exe)
+
     def test_expired_token_falls_back_to_public_download(self):
         import urllib.error
         from unittest.mock import patch
@@ -470,6 +493,20 @@ class AutoUpdaterReliabilityTests(unittest.TestCase):
         self.assertFalse(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))
         self.assertFalse(new.exists())
         self.assertEqual(len(ran), 1)
+
+    def test_an_update_that_keeps_failing_does_not_block_the_app(self):
+        import hashlib
+        from pragya import updater
+
+        base = Path(tempfile.mkdtemp()); upd = base / "updates"; upd.mkdir()
+        new = upd / "Pragati-Setup-99.0.0.exe"; new.write_bytes(b"MZ-new")
+        (upd / "Pragati-Setup-99.0.0.exe.sha256").write_text(hashlib.sha256(b"MZ-new").hexdigest())
+        ran = []
+        for _ in range(updater.START_TRIES):  # the installer runs but Pragati stays old (blocked, cancelled)
+            self.assertTrue(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))
+        self.assertFalse(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))  # app opens
+        self.assertFalse(new.exists())  # downloaded again later, fresh
+        self.assertEqual(len(ran), updater.START_TRIES)
 
 
 class Phase1SecurityAndIsolationTests(unittest.TestCase):

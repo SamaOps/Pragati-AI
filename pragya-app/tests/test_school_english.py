@@ -102,7 +102,7 @@ class NeverSilent(unittest.TestCase):
         h.memory = type("M", (), {"find": lambda self, q, l: None, "add": lambda self, *a: saved.append(a)})()
         h.may_answer, h.ready, h._ask_url = True, True, "http://x"
 
-        def slow(question, lang):
+        def slow(question, lang, *a):
             time.sleep(2.5)
             return "late answer"
         h.open_answer = slow
@@ -122,7 +122,7 @@ class NeverSilent(unittest.TestCase):
     def test_a_quick_ai_answer_is_used(self):
         h = helper()
         h.may_answer, h.ready, h._ask_url = True, True, "http://x"
-        h.open_answer = lambda q, lang: "Grass is soft because it is young."
+        h.open_answer = lambda q, lang, *a: "Grass is soft because it is young."
         self.assertEqual(h.ask("why is the grass soft today", "en", None, "")["source"], "ai")
 
 

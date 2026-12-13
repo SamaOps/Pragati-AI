@@ -13,6 +13,17 @@
 #if AppVer == ""
   #define AppVer "0.0.0"
 #endif
+; A patch installer (small auto-update) holds only the files changed since PRAGATI_PATCH_BASE, taken from
+; PRAGATI_APP_SRC (see tools/release_files.py). It refuses to run on any other installed version.
+#define AppSrc GetEnv("PRAGATI_APP_SRC")
+#if AppSrc == ""
+  #define AppSrc "..\..\dist\Pragati"
+#endif
+#define PatchBase GetEnv("PRAGATI_PATCH_BASE")
+#define OutName GetEnv("PRAGATI_SETUP_NAME")
+#if OutName == ""
+  #define OutName "PragatiSetup"
+#endif
 
 [Setup]
 AppId={{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}
@@ -24,13 +35,15 @@ DefaultGroupName=Pragati AI
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
-OutputBaseFilename=PragatiSetup
-Compression=lzma2/fast
-SolidCompression=no
+OutputBaseFilename={#OutName}
+; Strongest compression: a smaller download for every laptop (it only makes the build slower).
+Compression=lzma2/ultra64
+SolidCompression=yes
+LZMAUseSeparateProcess=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\Pragati.exe
-; About 4.5 GB with models: warn early instead of failing half way.
-ExtraDiskSpaceRequired=4500000000
+; Free disk space for the models is checked in InitializeSetup, only when the models come with it (a pendrive
+; install). A silent auto-update brings no models: asking it for 4.5 GB made updates fail on full laptops.
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -41,7 +54,7 @@ Name: "desktopicon"; Description: "Desktop shortcut"
 
 [Files]
 ; The app itself (built by PyInstaller). Models are NOT inside the setup file: they come from the USB.
-Source: "..\..\dist\Pragati\*"; DestDir: "{app}"; Excludes: "\models\*,\pragya.config.json"; Flags: recursesubdirs ignoreversion
+Source: "{#AppSrc}\*"; DestDir: "{app}"; Excludes: "\models\*,\pragya.config.json"; Flags: recursesubdirs ignoreversion
 Source: "{src}\models\*"; DestDir: "{app}\models"; Excludes: "._*,.DS_Store,Thumbs.db"; Flags: external recursesubdirs skipifsourcedoesntexist ignoreversion
 Source: "{src}\pragya.config.json"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist ignoreversion
 
@@ -94,14 +107,34 @@ begin
   Result := FileExists(ExpandConstant('{src}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe'));
 end;
 
+function InstalledVersion(): String;
+begin
+  Result := '';
+  RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}_is1',
+    'DisplayVersion', Result);
+end;
+
 function InitializeSetup(): Boolean;
+var FreeBytes, TotalBytes: Int64;
 begin
   Result := True;
+  if '{#PatchBase}' <> '' then begin
+    // A patch only fits the version it was made from: anything else needs the full installer.
+    Result := InstalledVersion() = '{#PatchBase}';
+    if not Result then
+      Log('Patch for {#PatchBase} refused: installed version is ' + InstalledVersion());
+    Exit;
+  end;
   if WizardSilent() then
     Exit;
   if NeedWebView2() and not WebView2InstallerOnUsb() then
     Result := MsgBox('This laptop does not have Microsoft Edge WebView2, which Pragati needs to show its window.' + #13#10 +
       'Put MicrosoftEdgeWebView2RuntimeInstallerX64.exe next to PragatiSetup.exe, or install it first.' + #13#10#13#10 +
+      'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
+  if Result and DirExists(ExpandConstant('{src}\models')) and GetSpaceOnDisk64(ExpandConstant('{localappdata}'), FreeBytes, TotalBytes)
+     and (FreeBytes < 6000000000) then
+    Result := MsgBox('This laptop has less than 6 GB free. Pragati and its models need about 6 GB.' + #13#10 +
+      'Delete some files (or empty the Recycle Bin) first, or the copy may stop half way.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
   if Result and not DirExists(ExpandConstant('{src}\models')) and not DirExists(ExpandConstant('{localappdata}\Programs\Pragati\models')) then
     Result := MsgBox('No "models" folder next to the installer. Pragati will install, but without her voice, listening and AI.' + #13#10#13#10 +

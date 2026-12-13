@@ -225,12 +225,25 @@ ANSWER_DEADLINE_S = 15.0
 MODEL_PREFERENCE = [("gemma-4-e2b", 7.5), ("qwen2.5-1.5b", 0.0)]
 
 
+MODEL_RAM_SHARE = 0.4  # a model may use at most this share of the laptop's memory (the window, voice and listening need the rest)
+
+
+def model_fits(path: Path, ram_gb: float) -> bool:
+    """A 2.8 GB model on a 4 GB laptop froze the whole laptop: only load what fits next to everything else."""
+    try:
+        return path.stat().st_size / 1e9 <= ram_gb * MODEL_RAM_SHARE
+    except OSError:
+        return False
+
+
 def choose_model(llm_dir: Path, ram_gb: float, wanted: str = "") -> Path | None:
     """The model file to use: the one named in pragya.config.json ("llm_model"), else the best one this
-    laptop has enough memory for (Gemma 4 E2B on 8 GB, the small Qwen on 4 GB), else the first .gguf."""
+    laptop has enough memory for (Gemma 4 E2B on 8 GB, the small Qwen on 4 GB). None when nothing fits:
+    then the laptop answers from the answer bank and the online helper."""
     files = sorted(llm_dir.glob("*.gguf")) if llm_dir.is_dir() else []
     files = [f for f in files if not f.name.startswith(".")]  # "._model.gguf" from a Mac-made pendrive is not a model
     files = [f for f in files if not f.name.lower().startswith("mtp-")]  # draft-model helpers are not tutors
+    files = [f for f in files if model_fits(f, ram_gb)]
     if not files:
         return None
     if wanted:
@@ -241,7 +254,7 @@ def choose_model(llm_dir: Path, ram_gb: float, wanted: str = "") -> Path | None:
         hit = next((f for f in files if f.name.lower().startswith(prefix)), None)
         if hit and ram_gb >= need:
             return hit
-    return files[0]
+    return min(files, key=lambda f: f.stat().st_size)  # an unknown model: the lightest that fits
 
 
 def _free_port() -> int:
@@ -292,6 +305,7 @@ class Helper:
         self._llama_cpp = None
         self.ready = False
         self._histories: dict[str, list[dict[str, str]]] = {}
+        self._cls: dict[str, int] = {}  # the child's class per scope, so answers fit class 5 or class 10
         # The model may only speak to children after it passed the teacher's benchmark
         # (pragya.config.json: "ai_teaching": true). Small models can write broken Hindi.
         self.may_teach = False
@@ -508,13 +522,25 @@ class Helper:
             self._ask_url = ""
         self._ask_token = (sync_token or "").strip()
 
-    def _online_answer(self, question: str, lang: str) -> str | None:
+    FOLLOW_UP = re.compile(r"\b(example|udaharan|aur batao|aur bataiye|samjha(o|iye)|phir se|again|simple|explain|kaise|kyu|kyon|why|how)\b|"
+                           r"उदाहरण|और बताओ|समझाओ|फिर से|आसान|कैसे|क्यों|मतलब", re.I)
+
+    def _is_follow_up(self, question: str) -> bool:
+        """A short question that only makes sense after the last answer ("example do", "aur batao")."""
+        return len(question.split()) <= 5 and bool(self.FOLLOW_UP.search(question))
+
+    def _online_answer(self, question: str, lang: str, history: list | None = None, level: int = 0) -> str | None:
+        """Online helper (Sama's server). It gets the last two exchanges, so "example do" or "aur batao" makes
+        sense, and the child's class. Never the child's name: names stay on the laptop."""
         if not self._ask_url or not question.strip():
             return None
         headers = {"Content-Type": "application/json", "User-Agent": "PragatiAI/1.0"}
         if self._ask_token:
             headers["Authorization"] = f"Bearer {self._ask_token}"
-        payload = json.dumps({"question": question[:350], "lang": lang}).encode("utf-8")
+        turns = [{"role": h["role"], "content": str(h["content"])[:300]} for h in (history or [])[-4:]
+                 if h.get("role") in ("user", "assistant")]
+        payload = json.dumps({"question": question[:350], "lang": lang, "history": turns,
+                              "level": int(level or 0)}, ensure_ascii=False).encode("utf-8")
         try:
             req = urllib.request.Request(self._ask_url, data=payload, headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=3.0) as resp:
@@ -533,14 +559,15 @@ class Helper:
             self.log(f"llm: online /ask skipped ({type(e).__name__})")
         return None
 
-    def open_answer(self, question: str, lang: str) -> str | None:
+    def open_answer(self, question: str, lang: str, scope: str = "default") -> str | None:
         """The model answers a new question: fast online /ask first when configured, else local GGUF model."""
         if not self.may_answer:
             return None
         tried_online = False
+        hist, level = self._histories.get(scope) or [], self._cls.get(scope, 0)
         if self._ask_url:
             tried_online = True
-            online = self._online_answer(question, lang)
+            online = self._online_answer(question, lang, hist, level)
             if online:
                 return online
         if not self.ready or (lang == "hi" and not self.hindi_ok):
@@ -548,11 +575,14 @@ class Helper:
         language = "Hindi" if lang == "hi" else "English"
         refusal = self.safety.messages["unknown"]["hi" if lang == "hi" else "en"]
         system = OPEN_SYSTEM.format(language=language, refusal=refusal) + "\n" + OPEN_EXAMPLES[language]
+        if level:
+            system += f"\nThe student is in class {level}: explain at that level."
         try:
-            text = self._chat(question, "", language, max_tokens=110, timeout=25.0, system=system)
+            text = self._chat(question, "", language, max_tokens=110, timeout=25.0, system=system,
+                              include_history=self._is_follow_up(question), scope=scope)
         except Exception as e:  # noqa: BLE001
             self.log(f"llm: open answer failed: {e}")
-            return None if tried_online else self._online_answer(question, lang)
+            return None if tried_online else self._online_answer(question, lang, hist, level)
         text = " ".join(text.replace("A:", " ").split())
         if text and text[-1] not in "।.!?\"'”)":
             m = re.match(r"^(.*[।.!?])", text)
@@ -560,7 +590,7 @@ class Helper:
                 text = m.group(1).strip()
         if refusal[:12] in text or not (self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang)):
             self.log(f"llm: open answer not used: {text[:80]!r}")
-            return None if tried_online else self._online_answer(question, lang)
+            return None if tried_online else self._online_answer(question, lang, hist, level)
         return text
 
     def _within(self, fn, seconds: float, on_late=None):
@@ -593,9 +623,12 @@ class Helper:
             raise box["e"]
         return box.get("v")
 
-    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default", name: str = "") -> dict:
+    def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default",
+            name: str = "", cls: int = 0) -> dict:
         """Returns {'text': {'en','hi'} or str, 'source': 'safety'|'chat'|'faq'|'school'|'ai'|'none', ...}.
         Always returns within about ANSWER_DEADLINE_S seconds."""
+        if cls:
+            self._cls[scope] = int(cls)
         end = time.monotonic() + ANSWER_DEADLINE_S
         left = lambda: end - time.monotonic()  # noqa: E731
         blocked = self.safety.check_input(question)
@@ -692,11 +725,11 @@ class Helper:
             if self.memory is not None:
                 self.memory.add(q, late_text, lang, self.model.name if self.model else "")
                 self.log("llm: late answer saved for next time")
-        text = self._within(lambda: self.open_answer(question, lang), left(), keep_late) if question and left() > 1 else None
+        text = self._within(lambda: self.open_answer(question, lang, scope), left(), keep_late) if question and left() > 1 else None
         if text:
-            if self.memory is not None:
+            if self.memory is not None and not self._is_follow_up(question):  # "example do" alone means nothing next time
                 self.memory.add(question, text, lang, self.model.name if self.model else "")
-            self._remember(question, text)
+            self._remember(question, text, scope)
             return {"text": text, "source": "ai", "alts": alts}
         pop = [x for x in self.qa.items if x["id"] in self.POPULAR and x not in guess]
         return {
@@ -707,8 +740,16 @@ class Helper:
 
     def explain(self, said: str, lang: str, mode: str = "simpler", topic: str = "") -> dict:
         """Explain `said` again for a child who did not understand. {'ok', 'text', 'check'}; ok False without AI."""
-        if not (self.ready and self.may_teach) or not said.strip():
+        if not said.strip():
             return {"ok": False}
+        if not (self.ready and self.may_teach):  # no AI on this laptop: the online helper, if there is internet
+            if not (self._ask_url and self.may_answer):
+                return {"ok": False}
+            ask = ("Give one simple everyday example of what you just explained." if mode == "example"
+                   else "I did not understand. Explain what you just said again, more simply, in 2 short sentences.")
+            text = self._online_answer(ask, lang, [{"role": "user", "content": topic or "?"},
+                                                   {"role": "assistant", "content": said}])
+            return {"ok": True, "text": text, "source": "ai"} if text else {"ok": False}
         language = "Hindi" if lang == "hi" else "English"
         facts = [said] + [x["a"].get(lang, x["a"]["en"]) for x in self.qa.related(said, n=2)]
         system = TUTOR_SYSTEM.format(lesson=topic or "using a Windows laptop", language=language,

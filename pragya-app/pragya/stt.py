@@ -20,6 +20,7 @@ import io
 import json
 import math
 import queue
+import re
 import struct
 import subprocess
 import tempfile
@@ -42,9 +43,34 @@ AGENT_PROMPT = (
 # Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
 # Whisper writes what it expects: a Devanagari hint list keeps Hindi in Hindi script and spelled our way.
 # A plain word list only: a sentence in the hint gets copied into what the child said ("वाई-प्रगति").
-HINDI_PROMPT = "कंप्यूटर दीदी, नमस्ते। पाइथन, कंप्यूटर, फ़ोल्डर, नोटपैड, इंटरनेट, ब्राउज़र, वाईफाई, पासवर्ड, माउस।"
-ENGLISH_PROMPT = "Computer Didi, hello. Python, computer, folder, notepad, internet, browser, wifi, password, mouse."
+# Spelling hints only. No greeting: "कंप्यूटर दीदी, नमस्ते" here made Whisper "hear" a greeting in plain noise.
+HINDI_PROMPT = "पाइथन, कंप्यूटर, फ़ोल्डर, नोटपैड, इंटरनेट, ब्राउज़र, वाईफाई, पासवर्ड, माउस।"
+ENGLISH_PROMPT = "Python, computer, folder, notepad, internet, browser, wifi, password, mouse."
 FREE_MODES = ("agent", "free", "auto")
+
+
+_LOOP = re.compile(r"(.{1,4}?)\1{3,}")
+
+
+def cut_loop(text: str) -> str:
+    """Whisper stuck on one sound ("हुटौटौटौटौ…"): keep what came before the loop."""
+    m = _LOOP.search(text or "")
+    return (text[:m.start()] + m.group(1)).strip(" ,") if m else (text or "")
+
+
+def skeleton(text: str) -> str:
+    """Consonants only (Devanagari and Latin): "मैई कंप्यूटर" and "मैं कंप्यूटर" look the same, as they sound."""
+    t = (text or "").lower()
+    return "".join(c for c in t if "\u0915" <= c <= "\u0939" or "\u0958" <= c <= "\u095f" or c in "bcdfghjklmnpqrstvwxyz")
+
+
+def prompt_echo(text: str, conf: float) -> bool:
+    """With nothing clear to hear, Whisper repeats its own hint list ("ब्राउज़र, नोटप्यूटर, माउस")."""
+    if conf >= 0.45:
+        return False
+    hints = {skeleton(w) for w in re.split(r"[,।.\s]+", HINDI_PROMPT + " " + ENGLISH_PROMPT) if w}
+    words = [skeleton(w) for w in re.split(r"[,।.?!\s]+", text or "") if skeleton(w)]
+    return bool(words) and sum(w in hints or any(w[:3] == h[:3] for h in hints if len(h) >= 3) for w in words) >= 0.7 * len(words)
 
 
 def whisper_garbage(text: str) -> bool:
@@ -149,8 +175,13 @@ def _friendly_mic_error(err: Exception) -> tuple[str, str]:
 
 
 class STT:
+    # Listening speed: seconds of work per second of speech. Above this (a 4 s answer heard in over 5 s) the
+    # laptop is too slow for the model, and a smaller one is used if it is installed. Measured, not guessed.
+    SLOW_RATIO = 1.3
+    SPEED_SAMPLES = 4
+
     def __init__(self, models_dir: Path, bin_dir: Path | None = None, log: Callable[[str], None] = print,
-                 ram_gb: float | None = None, whisper_model: str = ""):
+                 ram_gb: float | None = None, whisper_model: str = "", speed_file: Path | None = None):
         self.models_dir = Path(models_dir)
         self.bin_dir = Path(bin_dir) if bin_dir else self.models_dir.parent / "bin"
         self.log = log
@@ -158,6 +189,12 @@ class STT:
         self._paths = {lang: find_model(self.models_dir, lang) for lang in ("en", "hi")}
         self._whisper_path = find_whisper_model(self.models_dir, ram_gb, whisper_model)
         self._whisper_model = None
+        self._said: list[tuple[float, str]] = []  # what Didi said lately (both windows), to tell her voice from the child's
+        self._pinned = bool(whisper_model)  # the teacher chose a model in pragya.config.json: never switch it
+        self._speed_file = Path(speed_file) if speed_file else None
+        self._ratios: list[float] = []
+        self._slow_hint = False
+        self._load_speed_choice()
         self._whisper_cli = self._find_whisper_cli()
         self._has_faster_whisper = self._check_faster_whisper()
         from . import vad
@@ -250,13 +287,103 @@ class STT:
             self.log(f"stt: loaded {path.name} in {time.time() - t0:.1f}s")
         return self._models[lang]
 
+    ECHO_SECONDS = 25.0  # after she stops talking, her words can still come back from the room
+
+    def note_said(self, text: str) -> None:
+        """A window started speaking: remember the words, with roughly when she will have finished."""
+        t = " ".join(str(text or "").split())[:600]
+        if t:
+            now = time.monotonic()
+            self._said = [(at, s) for at, s in self._said if now - at < 120][-5:] + [(now + len(t) / 12.0, t)]
+
+    def is_echo(self, heard: str) -> bool:
+        """The mic heard Didi herself (from the speakers), not the child."""
+        import difflib
+
+        def words(t: str) -> list[str]:
+            return [k for k in (skeleton(w) for w in re.split(r"[\s,।.?!]+", t or "")) if len(k) >= 2]
+
+        heard_w = words(heard)
+        if len(heard_w) < 2:
+            return False
+        now = time.monotonic()
+        for ends, said in self._said:
+            if now - ends > self.ECHO_SECONDS:
+                continue
+            mine = set(words(said))
+            same = sum(any(w == m or (len(w) >= 4 and difflib.SequenceMatcher(None, w, m).ratio() >= 0.75) for m in mine)
+                       for w in heard_w)
+            if same >= 3 and same >= 0.75 * len(heard_w):  # short replies ("नमस्ते दीदी") are the child's
+                return True
+        return False
+        now = time.monotonic()
+        for ends, said in self._said:
+            if now - ends > self.ECHO_SECONDS:
+                continue
+            s = skeleton(said)
+            match = difflib.SequenceMatcher(None, h, s, autojunk=False)
+            same = sum(b.size for b in match.get_matching_blocks())
+            if same >= 0.65 * len(h):
+                return True
+        return False
+
+    def _whisper_choices(self) -> list[Path]:
+        """Installed faster-whisper folders, smallest first."""
+        out = []
+        for base in (self.models_dir / "stt", self.models_dir):
+            if base.is_dir():
+                out += [d for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")
+                        and "whisper" in d.name.lower() and (d / "model.bin").is_file()]
+        return sorted(out, key=lambda d: _whisper_size(d.name))
+
+    def _load_speed_choice(self) -> None:
+        """A laptop found too slow before keeps the smaller model from its first word (saved in the data folder)."""
+        if self._pinned or not self._speed_file or not self._speed_file.is_file():
+            return
+        try:
+            name = json.loads(self._speed_file.read_text(encoding="utf-8")).get("whisper", "")
+        except (OSError, ValueError):
+            return
+        hit = next((d for d in self._whisper_choices() if d.name == name), None)
+        if hit and self._whisper_path and _whisper_size(hit.name) < _whisper_size(self._whisper_path.name):
+            self._whisper_path = hit
+            self.log(f"stt: using {hit.name} (this laptop was too slow for a bigger model)")
+
+    def _note_speed(self, work_s: float, speech_s: float) -> None:
+        """After each hearing: if this laptop keeps taking much longer than the child spoke, step down a size."""
+        if speech_s < 1.0 or self._pinned or not self._whisper_path:
+            return
+        self._ratios = (self._ratios + [work_s / speech_s])[-self.SPEED_SAMPLES:]
+        if len(self._ratios) < self.SPEED_SAMPLES or sorted(self._ratios)[len(self._ratios) // 2] <= self.SLOW_RATIO:
+            return
+        now = _whisper_size(self._whisper_path.name)
+        smaller = [d for d in self._whisper_choices() if 1 <= _whisper_size(d.name) < now]  # "tiny" is too weak for Hindi
+        ratio = sorted(self._ratios)[len(self._ratios) // 2]
+        self._ratios = []
+        if not smaller:
+            if not self._slow_hint:
+                self._slow_hint = True
+                self.log(f"stt: listening is slow on this laptop ({ratio:.1f} s per second of speech): "
+                         f"add models/stt/whisper-base to make it faster")
+            return
+        new = smaller[-1]  # the biggest of the smaller ones
+        self.log(f"stt: {self._whisper_path.name} too slow here ({ratio:.1f} s per second of speech): switching to {new.name}")
+        self._whisper_path, self._whisper_model = new, None
+        if self._speed_file:
+            try:
+                self._speed_file.write_text(json.dumps({"whisper": new.name}), encoding="utf-8")
+            except OSError:
+                pass
+
     def _get_whisper(self):
         if self._whisper_model is None and self._whisper_path and self._whisper_path.is_dir() and self._has_faster_whisper:
             from faster_whisper import WhisperModel
             import os
 
             t0 = time.time()
-            threads = max(1, (os.cpu_count() or 2) // 2)
+            # Listening and the AI take turns (she listens, then answers), so listening may use most cores:
+            # half the cores made a 4-thread school laptop take twice as long to hear a child.
+            threads = max(2, min(8, (os.cpu_count() or 2) - 1))
             self._whisper_model = WhisperModel(
                 str(self._whisper_path),
                 device="cpu",
@@ -274,7 +401,14 @@ class STT:
                 self.log(f"stt: warm-up {l} failed: {e}")
         if self._whisper_available():
             try:
-                self._get_whisper()
+                model = self._get_whisper()
+                if model is not None:  # the first real hearing is slow (memory set-up): do it now, not on a child
+                    import numpy as np
+
+                    t0 = time.time()
+                    noise = (np.random.default_rng(0).standard_normal(SAMPLE_RATE) * 0.01).astype(np.float32)
+                    list(model.transcribe(noise, language="hi", beam_size=1, vad_filter=False, max_new_tokens=2)[0])
+                    self.log(f"stt: whisper warmed up in {time.time() - t0:.1f}s")
             except Exception as e:  # noqa: BLE001
                 self.log(f"stt: whisper warm-up failed: {e}")
 
@@ -305,9 +439,20 @@ class STT:
             fut,
         ))
         try:
-            return fut.result(timeout=max_seconds + 15)
+            r = fut.result(timeout=max_seconds + 15)
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e), "text": ""}
+        text = r.get("text") or ""
+        if text and r.get("engine") == "whisper":
+            text = cut_loop(text)
+            if prompt_echo(text, float(r.get("conf") or 0)):
+                self.log(f"stt: ignored hint words heard in noise: {text!r}")
+                text = ""
+            r = dict(r, text=text)
+        if text and self.is_echo(text):
+            self.log(f"stt: ignored Didi's own voice: {text!r}")
+            r = dict(r, text="", echo=True)
+        return r
 
     def transcribe_pcm(self, pcm_bytes: bytes, lang: str = "en", mode: str = "free") -> dict:
         """Transcribe raw 16 kHz mono int16 PCM bytes offline (useful for testing & pipelines)."""
@@ -474,7 +619,7 @@ class STT:
 
         # 1. A short command? Matching against the command list is far more reliable than free listening
         #    (tested 9 Dec: 18/20 spoken commands right, Whisper-small 9/20).
-        if commands and heard_speech and mode not in ("read_aloud", "b2", "b3"):
+        if commands and heard_speech and mode not in ("read_aloud", "read", "b2", "b3"):
             cmd = self.hear_commands(pcm_bytes, lang, commands)
             if cmd:
                 return cmd
@@ -503,7 +648,15 @@ class STT:
         # The language is the one the child chose: guessing it turned Hindi into "hai negara jola ka tv".
         w_lang = "hi" if lang == "hi" else "en"
         prompt = DISFLUENCY_PROMPT if mode in ("b2", "b3") else (HINDI_PROMPT if w_lang == "hi" else ENGLISH_PROMPT)
-        if hints and mode not in ("b2", "b3"):
+        if mode == "read":  # a child reading a sentence aloud: English only, the sentence as spelling hints
+            # Only the spelling of the longer words, as a list: the whole sentence as a prompt made Whisper
+            # "hear" it even in a mumble, which would pass a child who did not read it.
+            seen = []
+            for w in re.findall(r"[A-Za-z']+", " ".join(hints or [])):
+                if len(w) > 3 and w.lower() not in (x.lower() for x in seen):
+                    seen.append(w)
+            w_lang, prompt = "en", "Hello. " + (", ".join(seen[:12]) + "." if seen else "")
+        elif hints and mode not in ("b2", "b3"):
             # The answers this screen expects, as a plain word list: Whisper then spells them our way.
             prompt = prompt + " " + ", ".join(h for h in hints[:20] if h) + "."
 
@@ -518,14 +671,14 @@ class STT:
                 # A child says at most ~3 words a second; Hindi script needs ~4 tokens a word.
                 max_tokens = int(min(220, 24 + secs * 14))
 
-                def _run_one(try_lang: str, try_prompt: str) -> tuple[str, float, list[dict], str]:
+                def _run_one(try_lang: str, try_prompt: str, beam: int | None = None) -> tuple[str, float, list[dict], str]:
                     segments, info = model.transcribe(
                         audio,
                         language=try_lang,
                         initial_prompt=try_prompt,
                         temperature=0.0,
                         # Short answers ("हाँ", "माउस") are where it went wrong; a wider search costs little there.
-                        beam_size=5 if secs < 3.0 else 2,
+                        beam_size=beam or (5 if secs < 3.0 else 2),
                         condition_on_previous_text=False,
                         vad_filter=True,
                         word_timestamps=True,
@@ -556,13 +709,15 @@ class STT:
                 if mode in FREE_MODES + ("b2", "b3") and score < 0.75:
                     other = "en" if w_lang == "hi" else "hi"
                     if mode in FREE_MODES or other == "en":  # spoken-English lessons stay in English
-                        o_text, o_conf, o_words, o_det = _run_one(other, HINDI_PROMPT if other == "hi" else ENGLISH_PROMPT)
+                        # A quick second look (beam 1): it only has to beat a weak first reading.
+                        o_text, o_conf, o_words, o_det = _run_one(other, HINDI_PROMPT if other == "hi" else ENGLISH_PROMPT, beam=1)
                         o_text, o_score = _score(o_text, o_conf)
                         if o_score > score + 0.05:
                             text, conf, words, det_lang, score = o_text, o_conf, o_words, o_det, o_score
 
                 secs = round(secs, 2)
                 self.log(f"stt: whisper ({time.time() - t0:.2f}s, {det_lang}, conf={conf}, score={score:.2f}) -> {text!r}")
+                self._note_speed(time.time() - t0, secs)
                 if whisper_garbage(text):
                     return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "whisper"}
                 return {

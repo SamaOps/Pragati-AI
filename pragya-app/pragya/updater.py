@@ -52,6 +52,9 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest().lower()
 
 
+START_TRIES = 2  # installs at start before Pragati gives up on a staged installer
+
+
 def _staged_version(path: Path) -> str:
     return path.name[len(SETUP_PREFIX):-len(".exe")] if path.name.startswith(SETUP_PREFIX) else ""
 
@@ -71,7 +74,8 @@ def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = prin
     for exe in updates.glob(f"{SETUP_PREFIX}*.exe"):
         ver = _staged_version(exe)
         if _ver_tuple(ver) <= _ver_tuple(__version__):
-            for old in (exe, exe.with_name(exe.name + ".sha256"), exe.with_name(exe.name + ".part")):
+            for old in (exe, exe.with_name(exe.name + ".sha256"), exe.with_name(exe.name + ".part"), exe.with_name(exe.name + ".tries"),
+                        exe.with_name(exe.name + ".patch")):
                 try:
                     old.unlink()
                 except OSError:
@@ -94,7 +98,32 @@ def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = prin
             except OSError:
                 pass
         return False
-    log(f"updater: installing {best.name} at start")
+    # If this installer already ran at start and Pragati is still the old version, it failed (blocked by Windows,
+    # cancelled, laptop switched off). Do not try forever: that would close Pragati at every start.
+    tries_file = best.with_name(best.name + ".tries")
+    try:
+        tries = int(tries_file.read_text(encoding="utf-8").strip() or 0)
+    except (OSError, ValueError):
+        tries = 0
+    if tries >= START_TRIES:
+        log(f"updater: {best.name} did not install after {tries} tries; Pragati starts normally (it will download again later)")
+        is_patch = best.with_name(best.name + ".patch")
+        if is_patch.exists():  # next time take the full installer for this version
+            try:
+                (updates / f"no-patch-{_staged_version(best)}").write_text("1", encoding="utf-8")
+            except OSError:
+                pass
+        for bad in (best, side, tries_file, is_patch):
+            try:
+                bad.unlink()
+            except OSError:
+                pass
+        return False
+    try:
+        tries_file.write_text(str(tries + 1), encoding="utf-8")
+    except OSError:
+        pass
+    log(f"updater: installing {best.name} at start (try {tries + 1} of {START_TRIES})")
     # /SILENT shows a small progress window, so nobody thinks the laptop is stuck; /STARTAPP opens Pragati after.
     args = [str(best), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/STARTAPP"]
     if launch is not None:
@@ -229,6 +258,10 @@ class AutoUpdater:
                 with open(dest, "rb") as f:
                     for block in iter(lambda: f.read(CHUNK), b""):
                         h.update(block)
+            hdrs = getattr(r, "headers", None)
+            cl_raw = hdrs.get("Content-Length") if hdrs else None
+            expected_len = int(cl_raw) if (cl_raw and str(cl_raw).isdigit()) else None
+            received = 0
             with open(dest, "ab" if have else "wb") as out:
                 while True:
                     block = r.read(CHUNK)
@@ -237,6 +270,9 @@ class AutoUpdater:
                     out.write(block)
                     out.flush()
                     h.update(block)
+                    received += len(block)
+            if expected_len is not None and received < expected_len:
+                raise ConnectionError(f"incomplete download: {have + received} of {have + expected_len} bytes")
         return h.hexdigest().lower()
 
     def _github_manifest(self) -> dict:
@@ -245,8 +281,15 @@ class AutoUpdater:
         rel = json.loads(self._get(api, 10.0, "application/vnd.github+json").decode("utf-8"))
         assets = rel.get("assets") or []
         by_name = {str(a.get("name") or ""): a for a in assets}
-        exes = [a for a in assets if str(a.get("name", "")).lower().endswith(".exe")]
-        exes.sort(key=lambda a: not str(a.get("name", "")).lower().startswith("pragatisetup"))
+        out_ver = str(rel.get("tag_name") or "").lstrip("vV")
+        # A small patch made from exactly this version (a few MB instead of ~250 MB), unless one failed here before.
+        patch = by_name.get(f"PragatiPatch-{__version__}-to-{out_ver}.exe")
+        if patch and not (self.install_dir / "updates" / f"no-patch-{out_ver}").exists():
+            exes = [patch]
+        else:
+            exes = [a for a in assets if str(a.get("name", "")).lower().endswith(".exe")
+                    and not str(a.get("name", "")).lower().startswith("pragatipatch")]
+            exes.sort(key=lambda a: not str(a.get("name", "")).lower().startswith("pragatisetup"))
         zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
         asset = (exes or zips or [None])[0]
         out = {"version": str(rel.get("tag_name") or "").lstrip("vV")}
@@ -261,6 +304,7 @@ class AutoUpdater:
         # The API asset URL works for private repos too (with the token); the browser URL does not.
         out["url"] = str(asset.get("url") or "")
         out["type"] = "installer" if asset in exes else "content"
+        out["patch"] = bool(patch) and asset is patch
         out["sha256"] = sha
         out["_accept"] = "application/octet-stream"
         return out
@@ -314,9 +358,17 @@ class AutoUpdater:
                         old.unlink(missing_ok=True)
             if shutil.disk_usage(updates_dir).free < 600_000_000:
                 raise OSError("not enough free disk space (<600 MB) for update")
-            self.log(f"updater: downloading {latest}" + (f" (continuing from {part.stat().st_size // CHUNK} MB)"
+            self.log(f"updater: downloading {latest}" + (" (small patch)" if manifest.get("patch") else "") + (f" (continuing from {part.stat().st_size // CHUNK} MB)"
                                                          if part.is_file() else ""))
+            resumed = part.is_file() and part.stat().st_size > 0
             actual_sha = self._download(bundle_url, str(manifest.get("_accept") or ""), part)
+            if actual_sha != expected_sha and resumed:
+                # The saved part did not fit what the server sent on (an older Pragati wrote it, or the laptop
+                # was switched off mid-write): heal at once with one clean download, instead of failing this
+                # run and waiting up to an hour for the next try.
+                part.unlink(missing_ok=True)
+                self.log("updater: continued download did not match its checksum; downloading again from the start")
+                actual_sha = self._download(bundle_url, str(manifest.get("_accept") or ""), part)
             if actual_sha != expected_sha:
                 part.unlink(missing_ok=True)  # corrupt: start again from zero next time
                 raise ValueError(f"sha256 mismatch: expected {expected_sha}, got {actual_sha}")
@@ -324,6 +376,11 @@ class AutoUpdater:
             if is_exe:
                 os.replace(part, exe_path)
                 exe_path.with_name(exe_path.name + ".sha256").write_text(expected_sha, encoding="utf-8")
+                marker = exe_path.with_name(exe_path.name + ".patch")
+                if manifest.get("patch"):
+                    marker.write_text("1", encoding="utf-8")
+                else:
+                    marker.unlink(missing_ok=True)
                 self.state["installer_path"] = str(exe_path)
                 self.state["status"] = "installer_ready"
                 self.state["error"] = ""

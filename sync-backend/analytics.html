@@ -812,6 +812,8 @@
     };
     function lessonLabel(id) {
       if (LESSON_TITLES[id]) return LESSON_TITLES[id];
+      const em = /^e(\d+)_(.+)$/.exec(String(id || ""));
+      if (em) return `English ${em[1]} · ${em[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
       const m = /^l(\d+)_(.+)$/.exec(String(id || ""));
       if (!m) return String(id || "");
       return `Stage ${Number(m[1]) + 1} · ${m[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
