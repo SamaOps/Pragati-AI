@@ -107,6 +107,7 @@ class SyncDownloadTest(unittest.TestCase):
             self.assertTrue(seen[0][0].startswith("https://example.invalid/answers?"))
             self.assertEqual(seen[0][1], "Bearer tok")
             self.assertIsNotNone(a.match("wifi kya hai"))
+            store.close()
 
     def test_offline_keeps_saved_copy(self):
         with tempfile.TemporaryDirectory() as t:
@@ -116,6 +117,7 @@ class SyncDownloadTest(unittest.TestCase):
             with mock.patch("urllib.request.urlopen", side_effect=OSError("offline")):
                 self.assertFalse(sm.fetch_answers(force=True)["ok"])
             self.assertIsNotNone(a.match("delhi me kitne jile hai"))
+            store.close()
 
 
 if __name__ == "__main__":
