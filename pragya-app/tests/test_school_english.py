@@ -90,7 +90,7 @@ class SchoolKnowledge(unittest.TestCase):
             ["node", "-e", "const Q=require(process.argv[1]);const k=require(process.argv[2]);const m=Q.build(Q.foldKb(k));"
              "const qs=JSON.parse(process.argv[3]);console.log(JSON.stringify({fold:qs.map(Q.fold),ids:qs.map(q=>{const r=Q.match(m,Q.fold(q));return r.item?r.item.id:null;})}));",
              str(ROOT / "ui" / "js" / "qa.js"), str(CONTENT / "school.json"), json.dumps(qs)],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), py)
 
@@ -165,7 +165,7 @@ class SpeakEnglish(unittest.TestCase):
         start, end = src.index("  function voiceParts("), src.index("  /** Speak one piece in one language")
         lines = ["«Hello» यानी नमस्ते।", "बोलो «My name is» और अपना नाम।", "सिर्फ़ हिंदी।", "«Good morning, Ma'am!»"]
         js = subprocess.run(["node", "-e", src[start:end] + ";console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>voiceParts(t,'hi')).concat([voiceParts('«Hi» there','en')])))",
-                             json.dumps(lines)], capture_output=True, text=True, timeout=30)
+                             json.dumps(lines)], capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), [
             [["Hello", "en"], ["यानी नमस्ते।", "hi"]],

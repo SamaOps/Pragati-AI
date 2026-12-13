@@ -123,6 +123,15 @@ class Store:
         self.queue_history()        # once per laptop: everything learned so far, in today's upload format
         self._prune()
 
+    def close(self) -> None:
+        try:
+            self.db.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def __del__(self) -> None:
+        self.close()
+
     def _daily_backup(self, path: str) -> None:
         """Keep one safe daily backup (pragya.db.bak) so a power cut cannot lose all student progress."""
         if not path or path == ":memory:":

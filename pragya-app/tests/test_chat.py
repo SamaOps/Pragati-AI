@@ -180,7 +180,7 @@ class SameInBrowser(unittest.TestCase):
              "const c=C.build(d,()=>0);const out=JSON.parse(process.argv[3]).map(t=>{const r=C.reply(c,t,'Riya','s');return r&&r.id;});"
              "console.log(JSON.stringify(out));",
              str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines)],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), py)
 
@@ -241,7 +241,7 @@ class ChildSaysTheirName(unittest.TestCase):
              "const a=JSON.parse(process.argv[3]),b=JSON.parse(process.argv[4]);"
              "console.log(JSON.stringify({names:a.map(t=>C.findName(c,t)),talk:b.map(t=>{const r=C.reply(c,t,'','g');return [r&&r.id,r&&r.text.hi];})}));",
              str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines), json.dumps(talk)],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), py)
 
@@ -265,7 +265,7 @@ class NamesInTheHindiVoice(unittest.TestCase):
         start = src.index("  const T_CONS")
         end = src.index("  /** Same as speakable_hindi()")
         js = subprocess.run(["node", "-e", src[start:end] + ";console.log(JSON.stringify(JSON.parse(process.argv[1]).map(nameToDevanagari)))",
-                             json.dumps(names)], capture_output=True, text=True, timeout=30)
+                             json.dumps(names)], capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), [name_to_devanagari(n) for n in names])
 

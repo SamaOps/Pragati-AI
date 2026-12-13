@@ -124,7 +124,7 @@ console.log(JSON.stringify(JSON.parse(process.argv[2]).map(m)));
         core = (ROOT / "ui" / "js" / "core.js").read_text(encoding="utf-8")
         self.assertIn("for (const [p, id] of INTENT_INDEX) if (t.includes(p)) return id;", core)
         out = subprocess.run(["node", "-e", js, str(CONTENT / "intents.json"), json.dumps([p for p, _ in PHRASES])],
-                             capture_output=True, text=True, check=True).stdout
+                             capture_output=True, text=True, encoding="utf-8", check=True).stdout
         got = json.loads(out)
         wrong = [(p, want, g) for (p, want), g in zip(PHRASES, got) if g != want]
         self.assertEqual(wrong, [])
@@ -143,7 +143,7 @@ const lines = JSON.parse(fs.readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(lines.map((t) => window.PragyaVoice.forVoice(t, "hi"))));
 """
         out = subprocess.run(["node", "-e", js, str(ROOT / "ui" / "js" / "voice.js"), str(CONTENT / "pronounce.json")],
-                             input=json.dumps(lines), capture_output=True, text=True, check=True).stdout
+                             input=json.dumps(lines), capture_output=True, text=True, encoding="utf-8", check=True).stdout
         wrong = [(t, g, speakable_hindi(t)) for t, g in zip(lines, json.loads(out)) if g != speakable_hindi(t)]
         self.assertEqual(wrong[:5], [])
 

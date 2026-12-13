@@ -500,6 +500,7 @@ class Phase1SecurityAndIsolationTests(unittest.TestCase):
 
             self.assertTrue(api.teacher_logout()["ok"])
             self.assertEqual(api.teacher_overview().get("error"), "teacher login required")
+            store.close()
 
     def test_llm_memory_isolated_by_scope(self):
         h = Helper(CONTENT, Path(TMP) / "models", Path(TMP) / "bin", Safety(CONTENT), log=lambda *_: None)
@@ -543,6 +544,7 @@ class Phase1SecurityAndIsolationTests(unittest.TestCase):
             self.assertEqual({r["heard"] for r in store._all("SELECT heard FROM turns")}, {""})  # words not kept
             self.assertIn("student_profile", kinds)
             self.assertNotIn("name", kinds["student_profile"])
+            store.close()
             self.assertIn("session", kinds)
             self.assertIn("duration_s", kinds["session"])
 

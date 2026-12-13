@@ -116,6 +116,7 @@ class StageTwoThreeTests(unittest.TestCase):
         self.sid = self.store.create_student("Ravi", 8, "hi", "🐯", "little")["id"]
 
     def tearDown(self):
+        self.store.close()
         self.temp.cleanup()
 
     def test_prompt_formula(self):

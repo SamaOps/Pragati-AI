@@ -50,7 +50,7 @@ class QATests(unittest.TestCase):
         )
         qs = [q for q, _ in CASES]
         out = subprocess.run(["node", "-e", js, str(ROOT / "ui/js/qa.js"), str(ROOT / "ui/content/faq.json")],
-                             input=json.dumps(qs), capture_output=True, text=True, check=True).stdout
+                             input=json.dumps(qs), capture_output=True, text=True, encoding="utf-8", check=True).stdout
         for q, (jid, jalts, jfound) in zip(qs, json.loads(out)):
             r = self.m.match(q)
             self.assertEqual(((r["item"] or {}).get("id"), [a["id"] for a in r["alts"]], r["found"]), (jid, jalts, jfound), q)

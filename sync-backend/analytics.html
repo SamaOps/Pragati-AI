@@ -3,239 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pragati AI — Pilot Analytics</title>
+  <title>Computer Didi — Learning Analytics Report</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --bg-glow: radial-gradient(circle at 15% 0%, rgba(99, 102, 241, 0.14), transparent 45%),
-                 radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.10), transparent 40%);
-      --panel: #111827;
-      --panel-2: #1a2436;
-      --panel-hover: rgba(99, 102, 241, 0.08);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.16);
-      --cyan: #22d3ee;
-      --good: #22c55e;
-      --good-soft: rgba(34, 197, 94, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --brand: #4b775b;       /* Sama sage-green */
+      --brand-hover: #3c6149;
+      --brand-soft: #ecfdf5;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --good: #16a34a;
+      --good-soft: #dcfce7;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
-      background-image: var(--bg-glow);
-      background-attachment: fixed;
       color: var(--text);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Header */
     .topbar {
-      position: sticky; top: 0; z-index: 20;
-      backdrop-filter: blur(14px);
-      background: rgba(11, 17, 32, 0.82);
+      background: var(--panel);
       border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
     }
     .topbar-inner {
-      max-width: 1360px; margin: 0 auto; padding: 14px 24px;
+      max-width: 1400px; margin: 0 auto; padding: 12px 24px;
       display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
     }
-    .wrap { max-width: 1360px; margin: 0 auto; padding: 22px 24px 40px; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, #6366f1, #22d3ee);
-      display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #fff;
-      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--brand); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
     }
-    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
     .sub { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--good);
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); display: inline-block;
-    }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; }
+
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    /* Controls & Inputs */
     input, select, button {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border-strong);
-      border-radius: 9px; padding: 8px 12px; font-size: 13px; outline: none; font-family: inherit;
+      font-family: inherit; font-size: 13px; color: var(--text);
+      background: var(--panel); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 8px 11px; outline: none;
     }
     select { cursor: pointer; }
-    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+    input:focus, select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(75, 119, 91, 0.14); }
     button {
       cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
-      transition: transform .1s, background .15s, border-color .15s, opacity .15s;
+      transition: background .15s, border-color .15s, transform .08s;
     }
-    button:hover { background: var(--panel-2); }
+    button:hover { background: var(--panel-alt); }
     button:active { transform: translateY(1px); }
     button.primary {
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      border-color: transparent; color: #fff;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.32);
+      background: var(--brand); border-color: var(--brand); color: #fff;
     }
-    button.primary:hover { opacity: .94; }
+    button.primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
     button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
-    button.ghost:hover { color: var(--text); border-color: var(--border-strong); }
+    button.ghost:hover { color: var(--text); background: var(--panel-alt); }
 
-    .card {
-      background: rgba(17, 24, 39, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: var(--shadow);
+    /* Filter Bar (Sama style) */
+    .filter-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
     }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+    .field label {
+      font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+    }
+    .filter-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
 
     /* Auth */
     .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
     .auth-box {
       width: 100%; max-width: 440px; padding: 28px;
-      background: var(--panel); border: 1px solid var(--border-strong); border-radius: 16px;
-      box-shadow: var(--shadow);
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
     }
     .auth-box h2 { margin: 12px 0 6px; font-size: 20px; }
     .auth-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
     .auth-row { display: flex; gap: 8px; }
     .auth-row input { flex: 1; }
     .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
-    .err { color: #fca5a5; font-size: 13px; margin-top: 10px; }
+    .err { color: var(--bad); font-size: 13px; margin-top: 10px; }
     .info {
-      color: var(--cyan); font-size: 13px; margin-bottom: 14px; padding: 10px 14px;
-      background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25); border-radius: 10px;
+      color: #0369a1; font-size: 13px; margin-bottom: 14px; padding: 10px 14px;
+      background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 10px;
     }
 
     /* KPIs */
     .kpis {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
     }
     @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .kpi {
-      position: relative; overflow: hidden; padding: 16px;
-      background: linear-gradient(180deg, rgba(26, 36, 54, 0.72), rgba(17, 24, 39, 0.92));
-      border: 1px solid var(--border); border-radius: 14px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
     }
-    .kpi::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: var(--kpi-color, var(--accent));
-    }
-    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-color, var(--brand)); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
     .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .kpi-icon {
-      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
-      font-size: 14px; background: rgba(255, 255, 255, 0.05);
-    }
-    .kpi-val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .kpi-val { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
-    /* Grid */
+    /* Strip */
+    .strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; margin-bottom: 16px; border-radius: 10px;
+      background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 12.5px;
+    }
+    .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Chart + Daily */
     .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 18px; }
     @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; box-shadow: var(--shadow);
+    }
     .section-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin-bottom: 14px; flex-wrap: wrap;
+      margin-bottom: 12px; flex-wrap: wrap;
     }
-    .section-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    .section-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
 
-    /* Chart */
-    .chart-wrap { position: relative; height: 215px; display: flex; flex-direction: column; justify-content: flex-end; }
+    .chart-wrap { position: relative; height: 195px; display: flex; flex-direction: column; justify-content: flex-end; }
     .chart-grid {
-      position: relative; flex: 1; display: flex; align-items: flex-end; gap: 10px;
-      padding: 22px 12px 0; border-bottom: 1px solid var(--border-strong);
-      background: repeating-linear-gradient(
-        to top,
-        transparent,
-        transparent calc(25% - 1px),
-        rgba(148, 163, 184, 0.08) calc(25% - 1px),
-        rgba(148, 163, 184, 0.08) 25%
-      );
+      position: relative; flex: 1; display: flex; align-items: flex-end; gap: 8px;
+      padding: 20px 10px 0; border-bottom: 1px solid var(--border-strong);
+      background: repeating-linear-gradient(to top, transparent, transparent calc(25% - 1px), rgba(148, 163, 184, 0.14) calc(25% - 1px), rgba(148, 163, 184, 0.14) 25%);
       overflow-x: auto;
     }
     .bar-col {
-      flex: 1 1 36px; min-width: 32px; max-width: 84px; height: 100%;
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
-      position: relative;
+      flex: 1 1 32px; min-width: 28px; max-width: 72px; height: 100%; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
     }
-    .bar-num { font-size: 11px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .bar-num { font-size: 10.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
     .bar-fill {
-      width: 100%; max-width: 44px; min-height: 4px; border-radius: 7px 7px 2px 2px;
-      background: linear-gradient(180deg, var(--cyan), var(--accent));
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
-      transition: height .25s ease, filter .15s;
+      width: 100%; max-width: 38px; min-height: 4px; border-radius: 5px 5px 1px 1px;
+      background: linear-gradient(180deg, #5f9473, var(--brand)); transition: height .2s ease, filter .15s;
     }
-    .bar-col:hover .bar-fill { filter: brightness(1.15); }
-    .chart-labels {
-      display: flex; gap: 10px; padding: 8px 12px 0; overflow-x: auto;
-    }
-    .bar-lbl {
-      flex: 1 1 36px; min-width: 32px; max-width: 84px; text-align: center;
-      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
-    }
+    .bar-col:hover .bar-fill { filter: brightness(1.1); }
+    .bar-col.selected .bar-fill { background: linear-gradient(180deg, #f59e0b, #d97706); }
+    .chart-labels { display: flex; gap: 8px; padding: 6px 10px 0; overflow-x: auto; }
+    .bar-lbl { flex: 1 1 32px; min-width: 28px; max-width: 72px; text-align: center; font-size: 10.5px; color: var(--muted); }
 
-    /* Segmented Tabs */
+    /* Underline Tabs (Sama style) */
     .tabs-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 12px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border); margin-bottom: 14px; flex-wrap: wrap;
     }
-    .tabs {
-      display: inline-flex; gap: 4px; padding: 4px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
-    }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .tab {
-      background: transparent; border: none; color: var(--muted);
-      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      color: var(--muted); padding: 10px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer;
     }
-    .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
-    .tab.active {
-      background: var(--accent); color: #fff;
-      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
-    }
+    .tab:hover { color: var(--text); background: transparent; }
+    .tab.active { color: var(--brand); border-bottom-color: var(--brand); }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.8px; font-variant-numeric: tabular-nums; }
-    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .table-meta { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; font-variant-numeric: tabular-nums; background: var(--panel); }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th {
-      position: sticky; top: 0; background: var(--panel-2); color: var(--muted);
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; z-index: 1;
+      position: sticky; top: 0; background: #f8fafc; color: #475569;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; z-index: 1; white-space: nowrap;
     }
-    td.num, th.num { text-align: right; }
-    td.school-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
-    tr.clickable { cursor: pointer; transition: background .12s; }
-    tr.clickable:hover td { background: var(--panel-hover); }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    td.wrap-cell { max-width: 230px; white-space: normal; line-height: 1.35; }
+    tr.clickable { cursor: pointer; transition: background .1s; }
+    tr.clickable:hover td { background: #f8fafc; }
+    tr.selected-row td { background: var(--amber-soft) !important; }
+
     .pill {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      background: var(--accent-soft); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      background: var(--panel-alt); color: #334155; border: 1px solid var(--border);
     }
-    .pill.good { background: var(--good-soft); color: #86efac; border-color: rgba(34, 197, 94, .32); }
-    .pill.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, .32); }
-    .pill.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, .35); }
+    .pill.good { background: var(--good-soft); color: #166534; border-color: #bbf7d0; }
+    .pill.amber { background: var(--amber-soft); color: #92400e; border-color: #fde68a; }
+    .pill.bad { background: var(--bad-soft); color: #991b1b; border-color: #fecaca; }
+    .pill.indigo { background: var(--accent-soft); color: #3730a3; border-color: #c7d2fe; }
     .muted { color: var(--muted); }
-    .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .date-range { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 9px; padding: 3px 8px; }
-    .date-range input[type="date"] { border: none; padding: 4px; background: transparent; font-size: 12.5px; color-scheme: dark; }
-    .date-range input[type="date"]:focus { box-shadow: none; }
-    .bar-col.selected .bar-fill { background: linear-gradient(180deg, #fde047, #f59e0b); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4); }
-    .bar-col { cursor: pointer; }
-    tr.selected-row td { background: rgba(245, 158, 11, 0.12) !important; }
-    .period-strip {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 14px; margin-bottom: 14px; border-radius: 12px;
-      background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); font-size: 13px;
-    }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #cbd5e1; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; background: var(--panel-alt); padding: 1px 5px; border-radius: 4px; }
 
     /* Student Drawer */
     .drawer {
-      margin-top: 16px; border: 1px solid rgba(99, 102, 241, 0.45);
-      background: linear-gradient(180deg, rgba(26, 36, 54, 0.95), rgba(17, 24, 39, 0.98));
-      border-radius: 14px; padding: 18px;
+      margin-top: 16px; border: 1px solid var(--brand); background: var(--panel);
+      border-radius: 12px; padding: 18px; box-shadow: var(--shadow);
     }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .hidden { display: none !important; }
@@ -245,7 +219,7 @@
   <div id="authView" class="auth-wrap hidden">
     <div class="auth-box">
       <div class="brand-badge">प्र</div>
-      <h2>Pragati AI Analytics</h2>
+      <h2>Computer Didi — Analytics Report</h2>
       <p>Enter your <code>REPORT_TOKEN</code> (or <code>SYNC_TOKEN</code>) to view live pilot records.</p>
       <div class="auth-row">
         <input id="tokenInput" type="password" placeholder="Paste token..." autocomplete="off" />
@@ -260,17 +234,31 @@
   </div>
 
   <div id="appView" class="hidden">
-    <div class="topbar">
+    <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
           <div class="brand-badge">प्र</div>
           <div>
-            <h1>Pragati AI — Pilot Analytics</h1>
+            <h1>Computer Didi Learning Analytics Report</h1>
             <div class="sub"><span class="live-dot"></span><span id="metaLine">Loading...</span></div>
           </div>
         </div>
-        <div class="controls">
-          <select id="schoolSelect" style="max-width: 220px;"><option value="">All Schools</option></select>
+        <div class="row-flex">
+          <button id="toggleChartBtn" class="ghost">📈 Charts</button>
+          <button id="autoBtn" class="ghost" title="Auto-refresh every 60s">⏱ Auto: Off</button>
+          <button id="refreshBtn">↻ Refresh</button>
+          <button id="logoutBtn" class="ghost">Disconnect</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div id="statusBanner" class="info hidden"></div>
+
+      <!-- Structured Filter Toolbar -->
+      <section class="filter-card">
+        <div class="field">
+          <label for="daysSelect">Quick Period</label>
           <select id="daysSelect">
             <option value="today">Today (IST)</option>
             <option value="yesterday">Yesterday (IST)</option>
@@ -281,34 +269,50 @@
             <option value="365">Last 365 days</option>
             <option value="custom">Custom Range</option>
           </select>
-          <div class="date-range" title="Filter by IST date range">
-            <input id="fromDate" type="date" aria-label="From date" />
-            <span class="muted">→</span>
-            <input id="toDate" type="date" aria-label="To date" />
-          </div>
-          <button id="refreshBtn" class="primary">↻ Refresh</button>
-          <button id="autoBtn" class="ghost" title="Auto-refresh every 60s">⏱ Auto: Off</button>
-          <button id="csvBtn">⬇ Export CSV</button>
-          <button id="logoutBtn" class="ghost">Disconnect</button>
         </div>
-      </div>
-    </div>
+        <div class="field">
+          <label for="fromDate">Start Date</label>
+          <input id="fromDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="toDate">End Date</label>
+          <input id="toDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="partnerFilter">Partner</label>
+          <select id="partnerFilter"><option value="">All Partners</option></select>
+        </div>
+        <div class="field">
+          <label for="stateFilter">State</label>
+          <select id="stateFilter"><option value="">All States</option></select>
+        </div>
+        <div class="field">
+          <label for="districtFilter">District</label>
+          <select id="districtFilter"><option value="">All Districts</option></select>
+        </div>
+        <div class="field" style="min-width: 200px;">
+          <label for="schoolSelect">School</label>
+          <select id="schoolSelect" style="max-width: 240px;"><option value="">All Schools</option></select>
+        </div>
+        <div class="filter-actions">
+          <button id="resetFiltersBtn" class="ghost">↺ Reset</button>
+          <button id="csvBtn" class="primary">⬇ Download CSV</button>
+        </div>
+      </section>
 
-    <div class="wrap">
-      <div id="statusBanner" class="info hidden"></div>
-
+      <!-- KPIs -->
       <section class="kpis" id="kpiGrid"></section>
 
-      <div id="insightsStrip" class="period-strip hidden" style="background: rgba(26, 36, 54, 0.72); border-color: var(--border);"></div>
+      <!-- Learning Outcomes Strip -->
+      <div id="insightsStrip" class="strip hidden"></div>
 
-      <div id="periodStrip" class="period-strip hidden"></div>
-
-      <section class="grid-2">
+      <!-- Collapsible Charts & Day-by-Day -->
+      <section id="chartsSection" class="grid-2">
         <div class="card">
           <div class="section-head">
             <h2>Daily Learning Activity</h2>
             <select id="metricSelect">
-              <option value="minutes">Minutes</option>
+              <option value="minutes">Time Used (min)</option>
               <option value="lessons_passed">Lessons Passed</option>
               <option value="students_active">Active Students</option>
               <option value="sessions">Sessions</option>
@@ -322,10 +326,10 @@
 
         <div class="card">
           <div class="section-head">
-            <h2>Day-by-Day Records (IST)</h2>
+            <h2>Day-by-Day Summary (IST)</h2>
             <span class="sub" id="dailyCount"></span>
           </div>
-          <div class="table-wrap" style="max-height: 225px;">
+          <div class="table-wrap" style="max-height: 210px;">
             <table>
               <thead>
                 <tr>
@@ -333,7 +337,7 @@
                   <th class="num">Schools</th>
                   <th class="num">Students</th>
                   <th class="num">Sessions</th>
-                  <th class="num">Minutes</th>
+                  <th class="num">Time Used</th>
                   <th class="num">Lessons</th>
                 </tr>
               </thead>
@@ -343,36 +347,75 @@
         </div>
       </section>
 
+      <!-- Tabs -->
       <div class="tabs-bar">
         <div class="tabs">
-          <button class="tab active" data-tab="schools">Schools (<span id="tabSchoolsCount">0</span>)</button>
+          <button class="tab active" data-tab="sessions">Session Logs (<span id="tabLogsCount">0</span>)</button>
+          <button class="tab" data-tab="schools">School-wise Summary (<span id="tabSchoolsCount">0</span>)</button>
           <button class="tab" data-tab="students">Students (<span id="tabStudentsCount">0</span>)</button>
           <button class="tab" data-tab="laptops">Laptops (<span id="tabLaptopsCount">0</span>)</button>
         </div>
-        <div id="filterPills" class="filters-row">
-          <span id="filterPill" class="pill amber hidden">Filtered by school <button id="clearSchoolBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Show All</button></span>
-          <span id="datePill" class="pill amber hidden">Date: <strong id="datePillVal"></strong> <button id="clearDateBtn" style="padding:1px 6px; margin-left:6px; font-size:11px; border:none; background:rgba(0,0,0,0.25);">✕ Clear</button></span>
+        <div class="row-flex">
+          <span id="datePill" class="pill amber hidden">Date: <strong id="datePillVal"></strong> <button id="clearDateBtn" style="padding:0 5px; border:none; background:transparent; font-size:12px;">✕</button></span>
         </div>
       </div>
 
-      <section id="tab-schools" class="card">
-        <div class="section-head">
-          <h2>Schools Overview</h2>
-          <span class="sub">Click any school row to drill into its students &amp; laptops</span>
+      <!-- Tab 1: Session Logs -->
+      <section id="tab-sessions" class="card">
+        <div class="table-meta">
+          <span>Total Records: <strong id="logsTotal">0</strong> <span class="muted">(click any row to view student progress)</span></span>
+          <div class="row-flex">
+            <input id="logSearch" type="search" placeholder="Search student, device, school..." style="min-width: 220px;" />
+            <select id="logGradeFilter"><option value="">All Grades</option></select>
+            <select id="logStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Active">Active / Learned</option>
+              <option value="Opened">Opened Only</option>
+            </select>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>School</th>
+                <th>Device ID</th>
+                <th>Student Name</th>
+                <th>Partner Name</th>
+                <th>Session Date</th>
+                <th>School Name</th>
+                <th>State &amp; District</th>
+                <th class="num">Grade</th>
+                <th class="num">Sessions</th>
+                <th class="num">Time Used</th>
+                <th class="num">Lessons Passed</th>
+                <th class="num">Typing WPM</th>
+                <th class="num">Stars</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: School-wise Summary -->
+      <section id="tab-schools" class="card hidden">
+        <div class="table-meta">
+          <span>Click any school row to filter its session logs &amp; students</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>School Name</th>
                 <th>UDISE</th>
-                <th>District / State</th>
+                <th>State &amp; District</th>
                 <th>Partner</th>
                 <th class="num">Laptops</th>
                 <th class="num">Students</th>
                 <th class="num">Active 7d</th>
                 <th class="num">Sessions</th>
-                <th class="num">Minutes</th>
+                <th class="num">Time Used</th>
                 <th class="num">Lessons</th>
                 <th class="num">Avg/Std</th>
                 <th>Last Sync</th>
@@ -383,15 +426,13 @@
         </div>
       </section>
 
+      <!-- Tab 3: Students -->
       <section id="tab-students" class="card hidden">
-        <div class="section-head">
-          <div>
-            <h2>Students Progress</h2>
-            <div class="sub">Click any student to see their day-by-day progress and completed lessons (or click a date above to filter by that day)</div>
-          </div>
-          <div class="filters-row">
+        <div class="table-meta">
+          <span>Click any student to see day-by-day history, typing &amp; completed lessons</span>
+          <div class="row-flex">
             <input id="studentSearch" type="search" placeholder="Search name, ID, school..." style="min-width: 190px;" />
-            <select id="classFilter"><option value="">All Classes</option></select>
+            <select id="classFilter"><option value="">All Grades</option></select>
             <select id="langFilter">
               <option value="">All Langs</option>
               <option value="hi">Hindi (hi)</option>
@@ -411,7 +452,7 @@
             <select id="sortFilter">
               <option value="recent">Sort: Last Active</option>
               <option value="lessons">Sort: Lessons Done</option>
-              <option value="minutes">Sort: Minutes</option>
+              <option value="minutes">Sort: Time Used</option>
               <option value="wpm">Sort: Typing WPM</option>
               <option value="stars">Sort: Stars</option>
             </select>
@@ -423,11 +464,11 @@
               <tr>
                 <th>Student</th>
                 <th>School</th>
-                <th class="num">Class</th>
+                <th class="num">Grade</th>
                 <th>Lang</th>
                 <th>Stage</th>
                 <th class="num">Sessions</th>
-                <th class="num">Minutes</th>
+                <th class="num">Time Used</th>
                 <th class="num">Lessons</th>
                 <th class="num">Typing WPM</th>
                 <th class="num">Accuracy</th>
@@ -439,16 +480,13 @@
             <tbody id="studentsTableBody"></tbody>
           </table>
         </div>
-        <div id="studentDrawer" class="drawer hidden"></div>
       </section>
 
+      <!-- Tab 4: Laptops -->
       <section id="tab-laptops" class="card hidden">
-        <div class="section-head">
-          <div>
-            <h2>Registered Laptops</h2>
-            <span class="sub" id="unassignedNote"></span>
-          </div>
-          <div class="filters-row">
+        <div class="table-meta">
+          <span id="unassignedNote"></span>
+          <div class="row-flex">
             <input id="laptopSearch" type="search" placeholder="Search ID, serial, model, school..." style="min-width: 210px;" />
             <select id="versionFilter"><option value="">All Versions</option></select>
             <select id="updateStatusFilter">
@@ -466,7 +504,7 @@
             <thead>
               <tr>
                 <th>School</th>
-                <th>Laptop ID</th>
+                <th>Device ID</th>
                 <th>Serial</th>
                 <th>Model</th>
                 <th class="num">RAM (GB)</th>
@@ -479,6 +517,9 @@
           </table>
         </div>
       </section>
+
+      <!-- Shared Student Detail Drawer -->
+      <div id="studentDrawer" class="drawer hidden"></div>
     </div>
   </div>
 
@@ -488,6 +529,30 @@
     let selectedDay = "";
 
     const $ = (id) => document.getElementById(id);
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      } catch { return iso; }
+    }
+
+    function fmtDur(minutes) {
+      const m = Number(minutes);
+      if (!Number.isFinite(m) || m <= 0) return "0m";
+      if (m < 1) return `${Math.max(1, Math.round(m * 60))}s`;
+      const totalMin = Math.round(m);
+      const hrs = Math.floor(totalMin / 60);
+      const rem = totalMin % 60;
+      if (hrs <= 0) return `${totalMin}m`;
+      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+    }
 
     function istDayStr(offsetDays = 0) {
       const now = new Date();
@@ -510,61 +575,17 @@
       }
     }
 
-    function esc(v) {
-      return String(v ?? "").replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ""; }
+    function saveToken(t, rem) {
+      localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY);
+      (rem ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
     }
-
-    function fmtTime(iso) {
-      if (!iso) return "—";
-      try {
-        return new Date(iso).toLocaleString("en-IN", {
-          day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
-        });
-      } catch {
-        return iso;
-      }
-    }
-
-    function fmtDur(minutes) {
-      const m = Number(minutes);
-      if (!Number.isFinite(m) || m <= 0) return "0m";
-      if (m < 1) return `${Math.max(1, Math.round(m * 60))}s`;
-      const totalMin = Math.round(m);
-      const hrs = Math.floor(totalMin / 60);
-      const rem = totalMin % 60;
-      if (hrs <= 0) return `${totalMin}m`;
-      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
-    }
-
-    function getToken() {
-      return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
-    }
-
-    function saveToken(token, remember) {
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-      if (remember) localStorage.setItem(TOKEN_KEY, token);
-      else sessionStorage.setItem(TOKEN_KEY, token);
-    }
-
-    function clearToken() {
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-    }
-
+    function clearToken() { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); }
     function showAuth(msg = "", isErr = true) {
-      $("authView").classList.remove("hidden");
-      $("appView").classList.add("hidden");
-      $("authMsg").className = isErr ? "err" : "info";
-      $("authMsg").textContent = msg;
+      $("authView").classList.remove("hidden"); $("appView").classList.add("hidden");
+      $("authMsg").className = isErr ? "err" : "info"; $("authMsg").textContent = msg;
     }
-
-    function showApp() {
-      $("authView").classList.add("hidden");
-      $("appView").classList.remove("hidden");
-    }
+    function showApp() { $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); }
 
     function buildReportParams(extra = {}) {
       const udise = $("schoolSelect").value || "";
@@ -585,144 +606,166 @@
     async function loadReport() {
       const token = getToken();
       if (!token) { showAuth(); return; }
-      const udise = $("schoolSelect").value || "";
       const params = buildReportParams();
-
-      $("filterPill").classList.toggle("hidden", !udise);
       const banner = $("statusBanner");
-      banner.textContent = "Loading latest synced data (free Render server may take ~30s if waking up)...";
+      banner.textContent = "Loading latest synced data...";
       banner.classList.remove("hidden");
-
       try {
         const res = await fetch(`/report?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store"
+          headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
         });
         if (res.status === 401) {
-          clearToken();
-          showAuth("Invalid token (401 Unauthorized). Please enter a valid REPORT_TOKEN or SYNC_TOKEN.");
+          clearToken(); showAuth("Invalid token (401 Unauthorized). Please enter a valid REPORT_TOKEN or SYNC_TOKEN.");
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         reportData = await res.json();
-        if (selectedDay && !(reportData.daily || []).some((d) => d.day === selectedDay)) {
-          selectedDay = "";
-        }
+        if (selectedDay && !(reportData.daily || []).some((d) => d.day === selectedDay)) selectedDay = "";
         banner.classList.add("hidden");
         showApp();
+        populateToolbarDropdowns();
         renderAll();
       } catch (err) {
-        banner.classList.add("hidden");
-        showApp();
+        banner.classList.add("hidden"); showApp();
         $("metaLine").textContent = `Error loading report: ${err.message}`;
       }
     }
 
-    function renderAll() {
-      if (!reportData) return;
-      const s = reportData.summary || {};
-      $("metaLine").textContent = `Updated ${fmtTime(reportData.generated_at)} IST • Last laptop sync: ${fmtTime(s.last_sync_at)}`;
+    function filteredSchools() {
+      const pF = $("partnerFilter").value || "";
+      const sF = $("stateFilter").value || "";
+      const dF = $("districtFilter").value || "";
+      const uF = $("schoolSelect").value || "";
+      return (reportData?.schools || []).filter((sc) => {
+        if (uF && sc.udise !== uF) return false;
+        if (pF && (sc.partner_name || "") !== pF) return false;
+        if (sF && (sc.state || "") !== sF) return false;
+        if (dF && (sc.district || "") !== dF) return false;
+        return true;
+      });
+    }
+
+    function populateToolbarDropdowns() {
+      const allSc = reportData?.schools || [];
+      const setOpts = (el, vals, allLabel) => {
+        const prev = el.value;
+        el.innerHTML = [`<option value="">${allLabel}</option>`].concat(vals.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`)).join("");
+        if (vals.includes(prev)) el.value = prev;
+      };
+      setOpts($("partnerFilter"), [...new Set(allSc.map((s) => s.partner_name).filter(Boolean))].sort(), "All Partners");
+      setOpts($("stateFilter"), [...new Set(allSc.map((s) => s.state).filter((x) => x && x !== "—"))].sort(), "All States");
+      setOpts($("districtFilter"), [...new Set(allSc.map((s) => s.district).filter((x) => x && x !== "—"))].sort(), "All Districts");
 
       if (!$("schoolSelect").value) {
-        const opts = ['<option value="">All Schools</option>'].concat(
-          (reportData.schools || []).map((sc) =>
-            `<option value="${esc(sc.udise)}">${esc(sc.school)}${sc.udise !== "__unassigned__" ? ` (${esc(sc.udise)})` : ""}</option>`
-          )
-        );
-        $("schoolSelect").innerHTML = opts.join("");
+        $("schoolSelect").innerHTML = ['<option value="">All Schools</option>'].concat(
+          allSc.map((sc) => `<option value="${esc(sc.udise)}">${esc(sc.school)}${sc.udise !== "__unassigned__" ? ` (${esc(sc.udise)})` : ""}</option>`)
+        ).join("");
       }
 
-      const classes = [...new Set(allStudents().map((st) => st.cls).filter((c) => c != null && c !== ""))]
+      const grades = [...new Set(allStudents().map((st) => st.cls).filter((c) => c != null && c !== ""))]
         .sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)));
-      const prevCls = $("classFilter").value;
-      $("classFilter").innerHTML = ['<option value="">All Classes</option>']
-        .concat(classes.map((c) => `<option value="${esc(c)}">Class ${esc(c)}</option>`)).join("");
-      if (classes.map(String).includes(prevCls)) $("classFilter").value = prevCls;
+      for (const el of [$("classFilter"), $("logGradeFilter")]) {
+        const prev = el.value;
+        el.innerHTML = ['<option value="">All Grades</option>'].concat(grades.map((c) => `<option value="${esc(c)}">Grade ${esc(c)}</option>`)).join("");
+        if (grades.map(String).includes(prev)) el.value = prev;
+      }
 
       const versions = [...new Set(allLaptops().map((l) => l.app_version).filter(Boolean))].sort().reverse();
       const prevVer = $("versionFilter").value;
-      $("versionFilter").innerHTML = ['<option value="">All Versions</option>']
-        .concat(versions.map((v) => `<option value="${esc(v)}">v${esc(v)}</option>`)).join("");
+      $("versionFilter").innerHTML = ['<option value="">All Versions</option>'].concat(versions.map((v) => `<option value="${esc(v)}">v${esc(v)}</option>`)).join("");
       if (versions.includes(prevVer)) $("versionFilter").value = prevVer;
+    }
 
+    function allStudents(scopedSchools = null) {
+      const list = [];
+      for (const sc of (scopedSchools || reportData?.schools || [])) {
+        for (const st of (sc.students || [])) {
+          list.push({ ...st, school: sc.school, udise: sc.udise, partner_name: sc.partner_name, state: sc.state, district: sc.district });
+        }
+      }
+      return list;
+    }
+
+    function allLaptops(scopedSchools = null) {
+      const rows = [], seen = new Set();
+      for (const sc of (scopedSchools || reportData?.schools || [])) {
+        for (const l of (sc.laptops || [])) { seen.add(l.laptop_id); rows.push({ ...l, school: sc.school }); }
+      }
+      if (!scopedSchools) {
+        for (const l of (reportData?.unassigned_laptops || [])) {
+          if (!seen.has(l.laptop_id)) rows.push({ ...l, school: "Unassigned / Local Test Laptops" });
+        }
+      }
+      return rows;
+    }
+
+    function renderAll() {
+      if (!reportData) return;
+      const scList = filteredSchools();
+      const stList = allStudents(scList);
+      const lapList = allLaptops(scList);
+      const s = reportData.summary || {};
       const l = s.learning || {};
+      $("metaLine").textContent = `Updated ${fmtTime(reportData.generated_at)} IST • Last laptop sync: ${fmtTime(s.last_sync_at)}`;
+
+      const totSess = scList.reduce((a, x) => a + (x.sessions || 0), 0);
+      const totMin = scList.reduce((a, x) => a + Number(x.minutes || 0), 0);
+      const totLess = scList.reduce((a, x) => a + (x.lessons_done || 0), 0);
+      const realSchools = scList.filter((x) => x.udise !== "__unassigned__").length;
       const kpis = [
-        ["Schools", s.schools ?? 0, "Registered schools", "🏫", "#6366f1"],
-        ["Laptops", s.laptops ?? 0, `${(reportData.unassigned_laptops || []).length} unassigned`, "💻", "#22d3ee"],
-        ["Students", s.students ?? 0, `${s.active_last_7_days ?? 0} active in 7d`, "🎓", "#a855f7"],
-        ["Sessions", s.sessions ?? 0, `${fmtDur(s.minutes)} total time`, "🕒", "#f59e0b"],
-        ["Avg Typing", l.typing_avg_wpm != null ? `${l.typing_avg_wpm} WPM` : "—", l.typing_avg_gain_wpm != null ? `+${l.typing_avg_gain_wpm} WPM gain` : `${l.typing_children ?? 0} typing`, "⌨️", "#3b82f6"],
-        ["Lessons Done", s.lessons_done ?? 0, l.stage1_done_pct != null ? `${l.stage1_done_pct}% Stage 1 done` : "Passed lessons", "✅", "#22c55e"]
+        ["Schools", realSchools, "Active schools", "#4b775b"],
+        ["Laptops", lapList.length, `${(reportData.unassigned_laptops || []).length} unassigned`, "#0ea5e9"],
+        ["Students", stList.length, `${scList.reduce((a, x) => a + (x.active_last_7_days || 0), 0)} active in 7d`, "#6366f1"],
+        ["Sessions", totSess, `${fmtDur(totMin)} total time`, "#d97706"],
+        ["Avg Typing", l.typing_avg_wpm != null ? `${l.typing_avg_wpm} WPM` : "—", l.typing_avg_gain_wpm != null ? `+${l.typing_avg_gain_wpm} WPM gain` : `${l.typing_children ?? 0} typing`, "#2563eb"],
+        ["Lessons Done", totLess, l.stage1_done_pct != null ? `${l.stage1_done_pct}% Stage 1 done` : "Passed lessons", "#16a34a"],
       ];
-      $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub, icon, color]) => `
+      $("kpiGrid").innerHTML = kpis.map(([lbl, val, sub, color]) => `
         <div class="kpi" style="--kpi-color:${color}">
-          <div class="kpi-top">
-            <span class="kpi-label">${esc(lbl)}</span>
-            <span class="kpi-icon">${icon}</span>
-          </div>
+          <div class="kpi-top"><span class="kpi-label">${esc(lbl)}</span></div>
           <div class="kpi-val">${esc(val)}</div>
           <div class="kpi-sub">${esc(sub)}</div>
         </div>
       `).join("");
 
-      renderInsights(l);
-      renderChartAndDaily();
-      renderSchools();
-      renderStudents();
-      renderLaptops();
+      const needCount = stList.filter((st) => st.needs_teacher > 0).length;
+      $("insightsStrip").innerHTML = `
+        <div class="row-flex">
+          <strong>📊 Learning Outcomes</strong>
+          <span class="pill">🏆 Stage 1 Independent: <strong>${l.stage1_alone_pct ?? "—"}%</strong></span>
+          <span class="pill">⌨️ 10+ WPM: <strong>${l.typing_10_wpm_pct ?? "—"}%</strong> · 20+ WPM: <strong>${l.typing_20_wpm_pct ?? "—"}%</strong></span>
+          <span class="pill">💬 Confidence: <strong>${l.confidence_start_avg ?? "—"}/3</strong></span>
+          <span class="pill">🔁 4w Retention: <strong>${l.retention_4w_pct ?? "—"}%</strong></span>
+        </div>
+        <button id="needHelpQuickBtn" class="${needCount ? "" : "ghost"}" style="padding:4px 10px; font-size:12px; ${needCount ? "background:var(--amber-soft); border-color:#fde68a; color:#92400e;" : ""}">⚠️ Needs Teacher Help: <strong>${needCount}</strong></button>
+      `;
+      $("insightsStrip").classList.remove("hidden");
+      $("needHelpQuickBtn").onclick = () => { $("helpFilter").value = needCount ? "help" : ""; switchTab("students"); renderStudents(); };
+
+      renderChartAndDaily(scList);
+      renderSessionLogs(scList);
+      renderSchools(scList);
+      renderStudents(scList);
+      renderLaptops(scList);
     }
 
-    function renderInsights(l) {
-      const strip = $("insightsStrip");
-      const needCount = l.children_needing_teacher ?? 0;
-      const items = [
-        `<span class="pill">🏆 Stage 1 Independent: <strong>${l.stage1_alone_pct ?? "—"}%</strong> (${l.stage1_done_pct ?? "—"}% done)</span>`,
-        `<span class="pill">⌨️ 10+ WPM: <strong>${l.typing_10_wpm_pct ?? "—"}%</strong> · 20+ WPM: <strong>${l.typing_20_wpm_pct ?? "—"}%</strong></span>`,
-        `<span class="pill">💬 Confidence: <strong>${l.confidence_start_avg ?? "—"}/3</strong>${l.confidence_gain_avg != null ? ` (${l.confidence_gain_avg >= 0 ? "+" : ""}${l.confidence_gain_avg})` : ""}</span>`,
-        `<span class="pill">🔁 Retention: 4w <strong>${l.retention_4w_pct ?? "—"}%</strong> · 8w <strong>${l.retention_8w_pct ?? "—"}%</strong></span>`,
-      ];
-      const alertBtn = `<button id="needHelpQuickBtn" class="${needCount ? "" : "ghost"}" style="padding:4px 10px; font-size:12px; ${needCount ? "background:var(--amber-soft); border-color:rgba(245,158,11,.45); color:#fcd34d;" : ""}">⚠️ Needs Teacher Help: <strong>${needCount}</strong></button>`;
-      strip.innerHTML = `<div class="filters-row"><strong>📊 Learning Outcomes</strong>${items.join("")}</div>${alertBtn}`;
-      strip.classList.remove("hidden");
-      $("needHelpQuickBtn").addEventListener("click", () => {
-        $("helpFilter").value = needCount ? "help" : "";
-        switchTab("students");
-        renderStudents();
-      });
-    }
-
-    function renderPeriodStrip() {
-      const strip = $("periodStrip");
-      const daily = reportData?.daily || [];
-      const rows = selectedDay ? daily.filter((d) => d.day === selectedDay) : daily;
+    function renderChartAndDaily(scList = filteredSchools()) {
+      const byDay = {};
+      for (const sc of scList) {
+        for (const d of (sc.daily || [])) {
+          const cur = byDay[d.day] || (byDay[d.day] = { day: d.day, schools_active: 0, students_active: 0, sessions: 0, minutes: 0, lessons_passed: 0 });
+          cur.schools_active += 1;
+          cur.students_active += Number(d.students_active || 0);
+          cur.sessions += Number(d.sessions || 0);
+          cur.minutes = Math.round((cur.minutes + Number(d.minutes || 0)) * 10) / 10;
+          cur.lessons_passed += Number(d.lessons_passed || 0);
+        }
+      }
+      const daily = Object.values(byDay).sort((a, b) => b.day.localeCompare(a.day));
       $("datePill").classList.toggle("hidden", !selectedDay);
       $("datePillVal").textContent = selectedDay;
-      if (!rows.length) {
-        strip.classList.add("hidden");
-        return;
-      }
-      const tot = rows.reduce((acc, d) => ({
-        sessions: acc.sessions + Number(d.sessions || 0),
-        minutes: acc.minutes + Number(d.minutes || 0),
-        lessons: acc.lessons + Number(d.lessons_passed || 0),
-        students: Math.max(acc.students, Number(d.students_active || 0)),
-      }), { sessions: 0, minutes: 0, lessons: 0, students: 0 });
-      const label = selectedDay ? `📅 Selected Date: <strong>${esc(selectedDay)}</strong>` : `📅 Range (${esc($("fromDate").value || "—")} → ${esc($("toDate").value || "—")})`;
-      strip.innerHTML = `
-        <div>${label}</div>
-        <div class="filters-row">
-          <span class="pill">${selectedDay ? `${tot.students} active students` : `${rows.length} active day(s)`}</span>
-          <span class="pill">${tot.sessions} sessions</span>
-          <span class="pill">${fmtDur(tot.minutes)}</span>
-          <span class="pill good">${tot.lessons} lessons passed</span>
-        </div>`;
-      strip.classList.remove("hidden");
-    }
+      $("dailyCount").textContent = `${daily.length} day(s) • click to filter`;
 
-    function renderChartAndDaily() {
-      renderPeriodStrip();
-      const daily = reportData.daily || [];
-      $("dailyCount").textContent = `${daily.length} day(s) • click a bar or row to filter`;
       const metric = $("metricSelect").value || "minutes";
       const asc = [...daily].reverse();
       const maxVal = Math.max(1, ...asc.map((d) => Number(d[metric] || 0)));
@@ -734,17 +777,9 @@
         $("chartBars").innerHTML = asc.map((d) => {
           const val = Number(d[metric] || 0);
           const pct = Math.max(4, Math.round((val / maxVal) * 100));
-          const sel = selectedDay === d.day ? " selected" : "";
-          return `
-            <div class="bar-col${sel}" data-day="${esc(d.day)}" title="${esc(d.day)}: ${esc(val)} (click to filter)">
-              <div class="bar-num">${esc(val)}</div>
-              <div class="bar-fill" style="height:${pct}%"></div>
-            </div>
-          `;
+          return `<div class="bar-col${selectedDay === d.day ? " selected" : ""}" data-day="${esc(d.day)}" title="${esc(d.day)}: ${esc(val)}"><div class="bar-num">${esc(metric === "minutes" ? fmtDur(val) : val)}</div><div class="bar-fill" style="height:${pct}%"></div></div>`;
         }).join("");
-        $("chartLabels").innerHTML = asc.map((d) => `
-          <div class="bar-lbl">${esc(String(d.day || "").slice(5))}</div>
-        `).join("");
+        $("chartLabels").innerHTML = asc.map((d) => `<div class="bar-lbl">${esc(String(d.day || "").slice(5))}</div>`).join("");
       }
 
       $("dailyTableBody").innerHTML = daily.length ? daily.map((d) => `
@@ -760,51 +795,11 @@
 
       const toggleDay = (day) => {
         selectedDay = selectedDay === day ? "" : day;
-        renderChartAndDaily();
-        renderStudents();
+        renderChartAndDaily(); renderSessionLogs(); renderStudents();
       };
       document.querySelectorAll("#chartBars .bar-col[data-day], #dailyTableBody tr[data-day]").forEach((el) => {
         el.addEventListener("click", () => toggleDay(el.dataset.day));
       });
-    }
-
-    function renderSchools() {
-      const schools = reportData.schools || [];
-      $("tabSchoolsCount").textContent = schools.length;
-      $("schoolsTableBody").innerHTML = schools.length ? schools.map((sc) => `
-        <tr class="clickable" data-udise="${esc(sc.udise)}">
-          <td class="school-name" title="${esc(sc.school)}"><strong>${esc(sc.school)}</strong></td>
-          <td><code>${esc(sc.udise)}</code></td>
-          <td>${esc([sc.district, sc.state].filter(Boolean).join(", ") || "—")}</td>
-          <td>${esc(sc.partner_name || "—")}</td>
-          <td class="num">${esc(sc.laptops_now ?? (sc.laptops || []).length)}</td>
-          <td class="num">${esc(sc.student_count ?? (sc.students || []).length)}</td>
-          <td class="num">${esc(sc.active_last_7_days ?? 0)}</td>
-          <td class="num">${esc(sc.sessions ?? 0)}</td>
-          <td class="num">${esc(fmtDur(sc.minutes))}</td>
-          <td class="num"><span class="pill good">${esc(sc.lessons_done ?? 0)}</span></td>
-          <td class="num">${esc(sc.avg_lessons_per_student ?? 0)}</td>
-          <td>${esc(fmtTime(sc.last_sync_at))}</td>
-        </tr>
-      `).join("") : `<tr><td colspan="12" class="muted">No schools synced yet.</td></tr>`;
-
-      document.querySelectorAll("#schoolsTableBody tr[data-udise]").forEach((tr) => {
-        tr.addEventListener("click", () => {
-          $("schoolSelect").value = tr.dataset.udise;
-          switchTab("students");
-          loadReport();
-        });
-      });
-    }
-
-    function allStudents() {
-      const list = [];
-      for (const sc of (reportData.schools || [])) {
-        for (const st of (sc.students || [])) {
-          list.push({ ...st, school: sc.school, udise: sc.udise });
-        }
-      }
-      return list;
     }
 
     const LESSON_TITLES = {
@@ -819,19 +814,127 @@
       if (LESSON_TITLES[id]) return LESSON_TITLES[id];
       const m = /^l(\d+)_(.+)$/.exec(String(id || ""));
       if (!m) return String(id || "");
-      const name = m[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-      return `Stage ${Number(m[1]) + 1} · ${name}`;
+      return `Stage ${Number(m[1]) + 1} · ${m[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
     }
 
-    function renderStudents() {
-      const q = ($("studentSearch").value || "").trim().toLowerCase();
-      const clsF = $("classFilter").value || "";
-      const langF = $("langFilter").value || "";
-      const stageF = $("stageFilter").value || "";
-      const helpF = $("helpFilter").value || "";
-      const sortF = $("sortFilter").value || "recent";
+    function openStudentDrawer(st) {
+      if (!st) return;
+      const tp = st.typing || {}, conf = st.confidence || {};
+      const dailyRows = (st.daily || []).map((d) => `
+        <tr>
+          <td><strong>${esc(d.day)}</strong></td>
+          <td class="num">${esc(d.sessions)}</td>
+          <td class="num">${esc(fmtDur(d.minutes))}</td>
+          <td class="num">${esc(d.attempts)}</td>
+          <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
+          <td class="num">⭐ ${esc(d.stars)}</td>
+        </tr>`).join("");
+      const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(lessonLabel(id))}</span>`).join("");
+      const badgeChips = (st.badges || []).map((b) => `<span class="pill indigo">🏅 ${esc(b)}</span>`).join("");
+      const capChips = (st.capstone || []).map((c) => `<span class="pill amber">🚀 ${esc(c)}</span>`).join("");
+      const hasWpm = tp.latest_wpm != null || tp.best_wpm != null;
+      const wpmSummary = hasWpm
+        ? `${tp.first_wpm ?? "—"} → ${tp.latest_wpm ?? "—"} WPM (Best: ${tp.best_wpm ?? "—"} WPM, Acc: ${tp.latest_accuracy ?? "—"}%, ${fmtDur(st.typing_minutes)} total)`
+        : (st.typing_sessions ? `${st.typing_sessions} practice session(s) (${fmtDur(st.typing_minutes)})` : "No typing tests yet");
+      const confSummary = Object.keys(conf).length ? Object.entries(conf).map(([k, v]) => `${k}: ${v}/3`).join(" · ") : "Not taken yet";
+      const metaParts = [`<span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>`, `<span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>`];
+      if ((st.hints ?? 0) > 0) metaParts.push(`<span>💡 <strong>Hints:</strong> ${esc(st.hints)}</span>`);
+      if ((st.needs_teacher ?? 0) > 0) metaParts.push(`<span class="pill amber">⚠️ Stuck on ${esc(lessonLabel(st.stuck_on || "lesson"))}</span>`);
 
-      let rows = allStudents().map((st) => {
+      $("studentDrawer").innerHTML = `
+        <div class="section-head">
+          <h2>${esc(st.name || st.student_id)} — Progress (${esc(st.school)})</h2>
+          <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
+        </div>
+        <div class="sub" style="margin-bottom:10px;">${metaParts.join("<span>•</span>")}</div>
+        ${(badgeChips || capChips) ? `<div class="chips" style="margin-bottom:10px;">${badgeChips}${capChips}</div>` : ""}
+        <div class="table-wrap" style="max-height:240px;">
+          <table>
+            <thead><tr><th>Date</th><th class="num">Sessions</th><th class="num">Time Used</th><th class="num">Attempts</th><th class="num">Lessons Passed</th><th class="num">Stars</th></tr></thead>
+            <tbody>${dailyRows || '<tr><td colspan="6" class="muted">No daily rows in range</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="sub">Completed Lessons (${(st.lessons_done_list || []).length}):</div>
+          <div class="chips">${doneChips || '<span class="muted">None yet</span>'}</div>
+        </div>`;
+      $("studentDrawer").classList.remove("hidden");
+      $("studentDrawer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderSessionLogs(scList = filteredSchools()) {
+      const q = ($("logSearch").value || "").trim().toLowerCase();
+      const gF = $("logGradeFilter").value || "";
+      const stF = $("logStatusFilter").value || "";
+      const logs = [];
+      for (const st of allStudents(scList)) {
+        for (const d of (st.daily || [])) {
+          if (selectedDay && d.day !== selectedDay) continue;
+          const status = (d.lessons_passed > 0 || d.minutes > 0) ? "Active" : "Opened";
+          if (gF && String(st.cls ?? "") !== gF) continue;
+          if (stF && status !== stF) continue;
+          if (q && ![st.name, st.student_id, st.laptop_id, st.school, st.partner_name, st.state, st.district].some((v) => String(v || "").toLowerCase().includes(q))) continue;
+          logs.push({ st, d, status });
+        }
+      }
+      logs.sort((a, b) => b.d.day.localeCompare(a.d.day) || (b.d.minutes || 0) - (a.d.minutes || 0));
+      $("tabLogsCount").textContent = logs.length;
+      $("logsTotal").textContent = logs.length;
+
+      $("logsTableBody").innerHTML = logs.length ? logs.map(({ st, d, status }, idx) => {
+        const tp = st.typing || {};
+        const place = [st.state, st.district].filter((x) => x && x !== "—").join(", ") || "—";
+        const pillCls = status === "Active" ? "good" : "";
+        return `
+          <tr class="clickable" data-lidx="${idx}">
+            <td><code>${esc(st.laptop_id)}</code></td>
+            <td><strong>${esc(st.name || st.student_id)}</strong></td>
+            <td class="wrap-cell">${esc(st.partner_name || "Sama Digital Foundation")}</td>
+            <td style="white-space:nowrap;">${esc(d.day)}</td>
+            <td class="wrap-cell">${esc(st.school)}</td>
+            <td class="wrap-cell">${esc(place)}</td>
+            <td class="num">${esc(st.cls ?? "—")}</td>
+            <td class="num">${esc(d.sessions)}</td>
+            <td class="num"><strong>${esc(fmtDur(d.minutes))}</strong></td>
+            <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
+            <td class="num">${tp.latest_wpm != null ? `${esc(tp.latest_wpm)}` : "—"}</td>
+            <td class="num">⭐ ${esc(d.stars)}</td>
+            <td><span class="pill ${pillCls}">${esc(status === "Active" ? "Completed" : "Opened")}</span></td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="13" class="muted">No session logs in this date range / filter.</td></tr>`;
+
+      document.querySelectorAll("#logsTableBody tr[data-lidx]").forEach((tr) => {
+        tr.addEventListener("click", () => openStudentDrawer(logs[Number(tr.dataset.lidx)]?.st));
+      });
+    }
+
+    function renderSchools(scList = filteredSchools()) {
+      $("tabSchoolsCount").textContent = scList.length;
+      $("schoolsTableBody").innerHTML = scList.length ? scList.map((sc) => `
+        <tr class="clickable" data-udise="${esc(sc.udise)}">
+          <td class="wrap-cell"><strong>${esc(sc.school)}</strong></td>
+          <td><code>${esc(sc.udise)}</code></td>
+          <td class="wrap-cell">${esc([sc.state, sc.district].filter((x) => x && x !== "—").join(", ") || "—")}</td>
+          <td>${esc(sc.partner_name || "—")}</td>
+          <td class="num">${esc(sc.laptops_now ?? (sc.laptops || []).length)}</td>
+          <td class="num">${esc(sc.student_count ?? (sc.students || []).length)}</td>
+          <td class="num">${esc(sc.active_last_7_days ?? 0)}</td>
+          <td class="num">${esc(sc.sessions ?? 0)}</td>
+          <td class="num">${esc(fmtDur(sc.minutes ?? 0))}</td>
+          <td class="num"><span class="pill good">${esc(sc.lessons_done ?? 0)}</span></td>
+          <td class="num">${esc(sc.avg_lessons_per_student ?? 0)}</td>
+          <td style="white-space:nowrap;">${esc(fmtTime(sc.last_sync_at))}</td>
+        </tr>`).join("") : `<tr><td colspan="12" class="muted">No schools match current filters.</td></tr>`;
+
+      document.querySelectorAll("#schoolsTableBody tr[data-udise]").forEach((tr) => {
+        tr.addEventListener("click", () => { $("schoolSelect").value = tr.dataset.udise; switchTab("sessions"); loadReport(); });
+      });
+    }
+
+    function renderStudents(scList = filteredSchools()) {
+      const q = ($("studentSearch").value || "").trim().toLowerCase();
+      const clsF = $("classFilter").value || "", langF = $("langFilter").value || "", stageF = $("stageFilter").value || "", helpF = $("helpFilter").value || "", sortF = $("sortFilter").value || "recent";
+      let rows = allStudents(scList).map((st) => {
         if (!selectedDay) return st;
         const dRow = (st.daily || []).find((d) => d.day === selectedDay);
         return dRow ? { ...st, _dayRow: dRow } : null;
@@ -842,11 +945,8 @@
         if (helpF === "help" && !(st.needs_teacher > 0)) return false;
         if (helpF === "alone" && !st.stage1_alone) return false;
         if (!q) return true;
-        return [st.name, st.student_id, st.school, st.cls, st.lang].some((v) =>
-          String(v || "").toLowerCase().includes(q)
-        );
+        return [st.name, st.student_id, st.school, st.cls, st.lang].some((v) => String(v || "").toLowerCase().includes(q));
       });
-
       const metricOf = (st, k) => st._dayRow ? Number(st._dayRow[k] || 0) : Number(st[k] || 0);
       rows.sort((a, b) => {
         if (sortF === "lessons") return (b._dayRow ? b._dayRow.lessons_passed : b.lessons_done || 0) - (a._dayRow ? a._dayRow.lessons_passed : a.lessons_done || 0);
@@ -858,207 +958,108 @@
 
       $("tabStudentsCount").textContent = rows.length;
       $("studentDrawer").classList.add("hidden");
-
       $("studentsTableBody").innerHTML = rows.length ? rows.map((st, idx) => {
         const tp = st.typing || {};
-        const wpm = tp.latest_wpm != null ? `${tp.latest_wpm} WPM` : "—";
-        const acc = tp.latest_accuracy != null ? `${tp.latest_accuracy}%` : "—";
         const sess = st._dayRow ? st._dayRow.sessions : (st.sessions ?? 0);
         const mins = st._dayRow ? st._dayRow.minutes : (st.minutes ?? 0);
         const less = st._dayRow ? st._dayRow.lessons_passed : (st.lessons_done ?? 0);
         const stars = st._dayRow ? st._dayRow.stars : (st.stars ?? 0);
-        const statusBadge = st.needs_teacher > 0
-          ? `<span class="pill amber" title="Stuck on: ${esc(st.stuck_on || "lesson")}">⚠️ Needs help</span>`
-          : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>`
-            : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
+        const badge = st.needs_teacher > 0 ? `<span class="pill amber">⚠️ Needs help</span>` : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>` : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
         return `
-        <tr class="clickable" data-sidx="${idx}">
-          <td><strong>${esc(st.name || st.student_id)}</strong></td>
-          <td class="school-name" title="${esc(st.school)}">${esc(st.school)}</td>
-          <td class="num">${esc(st.cls ?? "—")}</td>
-          <td>${esc(st.lang || "—")}</td>
-          <td><span class="pill">Stage ${esc(st.stage ?? 1)}</span></td>
-          <td class="num">${esc(sess)}</td>
-          <td class="num">${esc(fmtDur(mins))}</td>
-          <td class="num"><span class="pill good">${esc(less)}</span></td>
-          <td class="num">${esc(wpm)}</td>
-          <td class="num">${esc(acc)}</td>
-          <td class="num">⭐ ${esc(stars)}</td>
-          <td>${statusBadge}</td>
-          <td>${esc(selectedDay || fmtTime(st.last_session_at))}</td>
-        </tr>
-      `; }).join("") : `<tr><td colspan="13" class="muted">No matching students found${selectedDay ? ` on ${esc(selectedDay)}` : ""}.</td></tr>`;
+          <tr class="clickable" data-sidx="${idx}">
+            <td><strong>${esc(st.name || st.student_id)}</strong></td>
+            <td class="wrap-cell">${esc(st.school)}</td>
+            <td class="num">${esc(st.cls ?? "—")}</td>
+            <td>${esc(st.lang || "—")}</td>
+            <td><span class="pill indigo">Stage ${esc(st.stage ?? 1)}</span></td>
+            <td class="num">${esc(sess)}</td>
+            <td class="num">${esc(fmtDur(mins))}</td>
+            <td class="num"><span class="pill good">${esc(less)}</span></td>
+            <td class="num">${tp.latest_wpm != null ? `${esc(tp.latest_wpm)} WPM` : "—"}</td>
+            <td class="num">${tp.latest_accuracy != null ? `${esc(tp.latest_accuracy)}%` : "—"}</td>
+            <td class="num">⭐ ${esc(stars)}</td>
+            <td>${badge}</td>
+            <td style="white-space:nowrap;">${esc(selectedDay || fmtTime(st.last_session_at))}</td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="13" class="muted">No matching students found.</td></tr>`;
 
       document.querySelectorAll("#studentsTableBody tr[data-sidx]").forEach((tr) => {
-        tr.addEventListener("click", () => {
-          const st = rows[Number(tr.dataset.sidx)];
-          if (!st) return;
-          const tp = st.typing || {};
-          const conf = st.confidence || {};
-          const dailyRows = (st.daily || []).map((d) => `
-            <tr>
-              <td><strong>${esc(d.day)}</strong></td>
-              <td class="num">${esc(d.sessions)}</td>
-              <td class="num">${esc(fmtDur(d.minutes))}</td>
-              <td class="num">${esc(d.attempts)}</td>
-              <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
-              <td class="num">⭐ ${esc(d.stars)}</td>
-            </tr>
-          `).join("");
-          const doneChips = (st.lessons_done_list || []).map((id) => `<span class="pill good">${esc(lessonLabel(id))}</span>`).join("");
-          const badgeChips = (st.badges || []).map((b) => `<span class="pill">🏅 ${esc(b)}</span>`).join("");
-          const capChips = (st.capstone || []).map((c) => `<span class="pill amber">🚀 ${esc(c)}</span>`).join("");
-          const hasWpm = tp.latest_wpm != null || tp.best_wpm != null;
-          const wpmSummary = hasWpm
-            ? `${tp.first_wpm ?? "—"} → ${tp.latest_wpm ?? "—"} WPM (Best: ${tp.best_wpm ?? "—"} WPM, Acc: ${tp.latest_accuracy ?? "—"}%, ${fmtDur(st.typing_minutes)} total)`
-            : (st.typing_sessions ? `${st.typing_sessions} practice session(s) (${fmtDur(st.typing_minutes)})` : "No typing tests yet");
-          const confSummary = Object.keys(conf).length ? Object.entries(conf).map(([k, v]) => `${k}: ${v}/3`).join(" · ") : "Not taken yet";
-          const metaParts = [
-            `<span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>`,
-            `<span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>`,
-          ];
-          if ((st.hints ?? 0) > 0) metaParts.push(`<span>💡 <strong>Hints:</strong> ${esc(st.hints)}</span>`);
-          if ((st.needs_teacher ?? 0) > 0) metaParts.push(`<span class="pill amber">⚠️ Stuck on ${esc(lessonLabel(st.stuck_on || "lesson"))}</span>`);
-          $("studentDrawer").innerHTML = `
-            <div class="section-head">
-              <h2>${esc(st.name || st.student_id)} — Progress (${esc(st.school)})</h2>
-              <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
-            </div>
-            <div class="sub" style="margin-bottom:10px;">
-              ${metaParts.join("<span>•</span>")}
-            </div>
-            ${(badgeChips || capChips) ? `<div class="chips" style="margin-bottom:10px;">${badgeChips}${capChips}</div>` : ""}
-            <div class="table-wrap" style="max-height:240px;">
-              <table>
-                <thead><tr><th>Date</th><th class="num">Sessions</th><th class="num">Minutes</th><th class="num">Attempts</th><th class="num">Lessons Passed</th><th class="num">Stars</th></tr></thead>
-                <tbody>${dailyRows || '<tr><td colspan="6" class="muted">No daily rows in range</td></tr>'}</tbody>
-              </table>
-            </div>
-            <div style="margin-top:12px;">
-              <div class="sub">Completed Lessons (${(st.lessons_done_list || []).length}):</div>
-              <div class="chips">${doneChips || '<span class="muted">None yet</span>'}</div>
-            </div>
-          `;
-          $("studentDrawer").classList.remove("hidden");
-          $("studentDrawer").scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
+        tr.addEventListener("click", () => openStudentDrawer(rows[Number(tr.dataset.sidx)]));
       });
     }
 
-    function allLaptops() {
-      const rows = [];
-      const seen = new Set();
-      for (const sc of (reportData?.schools || [])) {
-        for (const l of (sc.laptops || [])) {
-          seen.add(l.laptop_id);
-          rows.push({ ...l, school: sc.school });
-        }
-      }
-      for (const l of (reportData?.unassigned_laptops || [])) {
-        if (!seen.has(l.laptop_id)) rows.push({ ...l, school: "Unassigned / Local Test Laptops" });
-      }
-      return rows;
-    }
-
-    function renderLaptops() {
+    function renderLaptops(scList = filteredSchools()) {
       const q = ($("laptopSearch").value || "").trim().toLowerCase();
-      const verF = $("versionFilter").value || "";
-      const stF = $("updateStatusFilter").value || "";
-      const unassigned = reportData.unassigned_laptops || [];
-      const rows = allLaptops().filter((l) => {
+      const verF = $("versionFilter").value || "", stF = $("updateStatusFilter").value || "";
+      const unassigned = reportData?.unassigned_laptops || [];
+      const rows = allLaptops(scList).filter((l) => {
         if (verF && String(l.app_version || "") !== verF) return false;
         if (stF && String((l.update_status || {}).status || "") !== stF) return false;
         if (!q) return true;
-        return [l.laptop_id, l.serial_number, l.manufacturer, l.model, l.school].some((v) =>
-          String(v || "").toLowerCase().includes(q)
-        );
+        return [l.laptop_id, l.serial_number, l.manufacturer, l.model, l.school].some((v) => String(v || "").toLowerCase().includes(q));
       });
-
       $("tabLaptopsCount").textContent = rows.length;
       $("unassignedNote").textContent = unassigned.length ? `${unassigned.length} unassigned laptop(s)` : "All laptops assigned";
-
       $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => {
-        const u = l.update_status || {};
-        const st = u.status || "—";
+        const u = l.update_status || {}; const st = u.status || "—";
         const latest = u.latest && u.latest !== l.app_version ? ` → ${u.latest}` : "";
-        const err = u.error ? ` (${u.error})` : "";
         const pillCls = st === "up_to_date" ? "good" : (u.error ? "bad" : "");
         return `
-        <tr>
-          <td class="school-name" title="${esc(l.school)}">${esc(l.school)}</td>
-          <td><code>${esc(l.laptop_id)}</code></td>
-          <td>${esc(l.serial_number || "—")}</td>
-          <td>${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
-          <td class="num">${esc(l.ram_gb ?? "—")}</td>
-          <td><span class="pill">${esc(l.app_version || "—")}</span></td>
-          <td><span class="pill ${pillCls}" title="${esc(err)}">${esc(st + latest)}</span></td>
-          <td>${esc(fmtTime(l.last_sync_at))}</td>
-        </tr>
-      `; }).join("") : `<tr><td colspan="8" class="muted">No matching laptops found.</td></tr>`;
+          <tr>
+            <td class="wrap-cell">${esc(l.school)}</td>
+            <td><code>${esc(l.laptop_id)}</code></td>
+            <td>${esc(l.serial_number || "—")}</td>
+            <td class="wrap-cell">${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
+            <td class="num">${esc(l.ram_gb ?? "—")}</td>
+            <td><span class="pill">v${esc(l.app_version || "—")}</span></td>
+            <td><span class="pill ${pillCls}" title="${esc(u.error || "")}">${esc(st + latest)}</span></td>
+            <td style="white-space:nowrap;">${esc(fmtTime(l.last_sync_at))}</td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="8" class="muted">No matching laptops found.</td></tr>`;
     }
 
     function switchTab(name) {
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-      ["schools", "students", "laptops"].forEach((t) => {
-        $(`tab-${t}`).classList.toggle("hidden", t !== name);
-      });
+      ["sessions", "schools", "students", "laptops"].forEach((t) => $(`tab-${t}`).classList.toggle("hidden", t !== name));
     }
 
     async function downloadCsv() {
-      const token = getToken();
-      if (!token) return;
+      const token = getToken(); if (!token) return;
       const params = buildReportParams({ format: "csv" });
-      const res = await fetch(`/report?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store"
-      });
+      const res = await fetch(`/report?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (!res.ok) return;
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "pragati-report.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "computer-didi-report.csv"; a.click(); URL.revokeObjectURL(url);
     }
 
-    $("loginBtn").addEventListener("click", () => {
-      const t = $("tokenInput").value.trim();
-      if (!t) { showAuth("Please enter a token."); return; }
-      saveToken(t, $("rememberChk").checked);
-      loadReport();
-    });
+    $("loginBtn").addEventListener("click", () => { const t = $("tokenInput").value.trim(); if (!t) return showAuth("Please enter a token."); saveToken(t, $("rememberChk").checked); loadReport(); });
     $("tokenInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
     $("logoutBtn").addEventListener("click", () => { clearToken(); $("tokenInput").value = ""; showAuth("Disconnected.", false); });
     $("refreshBtn").addEventListener("click", loadReport);
+    $("toggleChartBtn").addEventListener("click", () => $("chartsSection").classList.toggle("hidden"));
     $("daysSelect").addEventListener("change", () => { syncDateInputsFromPreset(); loadReport(); });
     $("fromDate").addEventListener("change", () => { $("daysSelect").value = "custom"; loadReport(); });
     $("toDate").addEventListener("change", () => { $("daysSelect").value = "custom"; loadReport(); });
     $("schoolSelect").addEventListener("change", loadReport);
-    $("clearSchoolBtn").addEventListener("click", () => { $("schoolSelect").value = ""; loadReport(); });
-    $("clearDateBtn").addEventListener("click", () => { selectedDay = ""; renderChartAndDaily(); renderStudents(); });
-    $("metricSelect").addEventListener("change", renderChartAndDaily);
-    ["studentSearch", "classFilter", "langFilter", "stageFilter", "helpFilter", "sortFilter"].forEach((id) => {
-      $(id).addEventListener(id === "studentSearch" ? "input" : "change", renderStudents);
+    ["partnerFilter", "stateFilter", "districtFilter"].forEach((id) => $(id).addEventListener("change", renderAll));
+    $("resetFiltersBtn").addEventListener("click", () => {
+      $("daysSelect").value = "30"; syncDateInputsFromPreset();
+      ["schoolSelect", "partnerFilter", "stateFilter", "districtFilter", "logSearch", "logGradeFilter", "logStatusFilter", "studentSearch", "classFilter", "langFilter", "stageFilter", "helpFilter", "laptopSearch", "versionFilter", "updateStatusFilter"].forEach((id) => { $(id).value = ""; });
+      selectedDay = ""; loadReport();
     });
-    let autoTimer = null;
-    $("autoBtn").addEventListener("click", () => {
-      if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-        $("autoBtn").textContent = "⏱ Auto: Off";
-        $("autoBtn").classList.add("ghost");
-      } else {
-        autoTimer = setInterval(loadReport, 60000);
-        $("autoBtn").textContent = "⏱ Auto: 60s";
-        $("autoBtn").classList.remove("ghost");
-      }
-    });
-    ["laptopSearch", "versionFilter", "updateStatusFilter"].forEach((id) => {
-      $(id).addEventListener(id === "laptopSearch" ? "input" : "change", renderLaptops);
-    });
+    $("clearDateBtn").addEventListener("click", () => { selectedDay = ""; renderChartAndDaily(); renderSessionLogs(); renderStudents(); });
+    $("metricSelect").addEventListener("change", () => renderChartAndDaily());
+    ["logSearch", "logGradeFilter", "logStatusFilter"].forEach((id) => $(id).addEventListener(id === "logSearch" ? "input" : "change", () => renderSessionLogs()));
+    ["studentSearch", "classFilter", "langFilter", "stageFilter", "helpFilter", "sortFilter"].forEach((id) => $(id).addEventListener(id === "studentSearch" ? "input" : "change", () => renderStudents()));
+    ["laptopSearch", "versionFilter", "updateStatusFilter"].forEach((id) => $(id).addEventListener(id === "laptopSearch" ? "input" : "change", () => renderLaptops()));
     $("csvBtn").addEventListener("click", downloadCsv);
     document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    let autoTimer = null;
+    $("autoBtn").addEventListener("click", () => {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; $("autoBtn").textContent = "⏱ Auto: Off"; }
+      else { autoTimer = setInterval(loadReport, 60000); $("autoBtn").textContent = "⏱ Auto: 60s"; }
+    });
 
     syncDateInputsFromPreset();
     loadReport();

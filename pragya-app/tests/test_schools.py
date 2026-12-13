@@ -70,12 +70,14 @@ class SchoolDirectoryTests(unittest.TestCase):
                 r = load_directory(store, bundled)
             self.assertEqual((r["source"], len(r["schools"])), ("online", 2))  # saved copy of the online list
             self.assertTrue(store.school("03170513903")["udise_fixed"])
+            store.close()
 
     def test_nothing_anywhere_is_reported(self):
         with tempfile.TemporaryDirectory() as t:
             store = Store(str(Path(t) / "t.db"))
             with patch("urllib.request.urlopen", side_effect=OSError("offline")):
                 r = load_directory(store, Path(t) / "missing.json")
+            store.close()
         self.assertEqual((r["ok"], r["schools"]), (False, []))
 
     def test_shipped_school_list_is_clean(self):
@@ -102,6 +104,7 @@ class SchoolRegistrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.store = Store(str(Path(self.temp.name) / "test.db"))
+        self.addCleanup(self.store.close)
         self.store.replace_schools(normalize(API_ANSWER), "online")
         self.api = Api.__new__(Api)
         self.api._store = self.store
