@@ -33,21 +33,43 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
 
+      # The previous release's file list, so this build can also make a small patch installer for laptops
+      # on that version (first release with files.json: no patch, the full installer as before).
+      - name: Previous release's file list
+        id: prevfiles
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rels = gh release list -R ${{ github.repository }} --exclude-drafts --exclude-pre-releases --json tagName --limit 20 | ConvertFrom-Json
+          $prev = $rels | Where-Object { $_.tagName -ne "${{ github.ref_name }}" } | Select-Object -First 1
+          if (-not $prev) { Write-Host "No previous release."; exit 0 }
+          gh release download $prev.tagName -R ${{ github.repository }} -p files.json -D prevfiles 2>$null
+          if (Test-Path prevfiles\files.json) {
+            "path=$((Resolve-Path prevfiles\files.json).Path)" >> $env:GITHUB_OUTPUT
+            "version=$($prev.tagName -replace '^[vV]', '')" >> $env:GITHUB_OUTPUT
+            Write-Host "Patch base: $($prev.tagName)"
+          } else { Write-Host "$($prev.tagName) has no files.json: full installer only." }
+
       - name: Build installer
         shell: powershell
         working-directory: pragya-app
         env:
           PRAGATI_PYTHON: python
           PRAGATI_VERSION: ${{ steps.ver.outputs.version }}
+          PRAGATI_PREV_FILES: ${{ steps.prevfiles.outputs.path }}
+          PRAGATI_PREV_VERSION: ${{ steps.prevfiles.outputs.version }}
         run: powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer
 
       - name: Checksum
         shell: pwsh
         working-directory: pragya-app/dist
         run: |
-          $h = (Get-FileHash PragatiSetup.exe -Algorithm SHA256).Hash.ToLower()
-          "$h  PragatiSetup.exe" | Set-Content PragatiSetup.exe.sha256 -NoNewline
-          Write-Host "PragatiSetup.exe sha256 $h ($((Get-Item PragatiSetup.exe).Length) bytes)"
+          foreach ($f in Get-ChildItem PragatiSetup.exe, PragatiPatch-*.exe -ErrorAction SilentlyContinue) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($f.Name)" | Set-Content "$($f.FullName).sha256" -NoNewline
+            Write-Host "$($f.Name) sha256 $h ($([math]::Round($f.Length / 1MB, 1)) MB)"
+          }
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -57,6 +79,9 @@ jobs:
           files: |
             pragya-app/dist/PragatiSetup.exe
             pragya-app/dist/PragatiSetup.exe.sha256
+            pragya-app/dist/PragatiPatch-*.exe
+            pragya-app/dist/PragatiPatch-*.exe.sha256
+            pragya-app/dist/files.json
 
   update-test:
     needs: build
