@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Didi — Children's Questions</title>
+<style>
+  :root{--bg:#F7F5F0;--card:#fff;--ink:#1F1B2D;--muted:#6B6580;--line:#E7E1D6;--brand:#4F46E5;--ok:#15803D;--warn:#B45309}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI","Noto Sans","Noto Sans Devanagari",system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;flex:1;min-width:220px}
+  .tabs{display:flex;gap:6px}
+  .tabs button,.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer}
+  .tabs button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .btn.quiet{color:var(--muted)}
+  main{max-width:980px;margin:0 auto;padding:18px 22px 60px}
+  .help{color:var(--muted);margin:0 0 16px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .q .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .q .text{font-size:17px;font-weight:700;flex:1;min-width:200px}
+  .chip{font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#EEF0FF;color:var(--brand)}
+  .chip.warm{background:#FFF3E0;color:var(--warn)}
+  .meta{color:var(--muted);font-size:13px;margin:4px 0 8px}
+  .variants{color:var(--muted);font-size:13.5px;margin:0 0 8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{font-size:12.5px;font-weight:700;color:var(--muted)}
+  textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+  .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .row .sp{flex:1}
+  .merge{font-size:13px;color:var(--muted)}
+  .done{border-color:#BBE5C8;background:#F4FBF6}
+  #auth{max-width:420px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+  #auth input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;margin:10px 0}
+  .empty{color:var(--muted);text-align:center;padding:40px 0}
+  .note{font-size:13px;color:var(--muted)}
+  @media (max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="auth" hidden>
+  <h2 style="margin-top:0">Children's questions</h2>
+  <p class="note">Paste the team's report token. It stays in this browser only.</p>
+  <input id="tok" type="password" autocomplete="off" placeholder="Report token">
+  <button class="btn primary" id="login">Open</button>
+  <p id="authErr" class="note" style="color:#B42318"></p>
+</div>
+<div id="app" hidden>
+  <header>
+    <h1>Computer Didi — questions children asked</h1>
+    <div class="tabs" role="group">
+      <button data-tab="new" aria-pressed="true">To answer <span id="cNew"></span></button>
+      <button data-tab="answered">Answered</button>
+      <button data-tab="ignored">Hidden</button>
+    </div>
+  </header>
+  <main>
+    <p class="help">These questions got no answer from Didi's answer bank. Write a short, simple answer (2–3 sentences, the way you would say it to a class 5 child), then <b>Approve</b>. Every laptop downloads approved answers within about 30 minutes of being online, and from then on answers instantly, even offline. Tick other questions that mean the same, so one answer covers them all.</p>
+    <div id="list"></div>
+  </main>
+</div>
+<script>
+const KEY = "pragati_report_token";
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+const token = () => localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "";
+let tab = "new", data = null;
+
+async function api(path, body) {
+  const res = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store",
+    headers: Object.assign({ Authorization: "Bearer " + token() }, body ? { "Content-Type": "application/json" } : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 503) { showAuth("The server is not set up for this page yet: add REPORT_TOKEN in Render (Environment), redeploy, then open this page again."); throw new Error("503"); }
+  if (res.status === 401) { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); showAuth("That token did not work."); throw new Error("401"); }
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+function showAuth(msg) { $("#app").hidden = true; $("#auth").hidden = false; $("#authErr").textContent = msg || ""; }
+$("#login").onclick = () => { const t = $("#tok").value.trim(); if (!t) return; localStorage.setItem(KEY, t); load(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", x === b)); load(); });
+
+function classes(c) { return Object.entries(c || {}).filter(([k]) => k !== "0").map(([k, v]) => `class ${k}: ${v}`).join(", "); }
+
+function card(q, all) {
+  const c = el("div", { class: "q" });
+  const top = el("div", { class: "top" }, el("div", { class: "text" }, q.question),
+    el("span", { class: "chip" + (q.asked >= 5 ? " warm" : "") }, `asked ${q.asked}×`), el("span", { class: "chip" }, q.lang === "en" ? "English" : "Hindi"));
+  c.append(top);
+  c.append(el("div", { class: "meta" }, `${q.laptops} laptop${q.laptops === 1 ? "" : "s"}${classes(q.classes) ? " · " + classes(q.classes) : ""} · last ${new Date(q.last_seen).toLocaleDateString()}${q.source === "ai" ? " · Didi's AI answered (check it)" : " · Didi had no answer"}`));
+  const other = (q.variants || []).filter(v => v !== q.question);
+  if (other.length) c.append(el("p", { class: "variants" }, "Also asked as: " + other.join(" · ")));
+  if (tab === "ignored") return c;
+  const hi = el("textarea", { placeholder: "हिंदी में जवाब" }); const en = el("textarea", { placeholder: "Answer in English" });
+  (q.lang === "en" ? en : hi).value = q.ai_answer || "";
+  c.append(el("div", { class: "grid" }, el("div", {}, el("label", {}, "Hindi answer"), hi), el("div", {}, el("label", {}, "English answer"), en)));
+  const similar = all.filter(x => x !== q && x.key.split(" ").filter(w => q.key.split(" ").includes(w)).length >= Math.max(1, Math.ceil(q.key.split(" ").length / 2))).slice(0, 4);
+  const ticks = similar.map(x => { const cb = el("input", { type: "checkbox", value: x.key }); return el("label", { class: "merge" }, cb, " " + x.question); });
+  if (ticks.length) c.append(el("div", { class: "row" }, el("span", { class: "merge" }, "Same question?"), ...ticks));
+  const approve = el("button", { class: "btn primary", onclick: async () => {
+    if (!hi.value.trim() && !en.value.trim()) { hi.focus(); return; }
+    approve.disabled = true;
+    const merge = ticks.map(t => t.querySelector("input")).filter(x => x.checked).map(x => x.value);
+    await api("/answers", { key: q.key, questions: [q.question], hi: hi.value, en: en.value, merge_keys: merge });
+    c.classList.add("done"); approve.textContent = "Approved ✓";
+    setTimeout(load, 700);
+  } }, tab === "answered" ? "Save changes" : "Approve");
+  const row = el("div", { class: "row" }, approve, el("span", { class: "sp" }));
+  if (tab === "new") row.append(el("button", { class: "btn quiet", onclick: async () => { await api("/questions/ignore", { keys: [q.key] }); load(); } }, "Not a real question — hide"));
+  if (tab === "answered") {
+    const a = (data.answers || []).find(x => x.key === q.key);
+    if (a) { hi.value = a.a.hi; en.value = a.a.en; }
+    row.append(el("button", { class: "btn quiet", onclick: async () => { await api("/answers/remove", { keys: [q.key] }); load(); } }, "Remove answer"));
+  }
+  c.append(row);
+  return c;
+}
+
+async function load() {
+  if (!token()) return showAuth();
+  try { data = await api(`/questions?status=${tab}`); } catch (e) { if (!/Error: (401|503)/.test(String(e))) $("#list").textContent = "Could not load: " + e; return; }
+  $("#auth").hidden = true; $("#app").hidden = false;
+  $("#cNew").textContent = data.counts && data.counts.new ? `(${data.counts.new})` : "";
+  const list = $("#list"); list.innerHTML = "";
+  if (!data.questions.length) { list.append(el("div", { class: "empty" }, tab === "new" ? "No new questions. Didi knows everything children asked so far 🎉" : "Nothing here.")); return; }
+  for (const q of data.questions) list.append(card(q, data.questions));
+}
+load();
+</script>
+</body>
+</html>

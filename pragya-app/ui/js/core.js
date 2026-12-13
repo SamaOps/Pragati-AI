@@ -501,8 +501,16 @@ P.handleUtterance = async function (text, opts = {}) {
   }
   if (intent) { P.api.log_event(S.student && S.student.id, "voice_command", intent); P.runCommand(intent); return; }
   P.setState("thinking");
-  const res = await P.api.ask(S.student && S.student.id, text, S.lang, S.levelId || null, S.lessonTitle || "");
-  if (opts.quiet && res && res.source === "none") { P.setState("idle"); return; } // a stray word while she waited: let it go
+  // Answers from the bank come back at once. If it takes longer (the AI is thinking), she says so right away,
+  // in a few words, instead of going quiet: a child waits happily when she knows Didi is thinking.
+  let filler = null;
+  const think = setTimeout(() => { if (P.thinkingLine) filler = P.say(P.thinkingLine(), { remember: false }).then(() => P.setState("thinking")); }, 700);
+  let res;
+  try { res = await P.api.ask(S.student && S.student.id, text, S.lang, S.levelId || null, S.lessonTitle || ""); }
+  catch (e) { res = { text: { en: "Sorry, I could not think of that. Ask me again?", hi: "माफ़ करना, मैं सोच नहीं पाई। फिर से पूछोगे?" }, source: "none", alts: [] }; }
+  finally { clearTimeout(think); }
+  if (filler) await filler;
+  if (opts.quiet && !filler && res && res.source === "none") { P.setState("idle"); return; } // a stray word while she waited: let it go
   P.showAnswer(res, opts);
 };
 
@@ -565,16 +573,21 @@ P.suggestQuestions = async function () {
     and (when the question was spoken) listen once more for a follow-up question. */
 P.showAnswer = async function (res, opts = {}) {
   const chips = [], show = res.show || {};
-  if (["faq", "school", "ai"].includes(res.source)) P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
-  if (["faq", "school", "ai"].includes(res.source)) chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
+  if (["faq", "school", "ai", "approved"].includes(res.source)) P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
+  if (["faq", "school", "ai", "approved"].includes(res.source)) chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
   if (show.lesson && P.findLesson(show.lesson) && S.student) chips.push({ icon: "📺", label: { en: "Show me", hi: "मुझे दिखाओ" }, fn: () => { S.run = null; P.go("lesson", { id: show.lesson }); } });
   if (show.guide && S.caps && S.caps.agent) chips.push({ icon: "🖥️", label: { en: "Show me on my laptop", hi: "लैपटॉप पर दिखाओ" }, fn: () => P.api.start_guide(show.guide) });
   for (const a of res.alts || []) chips.push({ icon: "🤔", label: a.t, fn: () => P.answerItem(a.id) });
   chips.push({ icon: "🎤", label: { en: "Ask another", hi: "और पूछो" }, fn: () => P.listen() });
   P.setChips(chips);
   if (res.source === "chat" && res.mood) P.mood(res.mood, 2600); // didi's face: clap, nod, think, smile
+  if (res.source === "chat" && /^(interest|dream):/.test(res.id || "") && P.refreshMyWords) P.refreshMyWords(); // she remembers it
   const spoken = await P.say(res.text);
-  if (opts.voice && S.caps && S.caps.stt.available && !S.busy && S.screen === S.answerScreen) P.listen({ seconds: 6, quiet: true, voice: true });
+  if (opts.voice && S.caps && S.caps.stt.available && !S.busy && S.screen === S.answerScreen) {
+    // a real answer: now and then she asks the child something back, so it feels like a conversation
+    const real = ["faq", "school", "ai", "approved"].includes(res.source);
+    if (!(real && P.askBack && (await P.askBack()))) P.listen({ seconds: 6, quiet: true, voice: true });
+  }
   return spoken;
 };
 /** A "did you mean" chip: answer that question directly. */
@@ -740,6 +753,12 @@ P.sayLocked = function (target) {
 /* ------------------------------------------------------------------ start */
 P.start = async function () {
   P.api = await connectBridge();
+  // The Didi bar's real height, kept up to date (window size, scaling, a two-line caption): the page leaves
+  // exactly that much room at the bottom (app.css --dock-h), so nothing hides behind it on any laptop.
+  const dockEl = document.querySelector(".dock");
+  if (dockEl && "ResizeObserver" in window) {
+    new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", dockEl.offsetHeight + "px")).observe(dockEl);
+  }
   try {
     const [curriculum, intents, faq, safety] = await Promise.all(["content/curriculum.json", "content/intents.json", "content/faq.json", "content/safety.json"].map(loadJson));
     Object.assign(S.content, { curriculum, intents, faq, safety });

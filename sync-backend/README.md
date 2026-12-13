@@ -21,7 +21,11 @@ Receives pseudonymous offline usage batches (`attempt`, `turn`, `rating`) from `
    - `DATABASE_URL` = your Supabase Postgres URI
    - `SYNC_TOKEN` = a secret random token the laptops use to upload (it is in every laptop's config)
    - `REPORT_TOKEN` = a different secret, only for the team, to read reports (`/report`, `/stats`, `/schools`,
-     `/daily`). Never put it on a laptop. Until it is set, `SYNC_TOKEN` also reads reports.
+     `/daily`) and to answer children's questions on `/review`. Never put it on a laptop. Make one with
+     `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` and keep it in the team's password manager.
+     Until it is set, `SYNC_TOKEN` also reads reports, but `/review` stays closed (it changes what every laptop
+     says, so the laptops' token must never open it). Check after deploying: `GET /health` shows
+     `"review": "ready"`.
 5. Click **Deploy Web Service** and copy your Render URL (e.g. `https://pragati-sync.onrender.com`).
 
 ### 3. Connect Pilot Laptops (`pragya.config.json`)

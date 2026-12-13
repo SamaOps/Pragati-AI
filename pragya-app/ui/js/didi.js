@@ -555,8 +555,9 @@
     const lastL = last && P.findLesson(last.lesson_id);
     const streak = (sum.streak || 0) >= 2 ? L2(` Awesome ${sum.streak}-day streak!`, ` वाह, लगातार ${sum.streak} दिन से सीख रहे हो!`) : L2("", "");
     const goal = sum.goal_today ? L2(` Today's goal: ${sum.goal_today}.`, ` आज का लक्ष्य: ${sum.goal_today}।`) : L2("", "");
+    const mine = (P.likesHello && P.likesHello()) || L2("", ""); // "future doctor, ready to learn?"
     const was = lastL ? L2(` Last time you finished ${lastL.title.en}.`, ` पिछली बार तुमने ${lastL.title.hi} पूरा किया था।`) : L2("", "");
-    return L2(`Welcome back ${name()}!${streak.en}${was.en}${goal.en} You can explore new words, play games, or continue with ${next.title.en}.`,
-      `फिर से स्वागत है ${name()}!${streak.hi}${was.hi}${goal.hi} आज तुम नए शब्द सीख सकते हो, खेल खेल सकते हो, या ${next.title.hi} आगे बढ़ा सकते हो।`);
+    return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can explore new words, play games, or continue with ${next.title.en}.`,
+      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज तुम नए शब्द सीख सकते हो, खेल खेल सकते हो, या ${next.title.hi} आगे बढ़ा सकते हो।`);
   };
 })();

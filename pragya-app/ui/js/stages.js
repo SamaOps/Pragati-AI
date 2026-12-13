@@ -42,9 +42,12 @@
       <button class="btn big" id="wOk" data-next>✅ ${esc(tx(L2("Done", "हो गया")))}</button></div>`;
     P.$("[data-back]").onclick = () => P.go("home");
     app().querySelectorAll("[data-w]").forEach((i, k) => { if (k === 0) setTimeout(() => i.focus(), 80); });
+    // what Didi already knows (hobby, dream from talking with her) is filled in, and an empty box never erases it
+    P.api.my_words(s.id).then((old) => app().querySelectorAll("[data-w]").forEach((i) => { if (!i.value && old && old[i.dataset.w]) i.value = old[i.dataset.w]; })).catch(() => {});
     P.$("#wOk").onclick = async () => {
-      const w = {}; app().querySelectorAll("[data-w]").forEach((i) => (w[i.dataset.w] = i.value.replace(/\d{6,}/g, "").trim()));
-      await P.api.set_my_words(s.id, w); P.clap && P.clap(); then();
+      const old = (await P.api.my_words(s.id).catch(() => ({}))) || {};
+      const w = Object.assign({}, old); app().querySelectorAll("[data-w]").forEach((i) => { const v = i.value.replace(/\d{6,}/g, "").trim(); if (v) w[i.dataset.w] = v; });
+      await P.api.set_my_words(s.id, w); if (P.refreshMyWords) P.refreshMyWords(); P.clap && P.clap(); then();
     };
     P.say(L2("Tell me a few words about you. Type them here. Your village, your school, what you like.", "मुझे अपने बारे में कुछ शब्द बताओ। यहाँ टाइप करो। तुम्हारा गाँव, स्कूल, और तुम्हें क्या पसंद है।"));
   }

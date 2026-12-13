@@ -576,31 +576,64 @@ def round_window(window, collapsed_max: int = 150, radius: int = 16, log=print) 
 
         form = window.native
         u32, gdi = ctypes.windll.user32, ctypes.windll.gdi32
+        last = {"shape": None}
 
         def apply(*_):
             try:
+                if "Minimized" in str(getattr(form, "WindowState", "")):
+                    return  # minimized to the taskbar: shaped again when it comes back (SizeChanged)
                 hwnd = form.Handle.ToInt32()
                 try:
                     scale = (u32.GetDpiForWindow(hwnd) or 96) / 96
                 except Exception:  # noqa: BLE001  (older Windows 10)
                     scale = 1.0
                 w, h = int(form.Width), int(form.Height)
-                if w <= collapsed_max * scale and h <= collapsed_max * scale:
+                if w < 8 or h < 8:
+                    return
+                circle = w <= collapsed_max * scale and h <= collapsed_max * scale
+                if circle:
                     rgn = gdi.CreateEllipticRgn(0, 0, w + 1, h + 1)
                 else:
                     d = int(2 * radius * scale)
                     rgn = gdi.CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d)
                 if not u32.SetWindowRgn(hwnd, rgn, True):  # the window owns rgn once this succeeds
                     gdi.DeleteObject(rgn)
+                    log(f"round_window: Windows refused the shape ({w}x{h})")
+                    return
+                shape = f"{'circle' if circle else 'card'} {w}x{h}"
+                if shape != last["shape"]:  # once per change: pragya.log shows the bubble really is round
+                    last["shape"] = shape
+                    log(f"round_window: {shape} (scale {scale:g})")
             except Exception as e:  # noqa: BLE001
                 log(f"round_window: {e}")
 
         form.SizeChanged += apply
+        try:
+            form.DpiChanged += apply  # moved to a screen with other scaling: the shape must follow
+        except Exception:  # noqa: BLE001  (older .NET: SizeChanged still covers it)
+            pass
+        window._pragati_shape = apply  # reshape() runs it again on the window's own thread
         apply()
         return True
     except Exception as e:  # noqa: BLE001
         log(f"round_window: {e}")
         return False
+
+
+def reshape(window, log=print) -> None:
+    """Apply the window's shape again (after a resize from JS), on the window's own UI thread: Windows refuses
+    window calls from other threads, which is how the bubble kept a dark square around it."""
+    apply = getattr(window, "_pragati_shape", None)
+    if not IS_WIN or apply is None:
+        return
+    try:
+        from System import Action  # pythonnet, as used by pywebview on Windows
+
+        form = window.native
+        for delay in (0.0, 0.25, 0.7):  # WinForms finishes a resize a little later
+            threading.Timer(delay, lambda: form.BeginInvoke(Action(apply))).start()
+    except Exception as e:  # noqa: BLE001
+        log(f"reshape: {e}")
 
 
 def make_dpi_aware():

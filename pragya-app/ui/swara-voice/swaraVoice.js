@@ -198,6 +198,42 @@ function splitIntoSentences(text) {
   return (text.match(SENTENCE_PATTERN) || []).map((sentence) => sentence.trim()).filter(Boolean);
 }
 
+// ---------- Remembering short sentences ----------
+// Didi says the same short lines again and again ("शाबाश!", "समझ आया?"). Their audio is kept (only short
+// sentences, at most CACHE_MAX, oldest dropped first: a few MB), so the second time they play at once.
+const CACHE_MAX = 80;
+const CACHE_MAX_CHARS = 90;
+const wavCache = new Map();
+
+function synthesizeRemembered(voice, language, sentence, shouldSkip) {
+  const key = language + '\u0001' + sentence;
+  const hit = wavCache.get(key);
+  if (hit) {
+    wavCache.delete(key); wavCache.set(key, hit); // most recently used last
+    return Promise.resolve(hit);
+  }
+  return voice.synthesize(sentence, shouldSkip).then((blob) => {
+    if (blob && sentence.length <= CACHE_MAX_CHARS) {
+      wavCache.set(key, blob);
+      if (wavCache.size > CACHE_MAX) wavCache.delete(wavCache.keys().next().value);
+    }
+    return blob;
+  });
+}
+
+// Make the audio of lines Didi will surely say, while she is quiet (each job is skipped if she starts talking).
+export async function prewarm(texts, language) {
+  checkLanguage(language);
+  const voice = await getVoice(language);
+  for (const text of texts || []) {
+    for (const sentence of splitIntoSentences(String(text || ''))) {
+      if (sentence.length > CACHE_MAX_CHARS || wavCache.has(language + '\u0001' + sentence)) continue;
+      if (currentSpeech) return; // she started talking: stop warming, the child comes first
+      await synthesizeRemembered(voice, language, sentence, () => currentSpeech !== null).catch(() => {});
+    }
+  }
+}
+
 // ---------- Playing ----------
 
 // Only one thing is spoken at a time: a new speak() stops the previous one.
@@ -237,7 +273,7 @@ export async function speak(text, language) {
     const voice = await getVoice(language);
     // Start making every sentence now (the worker does them in order), so the
     // next one is usually ready by the time the current one finishes playing.
-    const wavPromises = sentences.map((sentence) => voice.synthesize(sentence, () => speech.stopped));
+    const wavPromises = sentences.map((sentence) => synthesizeRemembered(voice, language, sentence, () => speech.stopped));
     wavPromises.forEach((promise) => promise.catch(() => {})); // errors are reported below, not as "unhandled"
 
     for (let i = 0; i < wavPromises.length; i++) {

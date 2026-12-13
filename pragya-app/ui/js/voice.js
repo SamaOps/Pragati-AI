@@ -259,6 +259,16 @@
       if (O.lang && O.lang() === "en") loadEn(); else setTimeout(loadEn, 15000);
     } catch (e) { swara = null; swaraState = "failed"; report("Swara module did not load", e); }
   }
-  window.PragyaVoice = { init, say, stop, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
+  /** Prepare the audio of lines she will surely say (praise, "समझ आया?") while she is quiet: then they play at once. */
+  async function prewarm(lines, lang) {
+    if (!swara || !swara.prewarm || swaraState === "failed") return;
+    const byLang = { hi: [], en: [] };
+    for (const line of lines || []) {
+      const t = clean(typeof line === "string" ? line : (line[lang] || line.en || ""));
+      if (t) for (const [part, pl] of voiceParts(t, lang)) if (byLang[pl]) byLang[pl].push(forVoice(part, pl));
+    }
+    for (const pl of ["hi", "en"]) if (byLang[pl].length) { try { await swara.prewarm(byLang[pl], pl); } catch (e) {} }
+  }
+  window.PragyaVoice = { init, say, stop, prewarm, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
     forVoice, voiceParts, nameToDevanagari, engine: () => (swara ? swaraState : "failed") };
 })();

@@ -298,7 +298,21 @@
   "camera": [
    "camera",
    "कैमरा",
-   "webcam"
+   "webcam",
+   "selfie",
+   "सेल्फी",
+   "सेल्फ़ी",
+   "photo kheech",
+   "photo kheeche",
+   "photo khinch",
+   "photo khichu",
+   "फोटो खींच",
+   "फ़ोटो खींच",
+   "tasveer kheech",
+   "तस्वीर खींच",
+   "take a picture",
+   "take a photo",
+   "click a photo"
   ],
   "headphone": [
    "headphone",
@@ -313,7 +327,10 @@
   "mouse": [
    "mouse",
    "माउस",
-   "maus"
+   "maus",
+   "chuha",
+   "चूहा",
+   "chuhe"
   ],
   "touchpad": [
    "touchpad",
@@ -409,7 +426,13 @@
    "delete ho",
    "डिलीट हो",
    "mit gayi",
-   "मिट गई"
+   "मिट गई",
+   "mitaya",
+   "मिटाया",
+   "mitayi",
+   "मिटाई",
+   "mit gaya",
+   "मिट गया"
   ],
   "space": [
    "spacebar",
@@ -493,7 +516,9 @@
    "हिंदी में लिख",
    "hindi typing",
    "hindi keyboard",
-   "हिंदी टाइपिंग"
+   "हिंदी टाइपिंग",
+   "devanagari",
+   "देवनागरी"
   ],
   "symbol": [
    "@",
@@ -519,7 +544,10 @@
    "copy",
    "कॉपी",
    "nakal",
-   "नकल"
+   "नकल",
+   "dusri jagah le ja",
+   "दूसरी जगह ले जा",
+   "dusri jagah kaise le"
   ],
   "paste": [
    "paste",
@@ -571,7 +599,13 @@
    "icon",
    "icons",
    "आइकन",
-   "आइकॉन"
+   "आइकॉन",
+   "chhoti tasveer",
+   "chhote chitra",
+   "chhoti photo",
+   "छोटी तस्वीर",
+   "छोटे चित्र",
+   "chhote chhote chitra"
   ],
   "window": [
    "window",
@@ -597,7 +631,11 @@
    "छोटा",
    "small",
    "chhoti",
-   "छोटी"
+   "छोटी",
+   "neeche bhej",
+   "niche bhej",
+   "नीचे भेज",
+   "taskbar me bhej"
   ],
   "maximize": [
    "maximize",
@@ -648,7 +686,13 @@
    "roshni",
    "रोशनी",
    "ujala",
-   "उजाला"
+   "उजाला",
+   "chamak",
+   "चमक",
+   "chamak rahi",
+   "chamakdar",
+   "roshni kam",
+   "roshni zyada"
   ],
   "settings": [
    "settings",
@@ -752,7 +796,12 @@
    "wapas laye",
    "wapas laaye",
    "वापस लाएँ",
-   "वापस लाएं"
+   "वापस लाएं",
+   "wapas milega",
+   "kaise milega",
+   "वापस मिलेगा",
+   "कैसे मिलेगा",
+   "undo deleting"
   ],
   "pendrive": [
    "pendrive",
@@ -801,7 +850,15 @@
    "calculator",
    "कैलकुलेटर",
    "hisab",
-   "हिसाब"
+   "हिसाब",
+   "hisab lagane",
+   "हिसाब लगाने",
+   "jod ghatana",
+   "jod ghatao",
+   "जोड़ घटाना",
+   "जोड घटाना",
+   "guna bhag",
+   "गुणा भाग"
   ],
   "word": [
    "ms word",
@@ -820,7 +877,10 @@
    "इंटरनेट",
    "net",
    "online",
-   "ऑनलाइन"
+   "ऑनलाइन",
+   "duniya bhar",
+   "दुनिया भर",
+   "net se jude"
   ],
   "wifi": [
    "wifi",
@@ -858,7 +918,13 @@
   ],
   "password": [
    "password",
-   "पासवर्ड"
+   "पासवर्ड",
+   "gupt shabd",
+   "गुप्त शब्द",
+   "gupt code",
+   "गुप्त कोड",
+   "secret code",
+   "secret word"
   ],
   "otp": [
    "otp",

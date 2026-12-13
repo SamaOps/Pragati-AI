@@ -816,3 +816,77 @@ h2.sec{font-size:24px;margin:10px 0 10px}
 /* read aloud: small words missed (orange, still a pass); every word can be tapped to hear it */
 .words .o{background:#FFF1DC;color:#B45309}
 .words span{cursor:pointer}
+
+/* ---------- every laptop screen: the layout follows the screen's HEIGHT ----------
+   School laptops are often 1366x768 at 125% scaling: only ~1093x614 of page. There the Didi bar, the lesson
+   heading and a fixed 420 px picture did not fit, so the picture was cut and covered. The Didi bar's real
+   height is measured while the app runs (--dock-h, set in core.js), the page leaves exactly that much room,
+   and below 760 px of height everything gets compact and the picture takes the room that is left. */
+main{padding-bottom:calc(var(--dock-h, var(--dock)) + 24px)}
+/* the picture never pushes the step text under the Didi bar, on any screen */
+.pic svg{max-height:min(420px,max(150px,calc(100vh - var(--dock-h, 118px) - 380px)))}
+@media (max-height:860px){
+  body{font-size:18px}
+  main{padding:10px 20px calc(var(--dock-h, var(--dock)) + 16px)}
+  .top{padding:5px 18px;gap:10px}
+  .brand-mark{width:34px;height:34px;border-radius:11px;font-size:18px}
+  .back{min-height:36px;padding:2px 14px;font-size:15px}
+  .lesson-head{gap:10px;margin:4px 0 4px}
+  .lesson-head .badge{width:40px;height:40px;border-radius:12px;font-size:21px}
+  .lesson-head h1{font-size:23px;line-height:1.15}
+  .track{margin-top:8px}
+  .say-big{font-size:19px;margin:0 0 6px}
+  .stage{min-height:0;padding:10px 16px;border-radius:20px;border-width:2px}
+  .pic{min-height:0}
+  .pic svg{max-height:max(140px,calc(100vh - var(--dock-h, 110px) - 315px))}
+  .dock{border-radius:18px 18px 0 0}
+  .dock-in{padding:4px 18px 6px;gap:12px;min-height:0}
+  .mascot{width:58px;height:58px}
+  .talk-hint{font-size:10px;padding:1px 7px}
+  .speech .cap{font-size:16px;line-height:1.3;max-height:2.65em}
+  .speech .you{font-size:13px;min-height:0}
+  .speech .state{font-size:11px}
+  .tool{width:auto;min-width:56px;padding:0 6px;height:50px;border-radius:13px;font-size:11.5px;gap:1px;white-space:nowrap}
+  .tool .i{font-size:18px}
+  .chips{padding:4px 18px 0;gap:6px}
+  .chips button{padding:2px 11px;font-size:13.5px;min-height:30px}
+}
+/* very short (1280x720 at 125%, or a window that is not maximised) */
+@media (max-height:620px){
+  .lesson-head .badge{display:none}
+  .lesson-head h1{font-size:21px}
+  .pic svg{max-height:max(120px,calc(100vh - var(--dock-h, 100px) - 290px))}
+}
+
+/* ---------- lesson screen on any laptop: no stretching, nothing hidden ----------
+   Header in one row (back + title + progress). The lesson card has a comfortable width instead of running
+   edge to edge. On wide, short screens a picture step puts the words beside the picture. Back/Next stick just
+   above the Didi bar, so they are always fully visible and tappable. */
+.lesson-top{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.lesson-top .lesson-head{width:100%}
+.lesson-top .back span{display:inline-block;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.stage,.nav{max-width:1040px;margin-left:auto;margin-right:auto}
+.nav{position:sticky;bottom:calc(var(--dock-h, var(--dock)) + 10px);z-index:6;pointer-events:none}
+.nav .btn{pointer-events:auto}
+.nav .btn.ghost:disabled{visibility:hidden}
+@media (max-height:860px){
+  .lesson-top{flex-direction:row;align-items:center;gap:14px;margin-bottom:8px}
+  .lesson-top .back{flex:none;max-width:34%}
+  .lesson-top .back span{max-width:18ch}
+  .lesson-top .lesson-head{margin:0;flex:1;min-width:0}
+  .lesson-top .lesson-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lesson-top .track{margin:16px 34px 6px 0;height:10px}
+  .lesson-top .track .runner{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:17px;border-width:2px}
+  .lesson-top .track .flag{font-size:20px;right:-30px}
+  .nav{margin-top:10px}
+  .nav .btn{min-height:46px;padding:6px 22px;font-size:18px;border-radius:14px}
+}
+/* wide and short (most school laptops): words left, picture right, like a page in a book */
+@media (max-height:860px) and (min-width:960px){
+  .stage:has(> #body > .pic:only-child){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:24px}
+  .stage:has(> #body > .pic:only-child) .say-big{margin:0;font-size:24px;line-height:1.45}
+  .stage:has(> #body > .pic:only-child) .pic svg{max-height:max(180px,calc(100vh - var(--dock-h, 110px) - 215px))}
+}
+@media (max-height:620px){
+  .lesson-top .badge{display:none}
+}

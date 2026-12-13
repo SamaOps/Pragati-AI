@@ -30,7 +30,7 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "").strip()
 ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history",
-                 "badge", "skill", "help", "survey", "day", "review", "typing"}
+                 "badge", "skill", "help", "survey", "day", "review", "typing", "question"}
 
 
 class SyncEventIn(BaseModel):
@@ -70,6 +70,21 @@ def _check_read(authorization: str | None) -> None:
     """The team reading reports: REPORT_TOKEN when it is set, else SYNC_TOKEN."""
     token = REPORT_TOKEN or SYNC_TOKEN
     if token and not _token_ok(authorization, token):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+def _team_ready() -> bool:
+    """The review page works only with its own long secret, never the laptops' token."""
+    return len(REPORT_TOKEN) >= 16 and REPORT_TOKEN != SYNC_TOKEN
+
+
+def _check_team(authorization: str | None) -> None:
+    """Children's questions and the answers every laptop will speak: the team only. This needs REPORT_TOKEN
+    (never the laptops' SYNC_TOKEN, which is on every laptop), so nobody with a laptop can change what Didi says."""
+    if not _team_ready():
+        raise HTTPException(status_code=503, detail="REPORT_TOKEN is not set on the server (or is the same as SYNC_TOKEN). "
+                                                    "Add a new secret REPORT_TOKEN in Render, Environment, then redeploy.")
+    if not _token_ok(authorization, REPORT_TOKEN):
         raise HTTPException(status_code=401, detail="unauthorized")
 
 
@@ -231,9 +246,123 @@ def analytics_page() -> FileResponse:
     )
 
 
+class AnswerIn(BaseModel):
+    key: str
+    questions: list[str] = []
+    hi: str = ""
+    en: str = ""
+    merge_keys: list[str] = []  # other question groups this answer also covers
+
+
+class KeysIn(BaseModel):
+    keys: list[str]
+
+
+def _answer_items(cur) -> tuple[str, list[dict[str, Any]]]:
+    cur.execute("SELECT COUNT(*), COALESCE(EXTRACT(EPOCH FROM MAX(updated_at)), 0) FROM didi_answers")
+    n, t = cur.fetchone()
+    version = f"{int(n)}-{int(t)}"
+    cur.execute("SELECT id, key, questions, answer_hi, answer_en FROM didi_answers WHERE status = 'approved' ORDER BY id")
+    items = []
+    for aid, key, questions, hi, en in cur.fetchall():
+        if not (hi or en):
+            continue
+        items.append({"id": aid, "key": key, "q": list(questions or [])[:12], "a": {"hi": hi or en, "en": en or hi}})
+    return version, items
+
+
+@app.get("/answers")
+def approved_answers(since: str = "", authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Laptops download the team's approved answers (works with the laptops' sync token)."""
+    _check_auth(authorization)
+    with _connect() as conn, conn.cursor() as cur:
+        version, items = _answer_items(cur)
+    if since and since == version:
+        return {"unchanged": True, "version": version}
+    return {"version": version, "items": items}
+
+
+@app.get("/questions")
+def list_questions(status: str = "new", limit: int = 200, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """The team's review list: most-asked questions first, with the AI's reply as a starting point."""
+    _check_team(authorization)
+    status = status if status in ("new", "answered", "ignored") else "new"
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT key, question, lang, variants, asked, jsonb_array_length(laptops), classes, last_source, ai_answer, "
+            "first_seen, last_seen FROM didi_questions WHERE status = %s ORDER BY asked DESC, last_seen DESC LIMIT %s",
+            (status, max(1, min(1000, int(limit)))))
+        cols = ["key", "question", "lang", "variants", "asked", "laptops", "classes", "source", "ai_answer", "first_seen", "last_seen"]
+        rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+        cur.execute("SELECT status, COUNT(*) FROM didi_questions GROUP BY status")
+        counts = dict(cur.fetchall())
+        _, answers = _answer_items(cur)
+    for r in rows:
+        for k in ("first_seen", "last_seen"):
+            r[k] = r[k].isoformat() if r[k] else None
+    return {"questions": rows, "counts": counts, "answers": answers}
+
+
+@app.post("/answers")
+def approve_answer(body: AnswerIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Approve (or correct) an answer. Every laptop gets it at its next sync."""
+    _check_team(authorization)
+    key = _txt(body.key, 200)
+    hi, en = _txt(body.hi.strip(), 800), _txt(body.en.strip(), 800)
+    if len(key) < 3 or not (hi or en):
+        raise HTTPException(status_code=400, detail="key and an answer are needed")
+    keys = [key] + [_txt(k, 200) for k in body.merge_keys[:20] if k]
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT question, variants FROM didi_questions WHERE key = ANY(%s)", (keys,))
+            qs = [q for q in (_txt(x, 200) for x in body.questions) if q]
+            for question, variants in cur.fetchall():
+                qs += [question] + list(variants or [])
+            qs = list(dict.fromkeys(q for q in qs if q))[:12]
+            cur.execute(
+                "INSERT INTO didi_answers (key, questions, answer_hi, answer_en, status, updated_at) "
+                "VALUES (%s, %s::jsonb, %s, %s, 'approved', now()) ON CONFLICT (key) DO UPDATE SET "
+                "questions = EXCLUDED.questions, answer_hi = EXCLUDED.answer_hi, answer_en = EXCLUDED.answer_en, "
+                "status = 'approved', updated_at = now()",
+                (key, json.dumps(qs, ensure_ascii=False), hi, en))
+            cur.execute("UPDATE didi_questions SET status = 'answered' WHERE key = ANY(%s)", (keys,))
+        conn.commit()
+    return {"ok": True, "questions": qs}
+
+
+@app.post("/answers/remove")
+def remove_answer(body: KeysIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _check_team(authorization)
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE didi_answers SET status = 'removed', updated_at = now() WHERE key = ANY(%s)", (body.keys[:100],))
+            cur.execute("UPDATE didi_questions SET status = 'new' WHERE key = ANY(%s)", (body.keys[:100],))
+        conn.commit()
+    return {"ok": True}
+
+
+@app.post("/questions/ignore")
+def ignore_questions(body: KeysIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Not a real question (noise, a name, a joke): hide it from the review list."""
+    _check_team(authorization)
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE didi_questions SET status = 'ignored' WHERE key = ANY(%s)", (body.keys[:200],))
+        conn.commit()
+    return {"ok": True}
+
+
+@app.get("/review")
+def review_page() -> FileResponse:
+    """The team's page to answer children's questions (needs the report token to load data)."""
+    return FileResponse(os.path.join(os.path.dirname(__file__), "questions.html"), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    # Says only whether things are set up, never a secret: so the team can check a deploy from anywhere.
+    return {"status": "ok", "review": "ready" if _team_ready() else "needs REPORT_TOKEN",
+            "upload_token": "set" if SYNC_TOKEN else "missing"}
 
 
 def _txt(value: Any, limit: int = 120) -> str:
@@ -509,6 +638,31 @@ def _save_didi(cur, kind: str, laptop_id: str, student_id: str, p: dict[str, Any
                      _txt(p.get("goal_next"), 120), when, at))
 
 
+def _save_question(cur, laptop_id: str, p: dict[str, Any]) -> None:
+    """A question the laptop's answer bank could not answer. Grouped by key (same words = same question)."""
+    key, q = _txt(p.get("key"), 200), _txt(p.get("q"), 200)
+    if len(key) < 3 or not q:
+        return
+    lang = "en" if p.get("lang") == "en" else "hi"
+    cls = str(max(0, min(12, _int(p.get("cls")) or 0)))
+    cur.execute(
+        """
+        INSERT INTO didi_questions (key, question, lang, variants, laptops, classes, last_source, ai_answer)
+        VALUES (%s, %s, %s, jsonb_build_array(%s::text), jsonb_build_array(%s::text), jsonb_build_object(%s::text, 1), %s, %s)
+        ON CONFLICT (key) DO UPDATE SET
+          asked = didi_questions.asked + 1,
+          last_seen = now(),
+          last_source = EXCLUDED.last_source,
+          ai_answer = CASE WHEN EXCLUDED.ai_answer <> '' THEN EXCLUDED.ai_answer ELSE didi_questions.ai_answer END,
+          variants = CASE WHEN didi_questions.variants @> EXCLUDED.variants OR jsonb_array_length(didi_questions.variants) >= 8
+                          THEN didi_questions.variants ELSE didi_questions.variants || EXCLUDED.variants END,
+          laptops = CASE WHEN didi_questions.laptops @> EXCLUDED.laptops OR jsonb_array_length(didi_questions.laptops) >= 500
+                         THEN didi_questions.laptops ELSE didi_questions.laptops || EXCLUDED.laptops END,
+          classes = didi_questions.classes || jsonb_build_object(%s::text, COALESCE((didi_questions.classes ->> %s)::int, 0) + 1)
+        """,
+        (key, q, lang, q, laptop_id, cls, _txt(p.get("source"), 12), _txt(p.get("answer"), 600), cls, cls))
+
+
 def _link_unschooled(cur, laptop_id: str) -> None:
     """Rows that arrived before the laptop's school did belong to the laptop's first school."""
     cur.execute(
@@ -594,6 +748,8 @@ def ingest_sync(
                                 "ON CONFLICT DO NOTHING",
                                 (batch.laptop_id, _int(p.get("review_id"), None) or -int(ev.id), _udise(p.get("udise") or "") or current or None,
                                  max(0, min(500, _int(p.get("students")) or 0)), _txt(p.get("note"), 500), _txt(p.get("at"), 40), at))
+                elif ev.kind == "question":  # Didi learns: no name, no student id (see _save_question)
+                    _save_question(cur, batch.laptop_id, p)
                 elif not student_id:
                     continue
                 elif ev.kind == "student_profile":

@@ -50,6 +50,7 @@ jobs:
             "version=$($prev.tagName -replace '^[vV]', '')" >> $env:GITHUB_OUTPUT
             Write-Host "Patch base: $($prev.tagName)"
           } else { Write-Host "$($prev.tagName) has no files.json: full installer only." }
+          exit 0  # a missing files.json is normal (older release); never let gh's exit code fail the build
 
       - name: Build installer
         shell: powershell

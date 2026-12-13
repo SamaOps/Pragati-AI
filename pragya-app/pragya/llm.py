@@ -312,6 +312,8 @@ class Helper:
         # Answering questions the answer bank does not cover (pragya.config.json "ai_answers", on by default).
         self.may_answer = False
         self.memory = None  # AiMemory: saved AI answers, checked by the teacher
+        self.approved = None  # answers.ApprovedAnswers: answers the team approved on the server (offline copy)
+        self.on_question = None  # called with (question, lang, result, scope, name) when the bank had no answer
         self._ask_url = ""
         self._ask_token = ""
         self._lock = threading.Lock()
@@ -625,6 +627,16 @@ class Helper:
 
     def ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default",
             name: str = "", cls: int = 0) -> dict:
+        res = self._ask(question, lang, level_id, lesson_title, on_think, scope, name, cls)
+        if self.on_question and res.get("source") in ("ai", "none"):  # Didi will learn this one (answers.py)
+            try:
+                self.on_question(question, lang, res, scope, name)
+            except Exception as e:  # noqa: BLE001
+                self.log(f"question log: {e}")
+        return res
+
+    def _ask(self, question: str, lang: str, level_id: str | None, lesson_title: str, on_think=None, scope: str = "default",
+             name: str = "", cls: int = 0) -> dict:
         """Returns {'text': {'en','hi'} or str, 'source': 'safety'|'chat'|'faq'|'school'|'ai'|'none', ...}.
         Always returns within about ANSWER_DEADLINE_S seconds."""
         if cls:
@@ -645,6 +657,11 @@ class Helper:
             school_hits = len({c for c in school["item"]["k"] + school["item"]["need"] if c in school["found"]})
             if school_hits > faq_hits:
                 r = dict(r, item=None, alts=[])
+        if self.approved is not None and not r["item"] and not school["item"]:
+            ap = self.approved.match(question)  # the team answered this question for all laptops
+            if ap:
+                return {"text": ap["a"], "source": "approved", "id": f"ans:{ap.get('id', '')}", "alts": [],
+                        "simple": ap.get("simple"), "example": ap.get("example")}
         # A teacher-checked answer is used as written (and is pre-recorded in Pragati's voice).
         # The AI only answers what the answer bank does not cover, and only from our facts.
         if self.ready and self.may_teach and not r["item"] and self.qa.related(question):

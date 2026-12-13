@@ -210,7 +210,35 @@ CREATE INDEX IF NOT EXISTS ix_attempts_student        ON lesson_attempts (laptop
 CREATE INDEX IF NOT EXISTS ix_attempts_udise          ON lesson_attempts (udise);
 
 -- Deny direct public/anon access when hosted on Supabase
+-- Didi learns: questions the answer bank could not answer (no name, no student id), grouped by key,
+-- and the answers the team approved, which every laptop downloads.
+CREATE TABLE IF NOT EXISTS didi_questions (
+  key          TEXT PRIMARY KEY,
+  question     TEXT NOT NULL,
+  lang         TEXT NOT NULL DEFAULT 'hi',
+  variants     JSONB NOT NULL DEFAULT '[]'::jsonb,
+  asked        INTEGER NOT NULL DEFAULT 1,
+  laptops      JSONB NOT NULL DEFAULT '[]'::jsonb,
+  classes      JSONB NOT NULL DEFAULT '{}'::jsonb,
+  last_source  TEXT NOT NULL DEFAULT '',
+  ai_answer    TEXT NOT NULL DEFAULT '',
+  status       TEXT NOT NULL DEFAULT 'new',  -- new | answered | ignored
+  first_seen   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS didi_answers (
+  id          BIGSERIAL PRIMARY KEY,
+  key         TEXT NOT NULL UNIQUE,
+  questions   JSONB NOT NULL DEFAULT '[]'::jsonb,
+  answer_hi   TEXT NOT NULL DEFAULT '',
+  answer_en   TEXT NOT NULL DEFAULT '',
+  status      TEXT NOT NULL DEFAULT 'approved',  -- approved | removed
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 ALTER TABLE partners           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE didi_questions     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE didi_answers       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE schools            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE laptops            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE laptop_assignments ENABLE ROW LEVEL SECURITY;

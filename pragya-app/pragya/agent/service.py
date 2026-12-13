@@ -226,11 +226,9 @@ class OrbApi:
                 y = max(24, min(cur_y - (EXPANDED[1] - COLLAPSED[1]) if cur_y > scr.height - EXPANDED[1] else cur_y, scr.height - h - 72))
             self._win.resize(w, h)
             self._win.move(x, y)
-            _clip_orb_circle(self._win, not expanded)
-            if os.name == "nt":
-                # pywebview resizes asynchronously on the WinForms UI thread; re-apply after resize settles.
-                for delay in (0.1, 0.3, 0.6):
-                    threading.Timer(delay, _clip_orb_circle, args=(self._win, not expanded)).start()
+            # One shaping routine (winos.round_window), run on the window's own thread. The old extra timers
+            # here could fire after a quick open-then-close and strip the circle: a black square around her.
+            winos.reshape(self._win, self._log)
         except Exception as e:  # noqa: BLE001
             self._log(f"orb resize: {e}")
 
@@ -245,68 +243,8 @@ class OrbApi:
             nx = max(4, min((self._win.x or 0) + int(dx), scr.width - w - 4))
             ny = max(20, min((self._win.y or 0) + int(dy), scr.height - h - 4))
             self._win.move(nx, ny)
-            if self._win.width and self._win.width <= COLLAPSED[0] + 16:
-                _clip_orb_circle(self._win, True)
         except Exception:  # noqa: BLE001
             pass
-
-
-def _win_hwnd(win) -> int:
-    import ctypes
-
-    native = getattr(win, "native", None)
-    if native is not None:
-        h = getattr(native, "Handle", None)
-        if h is not None:
-            for attr in ("ToInt64", "ToInt32"):
-                fn = getattr(h, attr, None)
-                if callable(fn):
-                    try:
-                        val = int(fn())
-                        if val:
-                            return val
-                    except Exception:  # noqa: BLE001
-                        pass
-            try:
-                val = int(h)
-                if val:
-                    return val
-            except Exception:  # noqa: BLE001
-                pass
-    return int(ctypes.windll.user32.FindWindowW(None, "Pragati") or 0)
-
-
-def _clip_orb_circle(win, circle: bool) -> None:
-    """On Windows, clip the collapsed 84x84 window to a native Win32 circle so no square backdrop shows."""
-    if os.name != "nt" or not win:
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        hwnd = _win_hwnd(win)
-        if not hwnd:
-            return
-        if not circle:
-            ctypes.windll.user32.SetWindowRgn(hwnd, 0, True)
-            return
-        rect = wintypes.RECT()
-        ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
-        w = max(1, rect.right - rect.left)
-        h = max(1, rect.bottom - rect.top)
-        try:
-            dpi = ctypes.windll.user32.GetDpiForWindow(hwnd) or 96
-            target_w = int(round(COLLAPSED[0] * (dpi / 96.0)))
-            target_h = int(round(COLLAPSED[1] * (dpi / 96.0)))
-            if w > target_w + 12 or h > target_h + 12:
-                w, h = target_w, target_h
-        except Exception:  # noqa: BLE001
-            pass
-        rgn = ctypes.windll.gdi32.CreateEllipticRgn(2, 2, max(3, w - 2), max(3, h - 2))
-        if rgn:
-            ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
-    except Exception:  # noqa: BLE001
-        pass
 
 
 def place_orb():

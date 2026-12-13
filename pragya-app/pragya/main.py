@@ -67,7 +67,17 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
                     self.end_headers()
                     self.wfile.write(body)
                     return
+            # Scripts, styles and content: always ask again (a local check, answered "not modified" in
+            # microseconds), so after an update a laptop never runs yesterday's screens from its cache.
+            # Big voice and model files keep normal caching.
+            self._revalidate = clean_path.endswith((".js", ".mjs", ".css", ".json", ".html"))
             return super().do_GET()
+
+        def end_headers(self):
+            if getattr(self, "_revalidate", False):
+                self.send_header("Cache-Control", "no-cache")
+                self._revalidate = False
+            super().end_headers()
 
         def do_POST(self):
             if not self._local_host():

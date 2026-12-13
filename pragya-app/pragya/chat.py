@@ -27,6 +27,10 @@ STUCK_WINDOW_S = 600.0
 STUCK_LIMIT = 3
 MAX_WORDS = 14
 NUMBER = re.compile("[0-9०-९]{3,}")
+# A real question ("डायनासोर के कितने दाँत थे?") is never taken as just "an answer to didi's question".
+QUESTION = re.compile(r"(?:^|\s)(?:kya|kyaa|kitne|kitna|kitni|kaise|kaisa|kyun|kyon|kyu|kaun|kab|kahan|kaha|konsa|kaunsa|"
+                      r"क्या|कितने|कितना|कितनी|कैसे|कैसा|क्यों|क्यूं|कौन|कब|कहां|कौनसा|"
+                      r"what|how|why|who|when|where|which)(?:\s|$)")
 NAME_WORD = re.compile(r"[a-z\u0900-\u097f]{2,20}")
 INTRO_MAX_WORDS = 12
 
@@ -174,7 +178,7 @@ class Chat:
                     best_a, best_n = a, n
             if best_a is not None:
                 cands.append((best_n + 1, 0, "follow", (asked[0], best_a)))  # the question just asked comes first
-            elif f.get("else") and len(words) <= 8:
+            elif f.get("else") and len(words) <= 8 and not (QUESTION.search(t) or "?" in text):
                 cands.append((0.5, 0, "follow", (asked[0], None)))  # any clear topic ("bye didi") wins over "else"
         for order, (key, f) in enumerate(self.follow.items()):
             trig = self._best(t, f["_direct"])

@@ -18,10 +18,10 @@
     if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
     P.setExplain({ say: step.say, simple: step.simple, example: step.example, topic: lesson.title.en });
     const app = P.$("#app");
-    app.innerHTML = `<button class="back" data-back>← ${esc(P.tx(lv.title))}</button>
+    app.innerHTML = `<div class="lesson-top"><button class="back" data-back title="${esc(P.tx(lv.title))}">← <span>${esc(P.tx(lv.title))}</span></button>
       <div class="lesson-head"><div class="badge">${lesson.icon}</div><div style="flex:1"><h1 style="margin:0">${esc(P.tx(lesson.title))}</h1>
       <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="${lesson.steps.length}" aria-valuenow="${run.i}"><i style="width:${(100 * run.i) / lesson.steps.length}%"></i>
-        <span class="runner" style="left:${(100 * run.i) / lesson.steps.length}%">${esc(S.student.avatar)}</span><span class="flag">🏁</span></div></div></div>
+        <span class="runner" style="left:${(100 * run.i) / lesson.steps.length}%">${esc(S.student.avatar)}</span><span class="flag">🏁</span></div></div></div></div>
       <div class="stage"><p class="say-big" id="sayBig">${esc(P.tx(step.say).replace(/\{name\}/g, S.student.name))}</p><div id="body"></div></div>
       <div class="nav"><button class="btn ghost" id="prev" ${run.i === 0 ? "disabled" : ""}>← ${P.L("back")}</button>
       <button class="btn" id="next" data-next disabled>${P.L("next")} →</button></div>`;
@@ -77,9 +77,12 @@
 
   function quiz(body, step, ctx) {
     let wrong = 0;
-    const right = () => { P.sound("ok"); P.say(L2("Correct! Well done.", "सही जवाब! शाबाश।")); ctx.run.mistakes += Math.min(wrong, 2); S.hook = null; ctx.unlock(true); };
-    const easier = () => (wrong >= 2 && step.hint2) || step.hint || L2("Not this one. Try again!", "यह नहीं। फिर से कोशिश करो!");
-    const miss = () => { wrong++; P.sound("bad"); P.say(easier(), { remember: false }).then(() => S.hook && P.converse(7)); };
+    const right = () => { P.sound("ok"); P.mood && P.mood("clap", 1800); P.say(P.praise ? P.praise(wrong) : L2("Correct! Well done.", "सही जवाब! शाबाश।")); ctx.run.mistakes += Math.min(wrong, 2); S.hook = null; ctx.unlock(true); };
+    const asLine = (x) => (typeof x === "string" ? { en: x, hi: x } : x);
+    const easier = () => (wrong >= 2 && step.hint2) || step.hint || null;
+    // never "wrong": first "almost, look again", then "let's do it together" with an easier hint
+    const miss = () => { wrong++; P.sound("bad"); const h = easier(), g = P.gentle ? P.gentle(wrong) : L2("Not this one. Try again!", "यह नहीं। फिर से कोशिश करो!");
+      P.say(h ? P.joinLines(g, asLine(h)) : g, { remember: false }).then(() => S.hook && P.converse(7)); };
     S.onDontKnow = () => { wrong = Math.max(wrong, 2); return P.say(step.hint2 || step.hint || step.simple || step.say, { remember: false }).then(() => S.hook && P.converse(7)); };
     if (step.hotspots) {
       body.innerHTML = `<div class="pic">${P.pic(step.pic || "laptop")}</div>`;
@@ -129,7 +132,7 @@
       P.sound("ok"); P.confetti();
       P.$("#cst", body).textContent = "✅"; P.$(".spin", body)?.remove();
       await P.api.coach(false); document.body.classList.remove("coach"); S.coach = false;
-      P.say(step.done || L2("Well done!", "शाबाश!")); ctx.unlock(true);
+      P.say(step.done || (P.praiseDone ? P.praiseDone() : L2("Well done!", "शाबाश!"))); ctx.unlock(true);
     };
     const check = async (byButton) => {
       if (finished) return;

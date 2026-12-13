@@ -2,8 +2,9 @@
 Offline-first data sync: queues pseudonymous progress locally in SQLite and uploads
 batches to a lightweight backend whenever the laptop comes online.
 
-Uploads include stable student IDs and learning-use details, but not student names,
-raw audio, or speech transcripts. Records remain queued until the laptop is assigned
+Uploads include stable student IDs and learning-use details, but not student names or raw audio.
+The one piece of text sent is a question the answer bank could not answer (child's name and numbers removed,
+no student id), so the team can approve an answer that every laptop then downloads (answers.py). Records remain queued until the laptop is assigned
 to a school and sync is configured.
 """
 from __future__ import annotations
@@ -11,6 +12,8 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
+import urllib.parse
 import urllib.request
 from typing import Callable
 
@@ -19,11 +22,14 @@ from .store import Store
 
 
 UPLOAD_TIMEOUT_S = 60.0
+ANSWERS_EVERY_S = 1800.0  # look for newly approved answers at most every 30 minutes
 
 class SyncManager:
     def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print,
-                 update_state: Callable[[], dict] | None = None):
+                 update_state: Callable[[], dict] | None = None, answers=None):
         self.store = store
+        self.answers = answers  # answers.ApprovedAnswers: the team's approved answers, downloaded here
+        self._answers_at = 0.0
         self.cfg = config or {}
         self.log = log
         self._update_state = update_state
@@ -44,6 +50,7 @@ class SyncManager:
                 return
             while not self._stop.is_set():
                 self.sync_all()
+                self.fetch_answers()
                 if self._stop.wait(interval_seconds):
                     break
 
@@ -68,6 +75,27 @@ class SyncManager:
             if not res.get("ok") or not res.get("uploaded") or self._stop.is_set():
                 break
         return {**res, "uploaded": total}
+
+    def fetch_answers(self, force: bool = False) -> dict:
+        """Download the answers the team approved (GET <server>/answers). Only when something changed.
+        Offline, or an older server without /answers: nothing happens, the saved copy keeps working."""
+        if self.answers is None or not self.url or (not force and time.monotonic() - self._answers_at < ANSWERS_EVERY_S):
+            return {"ok": False}
+        self._answers_at = time.monotonic()
+        base = self.url.rstrip("/")
+        base = base[: -len("/sync")] if base.endswith("/sync") else base
+        url = f"{base}/answers?" + urllib.parse.urlencode({"since": self.answers.version or ""})
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
+        try:
+            with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001 - offline or old server
+            return {"ok": False, "error": f"{type(e).__name__}"}
+        if not isinstance(data, dict) or data.get("unchanged") or not isinstance(data.get("items"), list):
+            return {"ok": True, "changed": False}
+        n = self.answers.save({"version": str(data.get("version") or ""), "items": data["items"]})
+        self.log(f"sync: {n} approved answers from the team")
+        return {"ok": True, "changed": True, "count": n}
 
     def sync_once(self, batch_size: int = 50) -> dict:
         """Attempt one batch upload. Safe to call offline; returns {'ok', 'uploaded', 'pending'}."""

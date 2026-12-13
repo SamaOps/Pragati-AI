@@ -10,6 +10,8 @@
   const NAME_WORD = /^[a-z\u0900-\u097f]{2,20}$/;
   const norm = (s) => " " + String(s || "").replace(/ँ/g, "ं").toLowerCase().normalize("NFD")
     .replace(/़/g, "").replace(/[^\p{L}\p{M}\p{N}@]+/gu, " ").trim() + " ";
+  // A real question ("डायनासोर के कितने दाँत थे?") is never taken as just "an answer to didi's question" (same as chat.py)
+  const QUESTION = /(?:^|\s)(?:kya|kyaa|kitne|kitna|kitni|kaise|kaisa|kyun|kyon|kyu|kaun|kab|kahan|kaha|konsa|kaunsa|क्या|कितने|कितना|कितनी|कैसे|कैसा|क्यों|क्यूं|कौन|कब|कहां|कौनसा|what|how|why|who|when|where|which)(?:\s|$)/;
   const prep = (list) => (list || []).map((w) => norm(w).trim()).filter(Boolean);
   const best = (t, phrases) => phrases.reduce((n, p) => (t.includes(" " + p + " ") ? Math.max(n, p.split(" ").length) : n), 0);
 
@@ -98,7 +100,7 @@
       const f = c.follow[asked[0]]; let ba = null, bn = 0;
       for (const a of f.answers) { const n = best(t, a._when); if (n > bn) { ba = a; bn = n; } }
       if (ba) cands.push([bn + 1, 0, "follow", [asked[0], ba]]);
-      else if (f.else && words.length <= 8) cands.push([0.5, 0, "follow", [asked[0], null]]); // a clear topic wins
+      else if (f.else && words.length <= 8 && !(QUESTION.test(t) || String(text).includes("?"))) cands.push([0.5, 0, "follow", [asked[0], null]]); // a clear topic wins; a real question is not "an answer"
     }
     Object.entries(c.follow).forEach(([k, f], order) => {
       const trig = best(t, f._direct); if (!trig) return;

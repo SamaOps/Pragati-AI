@@ -52,12 +52,17 @@ class Api:
         from .ai_memory import AiMemory
         self._helper.may_answer = bool(cfg.get("ai_answers", True))
         self._helper.memory = AiMemory(paths.data_dir() / "ai_answers.json")
+        # Questions the answer bank could not answer go to the team; their approved answers come back (answers.py)
+        from .answers import ApprovedAnswers
+        self._helper.approved = ApprovedAnswers(paths.data_dir() / "approved_answers.json")
+        self._helper.on_question = self._report_question
         self._helper.configure_online(
             os.environ.get("PRAGYA_SYNC_URL") or cfg.get("sync_url") or "",
             os.environ.get("PRAGYA_SYNC_TOKEN") or cfg.get("sync_token") or "",
         )
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
-        self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state))
+        self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state),
+                                 answers=self._helper.approved)
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
         self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
 
@@ -404,13 +409,48 @@ class Api:
         st = self._store.student(sid) if sid else None
         res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope, name=(st or {}).get("name", ""),
                                cls=int((st or {}).get("cls") or 0))
-        if res.get("source") in ("faq", "school") or res.get("saved"):  # so "example do" next knows what it is about
+        if res.get("source") in ("faq", "school", "approved") or res.get("saved"):  # so "example do" next knows what it is about
             t = res.get("text")
             self._helper._remember(question, (t.get(lang) or t.get("en", "")) if isinstance(t, dict) else str(t or ""), scope)
+        if sid and res.get("source") == "chat":
+            self._learn_likes(sid, str(res.get("id") or ""))
         ms = int((_t.monotonic() - t0) * 1000)
         self._store.log(sid, "help", {"source": res["source"], "flag": res.get("flag", "")})
         self._store.log_turn(sid, "lessons", question, 1.0, "ask", res["source"], ms)
         return res
+
+    def _learn_likes(self, sid: str, chat_id: str) -> None:
+        """"मुझे क्रिकेट पसंद है", "डॉक्टर बनना है": Didi remembers it (in the child's own words list, kept on this
+        laptop, never uploaded) and brings it up later, in praise and when she welcomes the child back."""
+        key, _, idx = chat_id.partition(":")
+        field = {"interest": "likes", "dream": "dream"}.get(key)
+        if not field or not idx.isdigit() or not self._store.student(sid):
+            return
+        try:
+            answers = self._helper.chat.follow[key]["answers"]
+            word = str(answers[int(idx)]["when"][0])
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+            return
+        if word in ("pata nahi",):
+            return
+        words = self._store.my_words(sid)
+        known = {str(a["when"][0]) for k in ("interest", "dream") for a in self._helper.chat.follow[k]["answers"]}
+        if words.get(field) and words[field] not in known:  # the child typed their own words: keep them
+            return
+        words[field] = word
+        self._store.set_my_words(sid, words)
+
+    def _report_question(self, question: str, lang: str, res: dict, scope: str, name: str = "") -> None:
+        """Queue a question the answer bank could not answer for the team (no name, no student id)."""
+        from .answers import question_event
+        sid = scope.split(":")[0]
+        st = self._store.student(sid) if sid and sid != "guest" else None
+        text = res.get("text")
+        answer = text if res.get("source") == "ai" and isinstance(text, str) else ""
+        ev = question_event(question, lang, res.get("source", ""), answer, int((st or {}).get("cls") or 0),
+                            name or (st or {}).get("name", ""), scope.split(":")[-1])
+        if ev:
+            self._store.enqueue_sync("question", ev)
 
     def start_guide(self, gid: str) -> dict:
         """'Show me on my laptop' from an answer: the desktop helper walks the student through it."""
