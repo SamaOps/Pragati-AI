@@ -2900,6 +2900,21 @@
      },
      "steps": [
       {
+       "kind": "talk",
+       "say": {
+        "en": "Before we test your skills, remember the 3 golden rules of cyber safety: Never share an OTP or password, never click unknown prize links, and only download apps from official sites.",
+        "hi": "टेस्ट से पहले साइबर सुरक्षा के 3 सुनहरे नियम याद रखो: कभी भी «OTP» या «Password» किसी को मत बताओ, अनजान इनाम वाले लिंक पर क्लिक मत करो, और ऐप सिर्फ़ भरोसेमंद वेबसाइट से ही डाउनलोड करो।"
+       },
+       "simple": {
+        "en": "Protect your OTP and password, and verify unknown links with a teacher or parent.",
+        "hi": "अपना OTP और पासवर्ड गुप्त रखें, और अनजान लिंक टीचर या माता-पिता से पूछकर ही खोलें।"
+       },
+       "example": {
+        "en": "A message saying You won 50,000 rupees! Click here is always a trap.",
+        "hi": "«You won 50,000 rupees!» जैसे मैसेज हमेशा धोखा होते हैं।"
+       }
+      },
+      {
        "kind": "quiz",
        "say": {
         "en": "A message says: You won a phone! Click here and share your OTP. What do you do?",
@@ -4434,8 +4449,8 @@
    "icon": "🗣️",
    "color": "#DB2777",
    "title": {
-    "en": "Speak English",
-    "hi": "अंग्रेज़ी बोलना सीखो"
+    "en": "English Speaking & Grammar",
+    "hi": "English Speaking (अंग्रेज़ी बोलना और ग्रामर)"
    },
    "voice": [
     "english",
@@ -4459,8 +4474,8 @@
      "id": "e1_hello",
      "icon": "👋",
      "title": {
-      "en": "Hello and thank you",
-      "hi": "नमस्ते और धन्यवाद"
+      "en": "Greetings & Polite Words",
+      "hi": "अभिवादन और शिष्टाचार (Greetings)"
      },
      "steps": [
       {
@@ -4491,6 +4506,21 @@
        "example": {
         "en": "Your friend gives you a pencil. You say: Thank you!",
         "hi": "दोस्त ने पेंसिल दी। तुम बोलो: «Thank you!»"
+       }
+      },
+      {
+       "kind": "talk",
+       "say": {
+        "en": "In school or an office, polite phrases show confidence: Excuse me, May I come in?, Could you please repeat that?, and Nice to meet you.",
+        "hi": "स्कूल या ऑफिस में ये विनम्र वाक्य आत्मविश्वास दिखाते हैं: «Excuse me» यानी सुनिए, «May I come in?» यानी क्या मैं अंदर आ सकता हूँ, «Could you please repeat that?» यानी कृपया दोबारा बताएंगे, और «Nice to meet you»।"
+       },
+       "simple": {
+        "en": "Polite classroom & workplace English: Excuse me, May I come in?, Could you please repeat that?",
+        "hi": "स्कूल और काम की जगह विनम्र वाक्य: Excuse me, May I come in?, Could you please repeat that?"
+       },
+       "example": {
+        "en": "Excuse me, Ma'am. Could you please explain this step once more?",
+        "hi": "«Excuse me, Ma'am. Could you please explain this step once more?»"
        }
       },
       {
@@ -4649,8 +4679,8 @@
       }
      ],
      "about": {
-      "en": "Hello, please, thank you, sorry",
-      "hi": "हेलो, प्लीज़, थैंक यू, सॉरी"
+      "en": "Hello, Good morning, Please, Thank you, Sorry",
+      "hi": "Hello, Good morning, Please, Thank you, Sorry"
      },
      "stage": "s1"
     },
@@ -4658,8 +4688,8 @@
      "id": "e2_me",
      "icon": "🙋",
      "title": {
-      "en": "Talk about yourself",
-      "hi": "अपने बारे में बोलो"
+      "en": "Introduce Yourself",
+      "hi": "अपना परिचय दें (Introduction)"
      },
      "steps": [
       {
@@ -4690,6 +4720,21 @@
        "example": {
         "en": "I am in class seven. I live in Patna.",
         "hi": "«I am in class seven. I live in Patna.»"
+       }
+      },
+      {
+       "kind": "talk",
+       "say": {
+        "en": "Make your introduction stronger by sharing your interest and goal: My favourite subject is Science. I enjoy learning computer skills. I want to become a teacher.",
+        "hi": "अपना परिचय और बेहतर बनाने के लिए अपनी रुचि और लक्ष्य बताओ: «My favourite subject is Science.» «I enjoy learning computer skills.» «I want to become a teacher.»"
+       },
+       "simple": {
+        "en": "Share your interest & goal: My favourite subject is..., I want to become...",
+        "hi": "अपनी पसंद और लक्ष्य जोड़ें: My favourite subject is..., I want to become..."
+       },
+       "example": {
+        "en": "I am in class eight. My favourite subject is Maths, and I want to become an engineer.",
+        "hi": "«I am in class eight. My favourite subject is Maths, and I want to become an engineer.»"
        }
       },
       {
@@ -4809,8 +4854,8 @@
       }
      ],
      "about": {
-      "en": "My name is... I am in class...",
-      "hi": "अपना नाम, क्लास और जगह बताना"
+      "en": "My name is..., I am in class..., I live in...",
+      "hi": "My name is..., I am in class..., I live in..."
      },
      "stage": "s1"
     },
@@ -4818,8 +4863,8 @@
      "id": "e3_family",
      "icon": "👨‍👩‍👧",
      "title": {
-      "en": "My family",
-      "hi": "मेरा परिवार"
+      "en": "My Family & Friends",
+      "hi": "मेरा परिवार और दोस्त (Family)"
      },
      "steps": [
       {
@@ -5013,191 +5058,8 @@
       }
      ],
      "about": {
-      "en": "Mother, father, brother, sister",
-      "hi": "माँ, पापा, भाई, बहन"
-     },
-     "stage": "s1"
-    },
-    {
-     "id": "e4_body",
-     "icon": "🧍",
-     "title": {
-      "en": "My body",
-      "hi": "मेरा शरीर"
-     },
-     "steps": [
-      {
-       "kind": "talk",
-       "say": {
-        "en": "Body words: head, eyes, ears, nose, mouth, hands, legs. Touch each one as you say it!",
-        "hi": "शरीर के शब्द: सिर «Head», आँखें «Eyes», कान «Ears», नाक «Nose», मुँह «Mouth», हाथ «Hands», पैर «Legs»। बोलते-बोलते उसे छूओ!"
-       },
-       "simple": {
-        "en": "Head is sir, eyes are aankhen.",
-        "hi": "«Head» यानी सिर, «Eyes» यानी आँखें।"
-       },
-       "example": {
-        "en": "I see with my eyes. I hear with my ears.",
-        "hi": "«I see with my eyes.» यानी मैं आँखों से देखता हूँ।"
-       }
-      },
-      {
-       "kind": "game",
-       "game": "match",
-       "say": {
-        "en": "Match the body part with its English word.",
-        "hi": "शरीर के हिस्से को उसके अंग्रेज़ी शब्द से मिलाओ।"
-       },
-       "pairs": [
-        {
-         "icon": "👁️",
-         "label": {
-          "en": "Eyes",
-          "hi": "Eyes"
-         },
-         "say": {
-          "en": "Eyes!",
-          "hi": "«Eyes» यानी आँखें!"
-         }
-        },
-        {
-         "icon": "👂",
-         "label": {
-          "en": "Ears",
-          "hi": "Ears"
-         },
-         "say": {
-          "en": "Ears!",
-          "hi": "«Ears» यानी कान!"
-         }
-        },
-        {
-         "icon": "👃",
-         "label": {
-          "en": "Nose",
-          "hi": "Nose"
-         },
-         "say": {
-          "en": "Nose!",
-          "hi": "«Nose» यानी नाक!"
-         }
-        },
-        {
-         "icon": "👄",
-         "label": {
-          "en": "Mouth",
-          "hi": "Mouth"
-         },
-         "say": {
-          "en": "Mouth!",
-          "hi": "«Mouth» यानी मुँह!"
-         }
-        },
-        {
-         "icon": "✋",
-         "label": {
-          "en": "Hands",
-          "hi": "Hands"
-         },
-         "say": {
-          "en": "Hands!",
-          "hi": "«Hands» यानी हाथ!"
-         }
-        },
-        {
-         "icon": "🦵",
-         "label": {
-          "en": "Legs",
-          "hi": "Legs"
-         },
-         "say": {
-          "en": "Legs!",
-          "hi": "«Legs» यानी पैर!"
-         }
-        }
-       ]
-      },
-      {
-       "kind": "quiz",
-       "say": {
-        "en": "We hear with our ...?",
-        "hi": "हम किससे सुनते हैं? अंग्रेज़ी में बताओ।"
-       },
-       "options": [
-        {
-         "id": "a",
-         "icon": "👃",
-         "label": {
-          "en": "Nose",
-          "hi": "Nose"
-         },
-         "voice": [
-          "nose"
-         ]
-        },
-        {
-         "id": "b",
-         "icon": "👁️",
-         "label": {
-          "en": "Eyes",
-          "hi": "Eyes"
-         },
-         "voice": [
-          "eyes"
-         ]
-        },
-        {
-         "id": "c",
-         "icon": "👂",
-         "label": {
-          "en": "Ears",
-          "hi": "Ears"
-         },
-         "voice": [
-          "ears",
-          "इयर्स"
-         ]
-        }
-       ],
-       "answer": "c",
-       "hint": {
-        "en": "Sound goes into them.",
-        "hi": "आवाज़ इनमें जाती है।"
-       },
-       "hint2": {
-        "en": "Kaan in English: E...",
-        "hi": "कान अंग्रेज़ी में: «E...»"
-       },
-       "simple": {
-        "en": "Kaan is which word?",
-        "hi": "कान कौन सा शब्द है?"
-       },
-       "example": {
-        "en": "Put your hands on your ears. Now the sound is low!",
-        "hi": "कानों पर हाथ रखो। आवाज़ धीमी हो गई!"
-       }
-      },
-      {
-       "kind": "speak",
-       "mode": "read",
-       "text": "I wash my hands and face every morning.",
-       "say": {
-        "en": "Press the mic button and read the sentence out loud. Slow and clear!",
-        "hi": "माइक बटन दबाओ और यह वाक्य ज़ोर से पढ़ो। धीरे और साफ़!"
-       },
-       "simple": {
-        "en": "Press the mic. Read the words one by one.",
-        "hi": "माइक दबाओ। एक-एक शब्द पढ़ो।"
-       },
-       "example": {
-        "en": "Read it like you read aloud in class.",
-        "hi": "जैसे क्लास में ज़ोर से पढ़ते हो, वैसे ही पढ़ो।"
-       }
-      }
-     ],
-     "about": {
-      "en": "Head, eyes, hands, legs",
-      "hi": "सिर, आँखें, हाथ, पैर"
+      "en": "Mother, Father, Brother, Sister, Friend",
+      "hi": "Mother, Father, Brother, Sister, Friend"
      },
      "stage": "s1"
     },
@@ -5205,8 +5067,8 @@
      "id": "e5_things",
      "icon": "🎒",
      "title": {
-      "en": "Things and colours",
-      "hi": "चीज़ें और रंग"
+      "en": "Everyday Objects & Colours",
+      "hi": "रोज़ की वस्तुएँ और रंग (Things & Colours)"
      },
      "steps": [
       {
@@ -5395,8 +5257,8 @@
       }
      ],
      "about": {
-      "en": "Everyday things and colours",
-      "hi": "रोज़ की चीज़ें और रंग"
+      "en": "Book, Pen, Bag, Water, Red, Blue, Green",
+      "hi": "Book, Pen, Bag, Water, Red, Blue, Green"
      },
      "stage": "s1"
     },
@@ -5404,8 +5266,8 @@
      "id": "e6_numbers",
      "icon": "🔢",
      "title": {
-      "en": "Numbers and days",
-      "hi": "गिनती और दिन"
+      "en": "Numbers & Days of the Week",
+      "hi": "गिनती और सप्ताह के दिन (Numbers & Days)"
      },
      "steps": [
       {
@@ -5583,8 +5445,8 @@
       }
      ],
      "about": {
-      "en": "1 to 10 and the 7 days",
-      "hi": "1 से 10 और हफ़्ते के 7 दिन"
+      "en": "1–10 (One to Ten) & Monday to Sunday",
+      "hi": "1–10 (One to Ten) और Monday से Sunday"
      },
      "stage": "s1"
     },
@@ -11799,12 +11661,12 @@
      "id": "s1",
      "icon": "🌱",
      "title": {
-      "en": "Stage 1: First words",
-      "hi": "स्टेज 1: पहले शब्द"
+      "en": "Stage 1: Everyday English Foundations",
+      "hi": "स्टेज 1: रोज़मर्रा की अंग्रेज़ी (Foundations)"
      },
      "about": {
-      "en": "Greetings, yourself, family, body, things, numbers",
-      "hi": "अभिवादन, अपना परिचय, परिवार, शरीर, चीज़ें, गिनती"
+      "en": "Greetings, introductions, family, everyday objects, numbers & days",
+      "hi": "अभिवादन, परिचय, परिवार, दैनिक वस्तुएँ, गिनती और दिन"
      }
     },
     {

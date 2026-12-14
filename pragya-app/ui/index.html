@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pragati AI</title>
+<title>Computer Didi</title>
 <meta name="claude:search" content="Pragati AI is a voice-first learning companion that teaches school children how to use a laptop, in Hindi and English. Children follow a talking guide through a learning map: laptop parts, mouse and keyboard games, the Windows screen, files and folders, everyday tools, the internet, safe app installs and daily work skills. A friendly round mascot at the bottom listens and speaks, like a Siri-style tutor.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:">
 <link rel="stylesheet" href="css/mascot.css">
@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><div class="brand-mark" aria-hidden="true">प्र</div><span>Pragati</span></div>
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" width="26" height="26" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#6366F1" stroke="#fff" stroke-width="1.4" stroke-opacity=".8"/><path d="M7 34c1-7 5-9.5 11-9.5S28 27 29 34Z" fill="#FB923C"/><path d="M8 34c1.2-5.5 3.6-8 6.5-8.5L13 34Z" fill="#FDE68A" opacity=".9"/><circle cx="18" cy="7.5" r="3.4" fill="#2A1A14"/><ellipse cx="18" cy="16" rx="9" ry="9.5" fill="#2A1A14"/><ellipse cx="18" cy="17.2" rx="7.2" ry="7.8" fill="#FFD9B8"/><path d="M10.8 16.5c.4-4.5 3.4-7 7.2-7s6.8 2.5 7.2 7c-1.8-2-4.4-2.8-7.2-2.8s-5.4.8-7.2 2.8Z" fill="#2A1A14"/><circle cx="18" cy="14" r=".9" fill="#DC2626"/><circle cx="15" cy="17" r="1.1" fill="#2A1A14"/><circle cx="21" cy="17" r="1.1" fill="#2A1A14"/><path d="M15.6 20.6c1.4 1.4 3.4 1.4 4.8 0" stroke="#9F1239" stroke-width="1.4" stroke-linecap="round"/></svg></div><span>Computer Didi</span></div>
   <div class="spacer"></div>
   <div class="stats hidden" id="stats" aria-live="polite">
     <span class="stat" title="Stars"><span class="si">⭐</span><b id="starN">0</b></span>
@@ -22,19 +22,19 @@
     <button id="lang-hi" aria-pressed="true">हिंदी</button>
     <button id="lang-en" aria-pressed="false">English</button>
   </div>
-  <button class="back hidden" id="exitToOrb" title="Back to Pragati Assistant">🤖</button>
+  <button class="back hidden" id="exitToOrb" title="Back to Computer Didi">🤖</button>
 </header>
 
 <main id="app" aria-live="polite"></main>
 
-<section class="dock" aria-label="Pragati">
+<section class="dock" aria-label="Computer Didi">
   <div class="chips" id="chips"></div>
   <div class="ask" id="ask">
     <input class="inp" id="askInput" autocomplete="off">
     <button class="btn" id="askSend" data-t="send"></button>
   </div>
   <div class="dock-in">
-    <button class="mascot" id="mascot" aria-label="Talk to Pragati">
+    <button class="mascot" id="mascot" aria-label="Talk to Computer Didi">
       <span class="halo"></span>
       <span class="face-holder" data-pragya-face></span>
       <span class="talk-hint" data-t="tapToTalk"></span>

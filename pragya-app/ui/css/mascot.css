@@ -1,14 +1,14 @@
 /* Pragati didi's face (ui/js/mascot.js). The holder element carries the state class and data-mood. */
 .pm{width:100%;height:100%;display:block;overflow:visible}
-.pm-head{transform-origin:60px 70px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pm-head{transform-origin:60px 62px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .pm-eyes{transform:translate(calc(var(--px,0)*3.2px),calc(var(--py,0)*2.4px));transition:transform .12s}
-.pm-open{transform-origin:60px 65px;transition:transform .08s}
+.pm-open{transform-origin:60px 56px;transition:transform .08s}
 .blink .pm-open{transform:scaleY(.1)}
-.pm-joy,.pm-sad,.pm-talk,.pm-oh{opacity:0}
+.pm-joy,.pm-sad,.pm-talk,.pm-oh,.pm-clap{opacity:0}
 .pm-brows path{transition:transform .25s;transform-box:fill-box;transform-origin:center}
 /* doing */
 .speaking .pm-smile{opacity:0}
-.speaking .pm-talk{opacity:1;transform-origin:60px 83px;animation:pm-talk .26s infinite alternate ease-in-out}
+.speaking .pm-talk{opacity:1;transform-origin:60px 70.5px;animation:pm-talk .26s infinite alternate ease-in-out}
 .speaking .pm-head{animation:pm-nod 1.6s infinite ease-in-out}
 .listening .pm-smile{opacity:0}
 .listening .pm-oh{opacity:1}
@@ -36,6 +36,10 @@
 /* nod (yes, I understood) and clap (a win) */
 [data-mood=nod] .pm-head{animation:pm-yes .5s 2 ease-in-out}
 [data-mood=clap] .pm-open{opacity:0}
-[data-mood=clap] .pm-joy{opacity:1}
+[data-mood=clap] .pm-joy,[data-mood=clap] .pm-clap{opacity:1}
 [data-mood=clap] .pm-head{animation:pm-hop .4s 3 ease-out}
+[data-mood=clap] .pm-hl{animation:pm-clapl .32s 4 alternate ease-in-out}
+[data-mood=clap] .pm-hr{animation:pm-clapr .32s 4 alternate ease-in-out}
 @keyframes pm-yes{0%,100%{transform:translateY(0)}50%{transform:translateY(5px) rotate(1deg)}}
+@keyframes pm-clapl{from{transform:translateX(0)}to{transform:translateX(8px)}}
+@keyframes pm-clapr{from{transform:translateX(0)}to{transform:translateX(-8px)}}

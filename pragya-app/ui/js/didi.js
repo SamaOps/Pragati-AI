@@ -321,71 +321,131 @@
     }
     return out;
   }
-  /** Spaced practice: a game from a lesson finished 1, 3 or 7 days ago; else the one with the most mistakes. */
-  function pickWarmup(sum) {
-    const games = gameSteps(true); if (!games.length) return null;
-    const att = (sum && sum.attempts) || [], day = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); // changes at local midnight
+  const hash = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const ageDays = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  /** What the child finished and when, and where they made mistakes (from the learner summary). */
+  function history(sum) {
     const lastDone = {}, mistakes = {};
-    for (const a of att) {
+    for (const a of (sum && sum.attempts) || []) {
       if (a.passed && !(a.lesson_id in lastDone)) lastDone[a.lesson_id] = a.created_at;
       try { const d = JSON.parse(a.detail || "{}"); if (d.placed) continue; mistakes[a.lesson_id] = Math.max(mistakes[a.lesson_id] || 0, d.mistakes || 0); } catch (e) {}
     }
-    const due = games.filter((g) => lastDone[g.lesson.id] && [1, 3, 7].includes(day(lastDone[g.lesson.id])));
-    if (due.length) return due[new Date().getDate() % due.length];
-    return games.slice().sort((a, b) => (mistakes[b.lesson.id] || 0) - (mistakes[a.lesson.id] || 0))[0];
+    return { lastDone, mistakes };
   }
+  /** Spaced practice: a game from a lesson finished 1, 3, 7 or 14 days ago; else one with mistakes. A different one each day. */
+  function pickWarmup(sum) {
+    const games = gameSteps(true); if (!games.length) return null;
+    const { lastDone, mistakes } = history(sum), seed = dayNo() + hash(S.student && S.student.id);
+    const rich = (g) => (g.step.game === "balloons" ? 1 : 0); // balloons only when nothing richer is learnt
+    const due = games.filter((g) => lastDone[g.lesson.id] && [1, 3, 7, 14].includes(ageDays(lastDone[g.lesson.id])));
+    if (due.length) return due.slice().sort((a, b) => rich(a) - rich(b))[seed % due.length];
+    const ranked = games.slice().sort((a, b) => rich(a) - rich(b) || (mistakes[b.lesson.id] || 0) - (mistakes[a.lesson.id] || 0));
+    return ranked[seed % Math.min(ranked.length, 4)];
+  }
+  /** Recall round: questions from finished lessons, due ones and ones with mistakes first; new ones each day. */
+  function recallQs(sum, n) {
+    const prog = S.progress || {}, { lastDone, mistakes } = history(sum), pool = [];
+    for (const l of P.allLessons()) {
+      if (!(prog[l.id] && prog[l.id].status === "done")) continue;
+      l.steps.forEach((st, i) => { if (st.kind === "quiz" && (st.options || st.hotspots)) pool.push({ lesson: l, step: st, i }); });
+    }
+    const d = dayNo(), score = (q) => {
+      const age = lastDone[q.lesson.id] ? ageDays(lastDone[q.lesson.id]) : 99;
+      return ([1, 3, 7, 14].includes(age) ? 0 : 2) - Math.min(2, mistakes[q.lesson.id] || 0) + ((hash(q.lesson.id + q.i) + d) % 97) / 97;
+    };
+    const out = [], used = new Set();
+    for (const q of pool.sort((a, b) => score(a) - score(b))) { if (used.has(q.lesson.id)) continue; used.add(q.lesson.id); out.push(q); if (out.length >= n) break; }
+    return out;
+  }
+  /** Typing round: a real-life sentence for the child's class, a new one each day. */
   function typingLines() {
-    const s = S.student, school = (S.caps && S.caps.school) || "", words = [s.name];
-    const place = school.split(/[\s,()]+/).find((w) => w.length >= 4 && /^[A-Za-z]+$/.test(w));
-    if (place) words.push(place);
-    words.push(["laptop", "school", "mouse", "keyboard", "save", "file", "folder"][new Date().getDate() % 7]);
-    return words;
+    const s = S.student, who = s.name.replace(/^./, (c) => c.toUpperCase()), cls = parseInt(s.cls, 10) || 6;
+    const easy = ["I go to school every day.", "My school bag is blue.", "I like to read books.", "The sun is very hot today.", "I help my mother at home.",
+      "We play cricket after school.", "I can type on a laptop.", "My friend sits next to me.", "I drink milk in the morning.", "The cat is under the table."];
+    const mid = ["I am learning computer and English skills.", "Practice makes us confident every day.", "Please save the file before you close it.",
+      "I made a folder for my homework.", "The internet helps us find answers.", "Never share your password with anyone.", "I can open Paint and draw a tree.",
+      "Wi-Fi connects the laptop to the internet.", "A good email starts with a greeting.", "My teacher checked my work today."];
+    const pro = ["Could you please help me with this task?", "I would like to apply for this course.", "Please find my resume attached to this email.",
+      "I will complete the work before Friday.", "Thank you for your time and guidance.", "Strong passwords use letters, numbers and symbols.",
+      "I searched online and checked two websites.", "May I know the last date to submit the form?", "I am confident about using a computer.", "Fake messages often ask you to hurry."];
+    const bank = cls <= 6 ? easy.concat(mid.slice(0, 4)) : cls <= 8 ? mid.concat(easy.slice(0, 3)) : pro.concat(mid.slice(3));
+    const i = (dayNo() + hash(s.id)) % bank.length;
+    return [`My name is ${who}.`, bank[i]];
   }
+  P.warmupDue = () => !(S.summary || {}).warmup_done && gameSteps(true).length > 0;
+
+  /* Warm-up, about 3 minutes, a new mix every day: 1) remember (questions from earlier lessons), 2) hands (a game, a little
+     harder each streak day), 3) typing a real-life sentence once typing is learnt. Then straight on to the day's lesson. */
   P.screens.warmup = function (announce) {
     const s = S.student; if (!s) return P.go("profiles");
-    const prog = S.progress || {}, typingOk = P.allLessons().some((l) => l.steps.some((st) => st.kind === "typing") && prog[l.id] && prog[l.id].status === "done");
-    const useTyping = typingOk && new Date().getDate() % 2 === 0;
-    const pick = useTyping ? null : pickWarmup(S.summary);
-    const nextId = P.nextLessonId(), nl = P.findLesson(nextId);
+    const sum = S.summary || {}, prog = S.progress || {};
+    const typingOk = P.allLessons().some((l) => l.steps.some((st) => st.kind === "typing") && prog[l.id] && prog[l.id].status === "done");
+    const pick = pickWarmup(sum), qs = P.quizStep ? recallQs(sum, (sum.streak || 0) >= 3 ? 3 : 2) : [];
+    const nextId = (S.params && S.params.thenLesson) || P.nextLessonId(), nl = P.findLesson(nextId);
+    const rounds = [];
+    if (qs.length) rounds.push({ k: "recall", icon: "🧠", t: L2("Remember", "याद करो") });
+    rounds.push({ k: "game", icon: "🎮", t: L2("Hands", "हाथ चलाओ") });
+    if (typingOk) rounds.push({ k: "type", icon: "⌨️", t: L2("Type", "टाइप करो") });
+    const LIMIT = 60 * (rounds.length + 1);
     app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
       <div class="lesson-head"><div class="badge">🔥</div><div style="flex:1"><h1 style="margin:0">${esc(tx(L2("Warm-up", "वार्म-अप")))}</h1>
-      <p class="muted" style="margin:0">${esc(tx(useTyping ? L2("Typing practice with your own words", "अपने शब्दों से टाइपिंग") : pick ? pick.lesson.title : L2("Pop the balloons", "गुब्बारे फोड़ो")))}</p></div><div class="timer" id="tm">2:00</div></div>
-      <div class="stage"><p class="say-big" id="sayBig"></p><div id="body"></div></div>`;
+      <p class="muted" style="margin:0">${esc(tx(L2("A new mix every day", "हर दिन नया मिक्स")))}</p></div><div class="timer" id="tm"></div></div>
+      <div class="wu-rounds" id="wuR"></div><div class="stage"><p class="say-big" id="sayBig"></p><div id="body"></div></div>`;
     P.$("[data-back]").onclick = () => P.go("home");
-    const body = P.$("#body"), t0 = Date.now();
-    let over = false;
-    const finish = (res) => {
-      if (over) return; over = true; clearInterval(tick);
-      const secs = Math.round((Date.now() - t0) / 1000);
-      P.api.start_warmup(s.id, useTyping ? "typing" : pick ? pick.step.game : "balloons");
-      if (!useTyping) P.api.log_skill(s.id, "game:" + (pick ? pick.step.game : "balloons"), "seconds", secs, pick ? pick.lesson.id : null);
-      P.clap();
+    const body = P.$("#body"), t0 = Date.now(), alive = () => document.body.contains(body);
+    let over = false, r = -1, right = 0, asked = 0;
+    const dots = () => { P.$("#wuR").innerHTML = rounds.map((x, k) => `<span class="${k < r ? "done" : k === r ? "now" : ""}">${k < r ? "✓" : x.icon} ${esc(tx(x.t))}</span>`).join(""); };
+    const finish = () => {
+      if (over || !alive()) return; over = true; clearInterval(tick); r = rounds.length; dots();
+      const secs = Math.round((Date.now() - t0) / 1000), game = pick ? pick.step.game : "balloons";
+      P.api.start_warmup(s.id, game);
+      P.api.log_skill(s.id, "game:" + game, "seconds", secs, pick ? pick.lesson.id : null);
+      if (asked) P.api.log_skill(s.id, "recall", "right", right, null);
+      P.clap(); P.$("#sayBig").textContent = "";
       body.innerHTML = `<div class="center"><h2>🔥 ${esc(tx(L2("Warm-up done!", "वार्म-अप पूरा!")))}</h2>
+        ${asked ? `<p class="lead">🧠 ${esc(tx(L2(`You remembered ${right} of ${asked}`, `${asked} में से ${right} याद रहे`)))}</p>` : ""}
         ${nl ? `<button class="btn big pulse" id="toLesson" data-next>${nl.icon} ${esc(tx(L2("Now something new:", "अब कुछ नया:")))} ${esc(tx(nl.title))} →</button>` : ""}
         <button class="btn ghost" id="toHome">🏠 ${esc(P.L("home"))}</button></div>`;
       if (nl) P.$("#toLesson").onclick = () => { S.run = null; P.go("lesson", { id: nextId }); };
       P.$("#toHome").onclick = () => P.go("home");
-      P.api.learner_summary(s.id).then((sum) => { S.summary = sum; P.checkBadges(sum); });
-      P.say(L2("Warm-up done! Your fingers are ready. Now let us learn something new.", "वार्म-अप हो गया! तुम्हारी उंगलियाँ तैयार हैं। अब कुछ नया सीखते हैं।"));
+      P.api.learner_summary(s.id).then((x) => { S.summary = x; P.checkBadges(x); });
+      const mem = asked && right === asked ? L2(" You remembered everything!", " तुम्हें सब याद था!") : asked ? L2(" We will practise the rest again.", " बाकी हम फिर से दोहराएँगे।") : L2("", "");
+      P.say(L2(`Warm-up done!${mem.en} Now let us learn something new.`, `वार्म-अप हो गया!${mem.hi} अब कुछ नया सीखते हैं।`));
     };
     const tick = setInterval(() => {
-      if (!document.body.contains(body)) return clearInterval(tick);
-      const left = Math.max(0, 120 - Math.round((Date.now() - t0) / 1000));
-      const tm = P.$("#tm"); if (tm) tm.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-      if (!left) finish(null);
+      if (!alive()) return clearInterval(tick);
+      const left = Math.max(0, LIMIT - Math.round((Date.now() - t0) / 1000)), tm = P.$("#tm");
+      if (tm) tm.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+      if (!left) finish();
     }, 1000);
-    if (useTyping) {
-      const run = { detail: {}, mistakes: 0 };
-      const step = { kind: "typing", lines: typingLines(), say: L2("Type these words. Your name first!", "ये शब्द टाइप करो। पहले अपना नाम!") };
-      P.$("#sayBig").textContent = tx(step.say);
-      P.typingStep(body, step, { run, announce, lesson: { id: "warmup" }, idx: 0, unlock: () => finish(run.detail) });
-    } else {
-      const st = pick ? pick.step : { kind: "game", game: "balloons", count: 8, say: L2("Pop the balloons!", "गुब्बारे फोड़ो!") };
-      P.$("#sayBig").textContent = tx(st.say || L2("Let's play!", "चलो खेलते हैं!"));
-      P.games[st.game](body, st, () => finish(null));
-      P.helpLadder({ body, lessonId: "warmup", step: 0, say: st, together: () => P.say(st.simple || st.say) });
-      if (announce) P.say(L2(`Warm-up time, ${s.name}! Two minutes. ${tx(st.say) ? "" : ""}`, `वार्म-अप का समय, ${s.name}! बस दो मिनट।`)).then(() => st.say && P.say(st.say));
+    const next = () => { if (over || !alive()) return; r++; dots(); if (r >= rounds.length) return finish(); ({ recall, game, type })[rounds[r].k](); };
+    function recall(q = 0) {
+      if (q >= qs.length) return next();
+      const item = qs[q], run = { mistakes: 0 }, step = item.step;
+      asked++; P.$("#sayBig").textContent = tx(step.say || L2("Do you remember?", "याद है?"));
+      let done = false;
+      P.quizStep(body, step, { lesson: item.lesson, run, idx: q, announce: false,
+        unlock: () => { if (done) return; done = true; if (!run.mistakes) right++; setTimeout(() => !over && alive() && recall(q + 1), 1400); } });
+      const intro = q === 0 ? L2(`Warm-up time, ${s.name}! Round one: do you remember this?`, `वार्म-अप का समय, ${s.name}! पहला राउंड: क्या तुम्हें यह याद है?`) : null;
+      if (step.say) P.say(intro && P.joinLines ? P.joinLines(intro, step.say) : step.say).then(() => S.hook && !over && alive() && P.converse && P.converse(7));
     }
+    function game() {
+      const base = pick ? pick.step : { kind: "game", game: "balloons", count: 8, say: L2("Pop the balloons!", "गुब्बारे फोड़ो!") };
+      const st = typeof base.count === "number" ? Object.assign({}, base, { count: base.count + Math.min(6, sum.streak || 0) }) : base;
+      P.$("#sayBig").textContent = tx(st.say || L2("Let's play!", "चलो खेलते हैं!"));
+      body.innerHTML = "";
+      P.games[st.game](body, st, () => { P.confetti(); setTimeout(next, 900); });
+      P.helpLadder({ body, lessonId: "warmup", step: 1, say: st, together: () => P.say(st.simple || st.say) });
+      P.say(L2(`Now your hands. ${tx(st.say) || ""}`, `अब हाथ चलाओ। ${tx(st.say) || ""}`));
+    }
+    function type() {
+      const run = { detail: {}, mistakes: 0 };
+      const step = { kind: "typing", lines: typingLines(), say: L2("Last round: type these lines. Your name first!", "आख़िरी राउंड: ये लाइनें टाइप करो। पहले अपना नाम!") };
+      P.$("#sayBig").textContent = tx(step.say); body.innerHTML = "";
+      P.typingStep(body, step, { run, announce: true, lesson: { id: "warmup" }, idx: 2, unlock: () => setTimeout(next, 600) });
+    }
+    next(); // each round speaks its own instructions, so nothing waits for Didi to finish talking
   };
 
   /* ---------------------------------------------------------------- playground: every game you have opened */
@@ -553,10 +613,15 @@
   P.welcomeBack = function (next) {
     const sum = S.summary || {}, last = (sum.attempts || []).find((a) => a.passed);
     const lastL = last && P.findLesson(last.lesson_id);
+    const needWarmup = P.warmupDue();
     const streak = (sum.streak || 0) >= 2 ? L2(` Awesome ${sum.streak}-day streak!`, ` वाह, लगातार ${sum.streak} दिन से सीख रहे हो!`) : L2("", "");
     const goal = sum.goal_today ? L2(` Today's goal: ${sum.goal_today}.`, ` आज का लक्ष्य: ${sum.goal_today}।`) : L2("", "");
     const mine = (P.likesHello && P.likesHello()) || L2("", ""); // "future doctor, ready to learn?"
     const was = lastL ? L2(` Last time you finished ${lastL.title.en}.`, ` पिछली बार तुमने ${lastL.title.hi} पूरा किया था।`) : L2("", "");
+    if (needWarmup) {
+      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, let's do a quick 2-minute warm-up to get ready, then we will continue with ${next.title.en}.`,
+        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले 2 मिनट का वार्म-अप कर लें ताकि दिमाग़ और उंगलियाँ तैयार हो जाएँ, फिर ${next.title.hi} आगे सीखेंगे।`);
+    }
     return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can explore new words, play games, or continue with ${next.title.en}.`,
       `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज तुम नए शब्द सीख सकते हो, खेल खेल सकते हो, या ${next.title.hi} आगे बढ़ा सकते हो।`);
   };

@@ -293,7 +293,11 @@
         { big: "🔒", t: L2("Never tell AI your phone number, home address, or password.", "AI को अपना फ़ोन नंबर, घर का पता या पासवर्ड कभी मत बताओ।") },
       ],
       practise: { kind: "spot", say: L2("Is it safe to write this to an AI? Tap Safe or Not safe.", "क्या यह AI को लिखना सुरक्षित है? 'सुरक्षित' या 'सुरक्षित नहीं' दबाओ।"), items: [
-        ["Explain how plants make food, in 3 points.", true], ["My phone number is 98xxxxxx10.", false], ["Write a short poem about rain.", true], ["My password is pinky123.", false], ["I live at house 14, near the temple, ...", false]] },
+        [L2("Explain how plants make food, in 3 points.", "पौधे भोजन कैसे बनाते हैं, 3 बिंदुओं में बताओ।"), true],
+        [L2("My phone number is 98xxxxxx10.", "मेरा फ़ोन नंबर 98xxxxxx10 है।"), false],
+        [L2("Write a short poem about rain.", "बारिश पर एक छोटी कविता लिखो।"), true],
+        [L2("My password is pinky123.", "मेरा पासवर्ड pinky123 है।"), false],
+        [L2("I live at house 14, near the temple, ...", "मैं मकान नंबर 14, मंदिर के पास रहता हूँ, ..."), false]] },
       quiz: [Q(L2("What is a prompt?", "प्रॉम्प्ट क्या है?"), [L2("What you ask the AI", "जो तुम AI से माँगते हो"), L2("A part of the mouse", "माउस का एक हिस्सा"), L2("A game", "एक खेल")], 0),
         Q(L2("Can AI give a wrong answer?", "क्या AI गलत जवाब दे सकता है?"), [L2("Yes, sometimes", "हाँ, कभी-कभी"), L2("No, never", "नहीं, कभी नहीं")], 0, L2("So we always check.", "इसलिए हम हमेशा जाँचते हैं।")),
         Q(L2("What is safe to tell an AI?", "AI को क्या बताना सुरक्षित है?"), [L2("My home address", "मेरे घर का पता"), L2("My class and what I want to learn", "मेरी कक्षा और मैं क्या सीखना चाहता हूँ"), L2("My password", "मेरा पासवर्ड")], 1)] },
@@ -331,7 +335,12 @@
         { big: "❌ ➜ ✅", t: L2('"Rain?" is a weak prompt. "I am a class 6 student. Explain how rain is made, in 4 simple points." is strong.', '"Rain?" कमज़ोर प्रॉम्प्ट है। "I am a class 6 student. Explain how rain is made, in 4 simple points." मज़बूत है।') },
       ],
       practise: { kind: "sort", say: L2("Which part is this? Tap who, what or format.", "यह कौन-सा हिस्सा है? 'कौन', 'क्या' या 'रूप' दबाओ।"), items: [
-        ["I am a class 9 student.", "who"], ["Write a job application for a shop.", "what"], ["in 5 short lines", "format"], ["I am a farmer's daughter.", "who"], ["Make a study plan for maths.", "what"], ["in a table", "format"]] },
+        [L2("I am a class 9 student.", "मैं कक्षा 9 का छात्र हूँ।"), "who"],
+        [L2("Write a job application for a shop.", "दुकान में काम के लिए अर्ज़ी लिखो।"), "what"],
+        [L2("in 5 short lines", "5 छोटी लाइनों में"), "format"],
+        [L2("I am a farmer's daughter.", "मैं एक किसान की बेटी हूँ।"), "who"],
+        [L2("Make a study plan for maths.", "गणित की पढ़ाई का टाइम-टेबल बनाओ।"), "what"],
+        [L2("in a table", "एक तालिका (टेबल) में"), "format"]] },
       quiz: [Q(L2("Which prompt is better?", "कौन-सा प्रॉम्प्ट बेहतर है?"), [L2('"Maths plan"', '"Maths plan"'), L2('"I am a class 8 student. Make a 7-day maths plan, in a table."', '"I am a class 8 student. Make a 7-day maths plan, in a table."')], 1),
         Q(L2('"Explain rain." What is missing?', '"Explain rain." इसमें क्या कमी है?'), [L2("Who I am and the format", "मैं कौन हूँ और रूप"), L2("Nothing", "कुछ नहीं")], 0),
         Q(L2('"in 3 points" is which part?', '"in 3 points" कौन-सा हिस्सा है?'), [L2("📄 Format", "📄 रूप"), L2("🙋 Who", "🙋 कौन"), L2("🎯 What", "🎯 क्या")], 0)] },
@@ -343,7 +352,11 @@
         { big: "🔁", t: L2("Not what you wanted? Change your prompt: add who you are or the format, and ask again.", "जो चाहिए था वो नहीं मिला? प्रॉम्प्ट बदलो: बताओ तुम कौन हो या किस रूप में चाहिए, और फिर पूछो।") },
       ],
       practise: { kind: "spot", yes: L2("Right", "सही"), no: L2("Wrong", "गलत"), say: L2("The AI said this. Is it right or wrong?", "AI ने यह कहा। क्या यह सही है या गलत?"), items: [
-        ["The sun rises in the east.", true], ["2 + 2 = 5", false], ["Delhi is the capital of India.", true], ["Fish live on trees.", false], ["Water boils at 100 °C.", true]] },
+        [L2("The sun rises in the east.", "सूरज पूर्व दिशा में उगता है।"), true],
+        [L2("2 + 2 = 5", "2 + 2 = 5"), false],
+        [L2("Delhi is the capital of India.", "दिल्ली भारत की राजधानी है।"), true],
+        [L2("Fish live on trees.", "मछलियाँ पेड़ों पर रहती हैं।"), false],
+        [L2("Water boils at 100 °C.", "पानी 100 °C पर उबलता है।"), true]] },
       quiz: [Q(L2("The AI's answer is too long. What do you do?", "AI का जवाब बहुत लंबा है। क्या करोगे?"), [L2('Ask again: "in 3 short points"', 'फिर पूछो: "in 3 short points"'), L2("Give up", "छोड़ दो")], 0),
         Q(L2("How can you check a fact?", "किसी बात को कैसे जाँचोगे?"), [L2("Book or teacher", "किताब या टीचर"), L2("Just believe it", "बस मान लो")], 0),
         Q(L2("Did the AI write your homework for you?", "क्या AI को तुम्हारा होमवर्क लिखना चाहिए?"), [L2("No: AI helps me understand, I do my own work", "नहीं: AI समझने में मदद करता है, काम मैं खुद करता हूँ"), L2("Yes, copy it", "हाँ, कॉपी कर लो")], 0)] },
@@ -410,7 +423,7 @@
       const show = () => {
         if (i >= p.items.length) { box.innerHTML = `<div class="center"><div class="big-ic">🎯</div><h2>${right}/${p.items.length}</h2></div>`; return doneBtn(tx(L2(`${right} of ${p.items.length} right.`, `${p.items.length} में से ${right} सही।`))); }
         const [txt, ok] = p.items[i];
-        box.innerHTML = `${dots(p.items.length, i)}<div class="spot-card">“${esc(txt)}”</div><div class="row" style="justify-content:center"><button class="btn big ok" data-a="1">👍 ${esc(tx(yes))}</button><button class="btn big bad" data-a="0">👎 ${esc(tx(no))}</button></div><p class="lead center" id="fb"></p>`;
+        box.innerHTML = `${dots(p.items.length, i)}<div class="spot-card">“${esc(tx(txt))}”</div><div class="row" style="justify-content:center"><button class="btn big ok" data-a="1">👍 ${esc(tx(yes))}</button><button class="btn big bad" data-a="0">👎 ${esc(tx(no))}</button></div><p class="lead center" id="fb"></p>`;
         const pick = (a) => { const good = a === ok; right += good ? 1 : 0; P.sound(good ? "ok" : "pop");
           P.$("#fb").innerHTML = good ? "✅ " + esc(tx(L2("Correct!", "सही!"))) : "❌ " + esc(tx(L2(`It is "${ok ? yes.en : no.en}".`, `यह "${ok ? yes.hi : no.hi}" है।`)));
           box.querySelectorAll("[data-a]").forEach((b) => (b.disabled = true)); setTimeout(() => { i++; show(); }, 1300); };
@@ -467,7 +480,7 @@
       const show = () => {
         if (i >= p.items.length) { box.innerHTML = `<div class="center"><div class="big-ic">🧪</div><h2>${right}/${p.items.length}</h2></div>`; return doneBtn(tx(L2(`${right} of ${p.items.length} right.`, `${p.items.length} में से ${right} सही।`))); }
         const [txt, part] = p.items[i];
-        box.innerHTML = `${dots(p.items.length, i)}<div class="spot-card">“${esc(txt)}”</div><div class="formula big">${Object.entries(PART).map(([k, [ic, l]]) => `<button class="fp" data-p="${k}">${ic} ${esc(tx(l))}</button>`).join("")}</div><p class="lead center" id="fb"></p>`;
+        box.innerHTML = `${dots(p.items.length, i)}<div class="spot-card">“${esc(tx(txt))}”</div><div class="formula big">${Object.entries(PART).map(([k, [ic, l]]) => `<button class="fp" data-p="${k}">${ic} ${esc(tx(l))}</button>`).join("")}</div><p class="lead center" id="fb"></p>`;
         const pick = (k) => { const ok = k === part; right += ok ? 1 : 0; P.sound(ok ? "ok" : "pop");
           box.querySelector(`[data-p="${part}"]`).classList.add("on");
           P.$("#fb").innerHTML = ok ? "✅ " + esc(tx(L2("Correct!", "सही!"))) : "❌ " + esc(tx(L2(`This is "${PART[part][1].en}".`, `यह "${PART[part][1].hi}" है।`)));
@@ -535,13 +548,29 @@
       app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
         <div class="coach-hero"><div class="ring-box">${ring(nDone / UNITS.length, `<b>${nDone}/${UNITS.length}</b><small>${esc(tx(L2("units", "भाग")))}</small>`)}</div>
           <div style="flex:1"><h1 style="margin:0">🤖 ${esc(tx(L2("AI coach", "AI कोच")))}</h1>
-          <p class="lead" style="margin:4px 0 10px">${esc(tx(L2("Learn a little English and how to talk to AI. Every unit: learn, practise, then a small quiz.", "थोड़ी अंग्रेज़ी और AI से बात करना सीखो। हर भाग में: सीखो, अभ्यास करो, फिर छोटा टेस्ट।")))}</p>
+          <p class="lead" style="margin:4px 0 10px">${esc(tx(L2("Learn how AI works, how to write strong prompts in English, and how to check AI's answers.", "जानो AI कैसे काम करता है, अंग्रेज़ी में अच्छा प्रॉम्प्ट कैसे लिखते हैं, और AI के जवाब की जाँच कैसे करते हैं।")))}</p>
           ${first >= 0 ? `<button class="btn big pulse" id="cont" data-next>▶ ${esc(tx(nDone ? L2("Continue:", "जारी रखो:") : L2("Start:", "शुरू करो:")))} ${UNITS[first].icon} ${esc(tx(UNITS[first].t))}</button>` : `<p class="lead">🏆 ${esc(tx(L2("All units passed! Now build your project.", "सारे भाग पास! अब अपना प्रोजेक्ट बनाओ।")))}</p>`}</div></div>
+        <details class="card" ${nDone === 0 ? "open" : ""} style="margin-top:10px;padding:12px 16px;border:2px solid #C7D2FE;background:linear-gradient(135deg,#EEF2FF,#FFFBEB)">
+          <summary style="cursor:pointer;font-weight:800;font-size:16px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <span>💡 ${esc(tx(L2("Before you start: How AI & Prompts work", "शुरू करने से पहले: AI और प्रॉम्प्ट कैसे काम करते हैं")))}</span>
+            <span class="tag">${esc(tx(L2("Quick guide", "ज़रूरी जानकारी")))}</span>
+          </summary>
+          <div class="grid g3" style="margin-top:10px;gap:10px">
+            <div class="card" style="padding:10px 12px"><b style="font-size:14px">🤖 ${esc(tx(L2("1. What is AI?", "1. AI क्या है?")))}</b><p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.35">${esc(tx(L2("A smart helper that explains topics, translates, and helps you practise.", "एक स्मार्ट सहायक जो कठिन विषय समझाता है, अनुवाद करता है और अभ्यास में मदद करता है।")))}</p></div>
+            <div class="card" style="padding:10px 12px"><b style="font-size:14px">✍️ ${esc(tx(L2("2. What is a Prompt?", "2. प्रॉम्प्ट क्या है?")))}</b><p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.35">${esc(tx(L2("Your instruction: Who you are + What you want + Format.", "तुम्हारा निर्देश: मैं कौन हूँ + क्या चाहिए + किस रूप में।")))}</p></div>
+            <div class="card" style="padding:10px 12px"><b style="font-size:14px">🔒 ${esc(tx(L2("3. Stay Safe & Check", "3. सुरक्षित रहो और जाँचो")))}</b><p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.35">${esc(tx(L2("Never share phone, address or password. Verify facts in your book.", "फ़ोन, पता या पासवर्ड न बताएं। जानकारी किताब से ज़रूर जाँचें।")))}</p></div>
+          </div>
+          <div class="row" style="margin-top:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span class="muted" style="font-size:14px"><b>${esc(tx(L2("Strong prompt example:", "अच्छे प्रॉम्प्ट का उदाहरण:")))}</b> ${esc(tx(L2("“I am a class 8 student. Explain photosynthesis in 3 simple points.”", "“मैं कक्षा 8 का छात्र हूँ। प्रकाश संश्लेषण को 3 आसान बिंदुओं में समझाओ।”")))}</span>
+            <button class="btn ghost" id="hearEx" style="padding:6px 14px;font-size:14px">🔊 ${esc(tx(L2("Hear example", "उदाहरण सुनो")))}</button>
+          </div>
+        </details>
         <div class="unit-path">${UNITS.map((u, k) => { const d = unitDone(u), sc = ((S.summary && S.summary.coach) || {})[u.id];
           return `<button class="unit ${d ? "done" : k === first ? "now" : ""}" data-u="${u.id}" style="--i:${k}"><span class="n">${d ? "✓" : k + 1}</span><span class="ic">${u.icon}</span>
             <span class="t">${esc(tx(u.t))}</span><span class="d">${u.tasks ? `${(store("prompts") || []).length}/${TASKS.length} ${esc(tx(L2("tasks", "काम")))}` : d ? `🏆 ${sc}%` : sc != null ? `🔁 ${sc}%` : esc(tx(L2("Learn · Practise · Quiz", "सीखो · अभ्यास · टेस्ट")))}</span>
             ${k === first ? `<span class="tag">⭐ ${esc(tx(L2("Start here", "यहाँ से शुरू")))}</span>` : ""}</button>`; }).join("")}</div>
-        <button class="continue" id="toProj" style="margin-top:18px"><span class="ic">🏗️</span><span class="ct"><span class="k">${esc(tx(L2("Then", "फिर")))}</span><span class="t">${esc(tx(L2("Build my project", "मेरा प्रोजेक्ट बनाओ")))}</span></span><span class="go">▶</span></button>`;
+        <button class="continue" id="toProj" style="margin-top:14px"><span class="ic">🏗️</span><span class="ct"><span class="k">${esc(tx(L2("Then", "फिर")))}</span><span class="t">${esc(tx(L2("Build my project", "मेरा प्रोजेक्ट बनाओ")))}</span></span><span class="go">▶</span></button>`;
+      if (P.$("#hearEx")) P.$("#hearEx").onclick = () => P.say(L2("I am a class eight student. Explain photosynthesis in three simple points.", "मैं कक्षा आठ का छात्र हूँ। प्रकाश संश्लेषण को तीन आसान बिंदुओं में समझाओ।"), { remember: false });
       P.$("[data-back]").onclick = () => P.go("home");
       app().querySelectorAll("[data-u]").forEach((b) => b.onclick = () => P.go("prompts", { unit: b.dataset.u }));
       if (P.$("#cont")) P.$("#cont").onclick = () => P.go("prompts", { unit: UNITS[first].id });

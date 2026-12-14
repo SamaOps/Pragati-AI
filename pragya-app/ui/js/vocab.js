@@ -177,26 +177,29 @@
     P.$("#vMore").onclick = async () => {
       const box = P.$("#vExtra");
       box.classList.remove("hidden");
-      box.textContent = "✨ " + tx(L2("Thinking of another way to use this word...", "इस शब्द का एक और आसान तरीका सोच रही हूँ..."));
+      box.textContent = "✨ " + tx(L2("Thinking of another way to use this word...", "इस शब्द का एक और आसान उदाहरण सोच रही हूँ..."));
+      const meaningText = tx(w.meaning);
       const q = S.lang === "hi"
-        ? `${w.word} क्या है और इसका उपयोग कैसे करते हैं?`
-        : `What is ${w.word} and how do we use it? Give a simple example for class ${cls}.`;
+        ? `Class ${cls} के छात्र के लिए "${w.word}" (${meaningText}) शब्द का एक नया छोटा उदाहरण वाक्य और आसान उपयोग बताओ।`
+        : `Give one short, practical example sentence using "${w.word}" (${meaningText}) for a Class ${cls} student.`;
       const r = await P.api.ask(q, S.lang, "Vocabulary Builder").catch(() => null);
       const raw = r && r.text;
       const aiText = raw ? (typeof raw === "string" ? raw : tx(raw)) : "";
-      const onTopic = aiText && (
-        aiText.toLowerCase().includes(w.word.toLowerCase()) ||
-        (w.phonetic && aiText.includes(w.phonetic)) ||
-        (r && (r.source === "llm" || r.source === "faq"))
-      ) && !/नमस्ते! मैं प्रगति हूँ|namaste! i am pragati/i.test(aiText);
-      const fallbackTip = w.cat === "tech"
-        ? L2(`Try using "${w.word}" on your laptop today: ${w.example.en}`,
-             `आज अपने लैपटॉप पर "${w.phonetic}" को आज़माओ: ${w.example.hi}`)
-        : L2(`Use "${w.word}" in a sentence with your friend today: ${w.example.en}`,
-             `आज अपने दोस्त के साथ "${w.phonetic}" शब्द का वाक्य बोलकर देखो: ${w.example.hi}`);
-      const finalObj = onTopic ? (typeof raw === "string" ? { en: raw, hi: raw } : raw) : fallbackTip;
+      const isGeneric = /नमस्ते! मैं (प्रगति|कंप्यूटर दीदी) हूँ|namaste! i am (pragati|computer didi)|पाठ शुरू करो|लैपटॉप के बारे में कुछ भी पूछो|मुझे पक्का नहीं पता|i am not sure/i.test(aiText);
+      const mentionsWord = aiText.toLowerCase().includes(w.word.toLowerCase()) || (w.phonetic && aiText.includes(w.phonetic));
+      const onTopic = Boolean(aiText && mentionsWord && !isGeneric);
+      const tips = w.cat === "tech" ? [
+        L2(`Try finding "${w.word}" on your laptop today. Example: ${w.example.en}`, `आज अपने लैपटॉप पर "${w.phonetic}" (${meaningText}) ढूँढकर देखो। जैसे: ${w.example.hi}`),
+        L2(`Say it out loud: "I know what ${w.word} means!" — ${w.meaning.en}.`, `ज़ोर से बोलो: "I use ${w.word} on my laptop!" — यानी ${meaningText}।`),
+      ] : [
+        L2(`Use "${w.word}" in a sentence today: "Please show me the ${w.word.toLowerCase()}."`, `आज अपने दोस्त या टीचर के साथ "${w.phonetic}" शब्द बोलो: ${w.example.hi}`),
+        L2(`Remember "${w.word}" means "${w.meaning.en}". Try writing it 2 times!`, `याद रखो "${w.phonetic}" का मतलब "${meaningText}" है। इसे 2 बार बोलकर अभ्यास करो!`),
+      ];
+      const tipIdx = (Number(box.dataset.tip || 0)) % tips.length;
+      box.dataset.tip = String(tipIdx + 1);
+      const finalObj = onTopic ? (typeof raw === "string" ? { en: raw, hi: raw } : raw) : tips[tipIdx];
       const finalText = tx(finalObj);
-      box.innerHTML = `<b>✨ ${esc(tx(L2("Didi's extra tip:", "दीदी का नया उदाहरण:")))}</b> ${esc(finalText)}`;
+      box.innerHTML = `<b>✨ ${esc(tx(L2("Didi's extra example:", "दीदी का नया उदाहरण:")))}</b> ${esc(finalText)}`;
       P.say(finalObj, { remember: false });
     };
 

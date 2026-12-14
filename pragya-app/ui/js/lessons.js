@@ -41,6 +41,7 @@
         together: () => P.say(step.simple || step.hint || step.say, { remember: false }) });
   };
   P.typingStep = (body, step, ctx) => typing(body, step, ctx);
+  P.quizStep = (body, step, ctx) => quiz(body, step, ctx); // the warm-up's recall round
   /** A personal typing target (words a minute): by class to begin with, then a little above your best. */
   P.typingTarget = function () {
     const cls = parseInt(S.student && S.student.cls, 10) || 6, base = cls <= 6 ? 10 : cls <= 8 ? 15 : 20;
@@ -55,11 +56,32 @@
       <div class="rule-ex">${r.examples.map((x, i) => `<button class="ex" data-ex="${i}"><span class="en">🔊 ${esc(x.en)}</span><span class="hi">${esc(x.hi)}</span></button>`).join("")}</div>
       ${r.tip ? `<div class="rule-tip">💡 ${esc(P.tx(r.tip))}</div>` : ""}</div>`;
   }
+  function talkCard(step, lesson) {
+    const hi = (step.say && step.say.hi) || "";
+    const phrases = [...new Set([...hi.matchAll(/«([^»]+)»/g)].map((m) => m[1].trim()).filter(Boolean))].slice(0, 6);
+    const exEn = step.example && step.example.en;
+    if (!phrases.length && !step.simple && !exEn) {
+      return `<div class="pic"><div class="big-ic">${esc((lesson && lesson.icon) || "📘")}</div></div>`;
+    }
+    return `<div class="rule-card">
+      ${phrases.length ? `<div class="rule-ex">${phrases.map((p, i) => `<button class="ex" data-say="${i}"><span class="en">🔊 ${esc(p)}</span></button>`).join("")}</div>` : ""}
+      ${step.simple ? `<div class="rule-tip">✨ ${esc(P.tx(step.simple))}</div>` : ""}
+      ${step.example ? `<div class="rule-tip" style="margin-top:8px;background:#EEF2FF;border-color:#C7D2FE">💬 ${esc(P.tx(step.example))}</div>` : ""}
+    </div>`;
+  }
   function talk(body, step, ctx) {
     if (step.rule) {
       body.innerHTML = ruleCard(step.rule);
       body.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => P.say({ en: step.rule.examples[+b.dataset.ex].en, hi: `«${step.rule.examples[+b.dataset.ex].en}»` }, { remember: false })));
-    } else body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
+    } else if (step.scene || step.pic) {
+      body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
+    } else {
+      body.innerHTML = talkCard(step, ctx.lesson);
+      body.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
+        const t = b.textContent.replace(/^🔊\s*/, "").trim();
+        P.say({ en: t, hi: `«${t}»` }, { remember: false });
+      }));
+    }
     if (!ctx.announce) return ctx.unlock(false);
     P.say(step.say).then(() => {
       ctx.unlock(false);
@@ -170,8 +192,26 @@
         <p class="lead" style="margin-top:10px">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}
         <span class="wpm-goal">🎯 ${esc(P.tx(L2("Your target", "तुम्हारा लक्ष्य")))}: ${P.typingTarget()} ${esc(P.tx(L2("words/min", "शब्द/मिनट")))}</span></p>${P.kbd ? P.kbd() : ""}`;
       const inp = P.$("#ty", body), tg = P.$("#tg", body);
-      const paint = () => { const v = inp.value; if (!t0 && v) t0 = Date.now(); tg.innerHTML = [...target].map((ch, i) => i < v.length ? `<span class="${v[i] === ch ? "g" : "r"}">${esc(ch)}</span>` : i === v.length ? `<span class="c">${esc(ch)}</span>` : esc(ch)).join("");
-        if (P.kbdNext) { const ok = target.startsWith(v); P.kbdNext(body, ok ? (v.length < target.length ? target[v.length] : "\n") : null, !ok); } };
+      const chars = [...target];
+      tg.innerHTML = chars.map((ch) => `<span>${esc(ch)}</span>`).join("");
+      const spans = [...tg.children];
+      let prevKey = undefined, prevOops = null;
+      const paint = () => {
+        const v = inp.value;
+        if (!t0 && v) t0 = Date.now();
+        for (let i = 0; i < spans.length; i++) {
+          const cls = i < v.length ? (v[i] === chars[i] ? "g" : "r") : (i === v.length ? "c" : "");
+          if (spans[i].className !== cls) spans[i].className = cls;
+        }
+        if (P.kbdNext) {
+          const ok = target.startsWith(v), oops = !ok;
+          const nextKey = ok ? (v.length < target.length ? target[v.length] : "\n") : null;
+          if (nextKey !== prevKey || oops !== prevOops) {
+            prevKey = nextKey; prevOops = oops;
+            P.kbdNext(body, nextKey, oops);
+          }
+        }
+      };
       inp.addEventListener("input", paint);
       inp.addEventListener("paste", (e) => e.preventDefault()); // typed, not pasted: the speed must be real
       inp.addEventListener("keydown", (e) => {

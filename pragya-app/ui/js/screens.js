@@ -521,6 +521,8 @@
     const seenKey = "pragati.open." + S.student.id, seen = JSON.parse(localStorage.getItem(seenKey) || "null");
     const justOpened = seen ? openNow.find((id) => !seen.includes(id)) : null;
     localStorage.setItem(seenKey, JSON.stringify(openNow));
+    // Warm-up first, every day (until done or skipped): the big button takes the child there.
+    const warmFirst = !firstTime && P.warmupDue && P.warmupDue() && !S.skipWarm;
     app().innerHTML = `<div class="hero">
         <div class="hero-text"><div class="sky" aria-hidden="true">${sky}</div><h1>${esc(tx(hello))}</h1>
           <p class="lead">${esc(tx(L2("What do you want to do today?", "आज क्या करना चाहोगे?")))}</p></div>
@@ -530,6 +532,11 @@
         </div>
       </div>
       <div id="dayPlan"></div>
+      ${warmFirst ? `<div class="warm-first" id="warmFirst"><span class="wf-ic" aria-hidden="true">🔥</span>
+        <span class="wf-t"><b>${esc(tx(L2("First, a 2-minute warm-up", "पहले 2 मिनट का वार्म-अप")))}</b>
+        <small>${esc(tx(L2("Remember yesterday, then learn something new", "कल का याद करो, फिर नया सीखो")))}</small></span>
+        <button class="btn" id="wfGo">▶ ${esc(tx(L2("Start warm-up", "वार्म-अप शुरू")))}</button>
+        <button class="btn ghost small" id="wfSkip">${esc(tx(L2("Skip today", "आज छोड़ो")))}</button></div>` : ""}
       <button class="continue" id="cont" data-next><span class="ic">${next.icon}</span><span class="ct"><span class="k">${esc(tx(firstTime ? L2("Start here", "यहाँ से शुरू करो") : L2("Continue learning", "आगे सीखो")))} · ${esc(tx(next.level.title))}</span><span class="t">${esc(tx(next.title))}</span></span><span class="go" aria-hidden="true">▶</span></button>
       <div class="grid g3 quick">
         <button class="tile" id="tGames"><span class="ic">🎈</span><span class="t">${esc(tx(L2("Playground", "खेल का मैदान")))}</span></button>
@@ -560,8 +567,12 @@
     if (P.$("#tProj")) P.$("#tProj").onclick = () => P.go("project", {});
     if (P.$("#tVocab")) P.$("#tVocab").onclick = () => P.go("vocab", {});
     if (P.checkBadges) P.checkBadges();
-    const startNext = () => P.go("lesson", { id: nextId });
+    const startNext = () => (warmFirst ? P.go("warmup", { thenLesson: nextId }) : P.go("lesson", { id: nextId }));
     P.$("#cont").onclick = startNext;
+    if (warmFirst) {
+      P.$("#wfGo").onclick = () => P.go("warmup", { thenLesson: nextId });
+      P.$("#wfSkip").onclick = () => { S.skipWarm = true; P.go("home"); };
+    }
     const games = () => (P.screens.games ? P.go("games") : P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
     P.$("#tGames").onclick = games;
     P.$("#tAsk").onclick = async () => {
