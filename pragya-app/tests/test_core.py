@@ -375,6 +375,30 @@ class ProductionAITests(unittest.TestCase):
             self.assertEqual(up2.state["status"], "installer_launched")
 
 
+@unittest.skipUnless(os.name == "nt", "Windows only")
+class UpdateLaunchOnWindowsTests(unittest.TestCase):
+    """Really start a stand-in installer, the way Pragati does when it closes (a faked Popen hid broken quotes)."""
+
+    def test_installer_runs_after_the_wait(self):
+        import time
+        from pragya.updater import AutoUpdater
+
+        for folder in ("plain", "with space & sign"):
+            with self.subTest(folder=folder), tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                d = Path(tmp) / folder
+                d.mkdir()
+                setup, ran = d / "Pragati-Setup-9.9.9.bat", d / "ran.txt"
+                setup.write_text('@echo %* > "%~dp0ran.txt"\n', encoding="ascii")
+                up = AutoUpdater(d, d, {}, log=lambda m: None)
+                up.state.update(status="installer_ready", installer_path=str(setup))
+                self.assertTrue(up.launch_staged(delay_s=1.0))
+                end = time.time() + 20
+                while time.time() < end and not (ran.is_file() and ran.stat().st_size):
+                    time.sleep(0.1)
+                self.assertTrue(ran.is_file(), "the installer was never started")
+                self.assertIn("/VERYSILENT", ran.read_text())
+
+
 class AutoUpdaterReliabilityTests(unittest.TestCase):
     """School wifi drops, laptops are switched off instead of closed, tokens expire."""
 

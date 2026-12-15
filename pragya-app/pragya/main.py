@@ -156,6 +156,9 @@ def main() -> None:
         lock = guard.SingleInstance(data)
         if not lock.ok:
             log("start refused: Pragati is already running")
+            if sys.stderr:  # started from a terminal: say why nothing opens
+                print("Computer Didi is already running (look for her on the desktop, or end Pragati.exe in "
+                      "Task Manager), so this copy was not started.", file=sys.stderr)
             return
         if getattr(sys, "frozen", False) and "--no-update" not in sys.argv:
             from .updater import install_staged_at_start

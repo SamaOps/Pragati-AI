@@ -76,7 +76,10 @@ class Api:
         self._updater.start()
 
         from . import winfix
-        self._setup_problems = winfix.check_models(paths.MODELS_DIR)  # quick: the windows show it from the start
+        spare = winfix.spare_whispers(paths.MODELS_DIR)
+        if spare:
+            self._log(f"models: {', '.join(spare)} not copied; listening with the other Whisper model (it may be slower)")
+        self._setup_problems = winfix.check_models(paths.MODELS_DIR, ignore=spare)  # quick: the windows show it from the start
         for p in self._setup_problems:
             self._log(f"setup problem: {p}")
         threading.Thread(target=winfix.unblock_tree, args=(paths.install_dir(), paths.data_dir(), __version__, self._log),
@@ -523,24 +526,28 @@ class Api:
         w = self._window
         if not w:
             return
+        from .agent import winos
+
         try:
             if on and self._coach_prev is None:
-                self._coach_prev = (w.width, w.height, w.x, w.y)
-                import webview
-
-                scr = webview.screens[0] if webview.screens else None
+                # A maximised window must leave that state first, or Windows makes it big again in a second.
+                was_max = winos.is_maximized(w)
+                if was_max:
+                    w.restore()
+                self._coach_prev = (w.width, w.height, w.x, w.y, was_max)
+                sw, sh = winos.screen_area(self._log)
                 cw, ch = 440, 330
-                w.restore() if getattr(w, "maximized", False) else None
                 w.resize(cw, ch)
-                if scr:
-                    w.move(scr.width - cw - 16, scr.height - ch - 64)
+                w.move(max(0, sw - cw - 16), max(0, sh - ch - 64))
                 w.on_top = True
             elif not on and self._coach_prev is not None:
-                width, height, x, y = self._coach_prev
+                width, height, x, y, was_max = self._coach_prev
                 self._coach_prev = None
                 w.on_top = False
                 w.resize(width, height)
                 w.move(x, y)
+                if was_max:
+                    w.maximize()
         except Exception as e:  # noqa: BLE001
             self._log(f"coach: {e}")
 

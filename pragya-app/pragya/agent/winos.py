@@ -636,6 +636,45 @@ def reshape(window, log=print) -> None:
         log(f"reshape: {e}")
 
 
+def screen_area(log=print) -> tuple[int, int]:
+    """Width and height of the main screen in the units pywebview's resize() and move() take (real pixels
+    divided by the display scaling). webview.screens must not be used for this: after make_dpi_aware() it
+    gives real pixels, pywebview multiplies them by the scaling again, and at 125% or 150% the window
+    lands outside the screen."""
+    if IS_WIN:
+        import ctypes
+
+        try:
+            u32 = ctypes.windll.user32
+            w, h = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
+            dpi = 0
+            try:  # the main screen's scaling now (it can change while Windows is running)
+                x, y = ctypes.c_uint(), ctypes.c_uint()
+                u32.MonitorFromWindow.restype = ctypes.c_void_p
+                monitor = ctypes.c_void_p(u32.MonitorFromWindow(None, 1))  # 1: the main screen
+                if ctypes.windll.shcore.GetDpiForMonitor(monitor, 0, ctypes.byref(x), ctypes.byref(y)) == 0:
+                    dpi = x.value
+            except Exception:  # noqa: BLE001  (older Windows)
+                pass
+            scale = (dpi or u32.GetDpiForSystem() or 96) / 96
+            if w > 0 and h > 0:
+                return int(w / scale), int(h / scale)
+        except Exception as e:  # noqa: BLE001
+            log(f"screen_area: {e}")
+    import webview
+
+    scr = webview.screens[0]
+    return scr.width, scr.height
+
+
+def is_maximized(window) -> bool:
+    """Is this pywebview window filling the screen now? (window.maximized is only how it was created.)"""
+    try:
+        return IS_WIN and str(window.native.WindowState) == "Maximized"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def make_dpi_aware():
     """Real pixel coordinates, so the pointer lands exactly on the button on scaled screens."""
     if IS_WIN:

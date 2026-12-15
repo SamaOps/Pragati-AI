@@ -214,17 +214,15 @@ class OrbApi:
             return
         w, h = EXPANDED if expanded else COLLAPSED
         try:
-            import webview
-
-            scr = webview.screens[0]
+            sw, sh = winos.screen_area(self._log)
             if not expanded:
-                x = max(8, scr.width - w - 24)
-                y = max(24, scr.height - h - 78)
+                x = max(8, sw - w - 24)
+                y = max(24, sh - h - 78)
             else:
-                cur_x = self._win.x if self._win.x is not None else (scr.width - w - 20)
-                cur_y = self._win.y if self._win.y is not None else (scr.height - h - 72)
-                x = max(8, min(cur_x - (EXPANDED[0] - COLLAPSED[0]) if cur_x > scr.width - EXPANDED[0] else cur_x, scr.width - w - 20))
-                y = max(24, min(cur_y - (EXPANDED[1] - COLLAPSED[1]) if cur_y > scr.height - EXPANDED[1] else cur_y, scr.height - h - 72))
+                cur_x = self._win.x if self._win.x is not None else (sw - w - 20)
+                cur_y = self._win.y if self._win.y is not None else (sh - h - 72)
+                x = max(8, min(cur_x - (EXPANDED[0] - COLLAPSED[0]) if cur_x > sw - EXPANDED[0] else cur_x, sw - w - 20))
+                y = max(24, min(cur_y - (EXPANDED[1] - COLLAPSED[1]) if cur_y > sh - EXPANDED[1] else cur_y, sh - h - 72))
             self._win.resize(w, h)
             self._win.move(x, y)
             # One shaping routine (winos.round_window), run on the window's own thread. The old extra timers
@@ -237,12 +235,10 @@ class OrbApi:
         if not self._win:
             return
         try:
-            import webview
-
-            scr = webview.screens[0]
+            sw, sh = winos.screen_area(self._log)
             w, h = self._win.width or COLLAPSED[0], self._win.height or COLLAPSED[1]
-            nx = max(4, min((self._win.x or 0) + int(dx), scr.width - w - 4))
-            ny = max(20, min((self._win.y or 0) + int(dy), scr.height - h - 4))
+            nx = max(4, min((self._win.x or 0) + int(dx), sw - w - 4))
+            ny = max(20, min((self._win.y or 0) + int(dy), sh - h - 4))
             self._win.move(nx, ny)
         except Exception:  # noqa: BLE001
             pass
@@ -251,10 +247,8 @@ class OrbApi:
 def place_orb():
     """Bottom-right corner, just above the taskbar/dock."""
     try:
-        import webview
-
-        scr = webview.screens[0]
-        return max(8, scr.width - EXPANDED[0] - 20), max(24, scr.height - EXPANDED[1] - 72)
+        sw, sh = winos.screen_area()
+        return max(8, sw - EXPANDED[0] - 20), max(24, sh - EXPANDED[1] - 72)
     except Exception:  # noqa: BLE001
         return None, None
 

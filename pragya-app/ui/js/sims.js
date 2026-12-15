@@ -149,7 +149,7 @@
     "learn.pragati/animals": { title: "Animals", body: `<h2>🐯 Animals of India</h2><p>The tiger is India's national animal. The peacock is India's national bird. 🦚</p>` },
     "learn.pragati/books": { title: "Story books", body: `<h2>📚 Story books</h2><p>📕 The Clever Crow (PDF, 1 MB)</p><button data-dl="The Clever Crow.pdf" class="btn ok" style="min-height:52px;font-size:19px">⬇️ Download</button>` },
   };
-  const SEARCH = { rainbow: "🌈 A rainbow has seven colours: violet, indigo, blue, green, yellow, orange and red.", tiger: "🐯 Tigers are big cats. India has the most tigers in the world.", india: "🇮🇳 India is a country in South Asia. Its capital is New Delhi.", computer: "💻 A computer is a machine that helps us write, draw, learn and talk to others." };
+  const SEARCH = { rainbow: "🌈 A rainbow has seven colours: violet, indigo, blue, green, yellow, orange and red.", tiger: "🐯 Tigers are big cats. India has the most tigers in the world.", india: "🏛️ India is a country in South Asia. Its capital is New Delhi.", computer: "💻 A computer is a machine that helps us write, draw, learn and talk to others." };
   SIM.browser = function (el, step, done) {
     const texts = {
       type_address: { en: "Click the address bar at the top. Type learn.pragati and press Enter.", hi: "ऊपर पते वाली पट्टी पर क्लिक करो। learn.pragati टाइप करो और Enter दबाओ।" },

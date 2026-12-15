@@ -22,6 +22,17 @@ class WinfixTest(unittest.TestCase):
         winfix.write_manifest(self.m)
         self.assertEqual(winfix.check_models(self.m), [])
 
+    def test_dll_error_says_what_to_install(self):
+        self.assertIn("vc_redist", winfix.dll_hint(ImportError("DLL load failed while importing x: The specified module could not be found.")))
+        self.assertIn("vc_redist", winfix.dll_hint("Could not find module 'ctranslate2.dll' (or one of its dependencies)."))
+        self.assertEqual(winfix.dll_hint("No module named 'faster_whisper'"), "")
+
+    def test_no_flag_emoji_in_the_screens(self):
+        """Windows has no flag pictures: it shows the letters "IN" instead."""
+        ui = Path(__file__).resolve().parent.parent / "ui"
+        for f in [*ui.glob("*.html"), *(ui / "js").glob("*.js"), *(ui / "content").glob("*.json")]:
+            self.assertNotRegex(f.read_text(encoding="utf-8"), "[\U0001F1E6-\U0001F1FF]", f.name)
+
     def test_half_copied_and_missing_files_are_named(self):
         winfix.write_manifest(self.m)
         (self.m / "llm" / "gemma-4-E2B-it-Q4_0.gguf").write_bytes(b"x" * 10)  # pendrive pulled out early

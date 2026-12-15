@@ -1,6 +1,6 @@
-# Push a tag like v0.1.2 -> builds ComputerDidiSetup.exe on Windows, publishes it as a GitHub release,
-# then tests auto-update for real: installs the previous release, runs `Pragati.exe --update-now`,
-# and checks that the laptop ends up on the new version.
+# Push a tag like v0.1.2 -> builds ComputerDidiSetup.exe on Windows and publishes it as a PRE-release, which laptops
+# ignore. Then tests auto-update for real: installs the previous release, runs `Pragati.exe --update-now`, and checks
+# that the laptop ends up on the new version. Only if that works does the release go live ("latest") for every laptop.
 name: Release
 
 on:
@@ -75,7 +75,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           name: Computer Didi ${{ steps.ver.outputs.version }}
-          make_latest: "true"
+          prerelease: true      # laptops only take the "latest" release; the go-live job below makes it that
+          make_latest: "false"
           generate_release_notes: true
           files: |
             pragya-app/dist/ComputerDidiSetup.exe
@@ -123,12 +124,27 @@ jobs:
           @{ update_github_repo = "${{ github.repository }}"; update_token = "${{ github.token }}" } |
             ConvertTo-Json | Set-Content "$env:LOCALAPPDATA\Programs\Pragati\pragya.config.json" -Encoding utf8
 
+      # The new release is still a pre-release, so GitHub's "latest" does not show it. A tiny local copy of that one
+      # GitHub answer tells the app about it; the files themselves still come from the real release.
+      - name: Show the new release to the updater
+        if: steps.prev.outputs.tag != ''
+        shell: pwsh
+        run: |
+          $dir = "fakeapi\repos\${{ github.repository }}\releases"
+          New-Item -ItemType Directory $dir -Force | Out-Null
+          gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}" | Set-Content "$dir\latest" -Encoding utf8NoBOM
+          if ((Get-Content "$dir\latest" -Raw | ConvertFrom-Json).tag_name -ne "${{ github.ref_name }}") { throw "release ${{ github.ref_name }} not found" }
+          "PRAGYA_GITHUB_API=http://127.0.0.1:8099" >> $env:GITHUB_ENV
+
       - name: Pragati.exe --update-now
         if: steps.prev.outputs.tag != ''
         shell: pwsh
         run: |
+          $web = Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory','fakeapi' -PassThru -WindowStyle Hidden
+          Start-Sleep 3
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Pragati\Pragati.exe" -ArgumentList '--update-now' -Wait -PassThru
           Get-Content "$env:LOCALAPPDATA\Pragya\update.json"
+          Stop-Process -Id $web.Id -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "--update-now exit $($p.ExitCode)" }
 
       - name: Wait for the silent installer and check the version
@@ -144,9 +160,14 @@ jobs:
           } until (($v -eq $env:NEW -and -not $busy) -or (Get-Date) -gt $deadline)
           if ($v -ne $env:NEW) { throw "still on $v, expected $env:NEW" }
 
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Pragati\bin\llama\llama-server.exe")) { throw "the update did not bring the offline AI engine" }
+
           # The updated exe itself must now report the new version and find nothing newer.
+          $web = Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory','fakeapi' -PassThru -WindowStyle Hidden
+          Start-Sleep 3
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Pragati\Pragati.exe" -ArgumentList '--update-now' -Wait -PassThru
           $s = Get-Content "$env:LOCALAPPDATA\Pragya\update.json" | ConvertFrom-Json
+          Stop-Process -Id $web.Id -ErrorAction SilentlyContinue
           $s | Format-List running_version, latest, status, error
           if ($s.running_version -ne $env:NEW -or $s.status -ne 'up_to_date') { throw "updated app is not on $env:NEW" }
           Write-Host "Auto-update OK: ${{ steps.prev.outputs.tag }} -> $env:NEW"
@@ -155,3 +176,12 @@ jobs:
         if: always() && steps.prev.outputs.tag != ''
         shell: pwsh
         run: Get-Content "$env:LOCALAPPDATA\Pragya\pragya.log" -ErrorAction SilentlyContinue
+
+  go-live:
+    needs: [build, update-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make this the release every laptop takes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "${{ github.ref_name }}" -R "${{ github.repository }}" --prerelease=false --latest

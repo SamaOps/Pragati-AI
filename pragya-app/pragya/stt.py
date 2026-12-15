@@ -67,7 +67,11 @@ def skeleton(text: str) -> str:
 def prompt_echo(text: str, conf: float) -> bool:
     """With nothing clear to hear, Whisper repeats its own hint list ("ब्राउज़र, नोटप्यूटर, माउस")."""
     if conf >= 0.45:
-        return False
+        # A noisy room can also give a "sure" echo: only hint words (or pieces of them), said over and over
+        # ("ब्राउज़र, वाई-फ़ाई, वाई-फ़ाई, ब्राउज़र, वाईटर, वाईटर"). A real answer has other words or no repeats.
+        raw = [w for w in re.split(r"[,।.?!\s]+", (text or "").lower()) if w]
+        starts = {w[:3] for w in re.split(r"[,।.\s]+", (HINDI_PROMPT + " " + ENGLISH_PROMPT).lower()) if w}
+        return len(raw) >= 4 and len(set(raw)) <= 0.7 * len(raw) and sum(w[:3] in starts for w in raw) >= 0.8 * len(raw)
     hints = {skeleton(w) for w in re.split(r"[,।.\s]+", HINDI_PROMPT + " " + ENGLISH_PROMPT) if w}
     words = [skeleton(w) for w in re.split(r"[,।.?!\s]+", text or "") if skeleton(w)]
     return bool(words) and sum(w in hints or any(w[:3] == h[:3] for h in hints if len(h) >= 3) for w in words) >= 0.7 * len(words)
@@ -228,12 +232,15 @@ class STT:
         self._thread = threading.Thread(target=self._run, name="mic", daemon=True)
         self._thread.start()
 
-    @staticmethod
-    def _check_faster_whisper() -> bool:
+    def _check_faster_whisper(self) -> bool:
         try:
             import faster_whisper  # noqa: F401
             return True
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            if self._whisper_path is not None and self._whisper_path.is_dir():  # the model is here but cannot run
+                from .winfix import dll_hint
+
+                self.log(f"stt: whisper not available ({e}).{dll_hint(e)}")
             return False
 
     def _find_whisper_cli(self) -> Path | None:

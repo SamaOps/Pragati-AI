@@ -284,7 +284,7 @@
     app().innerHTML = `<div class="center" style="max-width:900px;margin:0 auto"><div class="wake" style="min-height:auto;padding:20px 0"><div class="m" style="width:130px;height:130px">${MASCOT}</div></div>
       <h1>नमस्ते! Hello! 👋</h1><p class="lead">मैं कंप्यूटर दीदी हूँ। I am Computer Didi.<br>${esc("आप कौन सी भाषा में सीखना चाहोगे? Which language do you want?")}</p><div id="ch" style="margin-top:20px"></div></div>`;
     choose(P.$("#ch"), [
-      { id: "hi", icon: "🇮🇳", label: L2("हिंदी", "हिंदी"), d: L2("Hindi", "Hindi"), words: ["hindi", "हिंदी", "hindi mein"] },
+      { id: "hi", icon: "अ", label: L2("हिंदी", "हिंदी"), d: L2("Hindi", "Hindi"), words: ["hindi", "हिंदी", "hindi mein"] },
       { id: "en", icon: "🔤", label: L2("English", "English"), d: L2("अंग्रेज़ी", "अंग्रेज़ी"), words: ["english", "इंग्लिश", "angrezi"] },
     ], (id) => { P.setLang(id, false, true); P.go("onboard", { step: 0, data: { lang: id } }); });
     if (announce) P.say(L2("Hello! I am Computer Didi, your laptop friend. Tap Hindi or English. You can also tap me and say it.", "नमस्ते! मैं कंप्यूटर दीदी हूँ, तुम्हारी लैपटॉप दोस्त। हिंदी या English पर दबाओ। तुम मुझे दबाकर बोल भी सकते हो।"));
@@ -533,7 +533,7 @@
       </div>
       <div id="dayPlan"></div>
       ${warmFirst ? `<div class="warm-first" id="warmFirst"><span class="wf-ic" aria-hidden="true">🔥</span>
-        <span class="wf-t"><b>${esc(tx(L2("First, a 2-minute warm-up", "पहले 2 मिनट का वार्म-अप")))}</b>
+        <span class="wf-t"><b>${esc(tx(L2("First, a quick warm-up", "पहले छोटा-सा वार्म-अप")))}</b>
         <small>${esc(tx(L2("Remember yesterday, then learn something new", "कल का याद करो, फिर नया सीखो")))}</small></span>
         <button class="btn" id="wfGo">▶ ${esc(tx(L2("Start warm-up", "वार्म-अप शुरू")))}</button>
         <button class="btn ghost small" id="wfSkip">${esc(tx(L2("Skip today", "आज छोड़ो")))}</button></div>` : ""}

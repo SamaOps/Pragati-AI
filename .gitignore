@@ -22,3 +22,6 @@ bench/
 
 # Voice recordings for training Computer Didi (large, personal)
 pragya-app/voice-training/
+
+# Installers the auto-updater downloaded (~200 MB each)
+/pragya-app/updates/

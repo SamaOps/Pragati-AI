@@ -471,6 +471,8 @@ class Helper:
             "max_tokens": tok_limit,
             "cache_prompt": True,
             "stream": False,
+            # Gemma 4 "thinks" first by default: that used up every token and the answer came back empty.
+            "chat_template_kwargs": {"enable_thinking": False},
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}

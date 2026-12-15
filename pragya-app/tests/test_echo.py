@@ -31,6 +31,13 @@ class EchoTest(unittest.TestCase):
         self.assertFalse(prompt_echo("माउस क्या है?", 0.6))
         self.assertFalse(prompt_echo("मेरा नाम गनेश", 0.3))
 
+    def test_sure_sounding_hint_lists_are_dropped(self):  # heard in an empty room, 15 Dec, conf 0.65
+        self.assertTrue(prompt_echo("ब्राउज़र, वाई-फ़ाई, वाई-फ़ाई, ब्राउज़र, वाईटर, वाईटर, वाईटर, वाईटर, वाई", 0.65))
+        self.assertTrue(prompt_echo("browser, wifi, wifi, browser, wifi", 0.7))
+        for said in ("ब्राउज़र", "वाईफाई पासवर्ड", "माउस, कंप्यूटर, फ़ोल्डर, इंटरनेट", "नोटपैड खोलो नोटपैड खोलो", "computer kya hai computer",
+                     "What is a folder and how do I make a new folder", "my name is Asha my name is Asha", "नहीं नहीं नहीं नहीं"):
+            self.assertFalse(prompt_echo(said, 0.65), said)
+
 
 if __name__ == "__main__":
     unittest.main()

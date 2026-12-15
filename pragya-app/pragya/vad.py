@@ -59,5 +59,7 @@ def load(models_dir: Path, log=print) -> SileroVAD | None:
     try:
         return SileroVAD(p)
     except Exception as e:  # noqa: BLE001
-        log(f"vad: silero failed to load ({e}); using loudness")
+        from .winfix import dll_hint
+
+        log(f"vad: silero failed to load ({e}); using loudness.{dll_hint(e)}")
         return None

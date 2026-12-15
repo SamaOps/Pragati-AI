@@ -188,8 +188,8 @@
     const draw = () => {
       const target = lines[li];
       body.innerHTML = `<div class="dots" style="margin-bottom:10px">${lines.map((_, k) => `<i class="${k < li ? "done" : k === li ? "on" : ""}"></i>`).join("")}</div>
-        <div class="target" id="tg"></div><input class="inp" id="ty" autocomplete="off" spellcheck="false" style="margin-top:16px;font:600 30px Consolas,monospace">
-        <p class="lead" style="margin-top:10px">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}
+        <div class="target" id="tg"></div><input class="inp" id="ty" autocomplete="off" spellcheck="false">
+        <p class="lead ty-tip">💡 ${esc(P.tx(L2("Capital letter: hold Shift. Mistake: Backspace. Finished: Enter.", "बड़ा अक्षर: Shift दबाकर रखो। गलती: Backspace। पूरा: Enter।")))}
         <span class="wpm-goal">🎯 ${esc(P.tx(L2("Your target", "तुम्हारा लक्ष्य")))}: ${P.typingTarget()} ${esc(P.tx(L2("words/min", "शब्द/मिनट")))}</span></p>${P.kbd ? P.kbd() : ""}`;
       const inp = P.$("#ty", body), tg = P.$("#tg", body);
       const chars = [...target];

@@ -38,8 +38,27 @@ def write_manifest(models_dir: Path) -> dict:
     return data
 
 
-def check_models(models_dir: Path) -> list[str]:
-    """Problems with the copied models, in plain words ([] when all is well or there is no manifest)."""
+def spare_whispers(models_dir: Path) -> list[str]:
+    """Whisper models in the list that were not copied at all, while another one is complete: Pragati listens
+    with that one (only speed differs), so this is a note for the team, not a warning for the classroom."""
+    try:
+        want = json.loads((models_dir / MANIFEST).read_text(encoding="utf-8")).get("files", {})
+    except (OSError, ValueError):
+        return []
+    sets: dict[str, list[bool | None]] = {}  # folder -> per file: True complete, False half-copied, None missing
+    for rel, size in want.items():
+        parts = rel.split("/")
+        if len(parts) > 2 and parts[0] == "stt" and parts[1].startswith("whisper-"):
+            p = models_dir / rel
+            sets.setdefault("/".join(parts[:2]), []).append(p.stat().st_size == size if p.is_file() else None)
+    if not any(all(s) for s in sets.values()):
+        return []
+    return [d for d, s in sets.items() if all(x is None for x in s)]
+
+
+def check_models(models_dir: Path, ignore: list[str] | tuple = ()) -> list[str]:
+    """Problems with the copied models, in plain words ([] when all is well or there is no manifest).
+    `ignore`: folders to leave out, e.g. spare_whispers()."""
     m = models_dir / MANIFEST
     if not m.is_file():
         return []
@@ -49,6 +68,8 @@ def check_models(models_dir: Path) -> list[str]:
         return ["models/manifest.json is damaged: copy the models folder again"]
     missing, short = [], []
     for rel, size in want.items():
+        if any(rel.startswith(d + "/") for d in ignore):
+            continue
         p = models_dir / rel
         if not p.is_file():
             missing.append(rel)
@@ -98,6 +119,15 @@ def smart_app_control() -> str | None:
         return {0: "off", 1: "on", 2: "evaluation"}.get(int(v))
     except (OSError, ValueError):
         return None
+
+
+def dll_hint(err: object) -> str:
+    """What to do when a Windows library will not load: usually the Visual C++ runtime is not installed
+    (the installed app brings its own copy; running from source needs it on the laptop)."""
+    text = str(err).lower()
+    if "dll load failed" in text or "or one of its dependencies" in text:
+        return " Install the Microsoft Visual C++ runtime (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    return ""
 
 
 def can_write(folder: Path) -> bool:

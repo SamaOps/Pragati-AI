@@ -68,7 +68,7 @@
   const spark = (vals) => { if (vals.length < 2) return ""; const mx = Math.max(...vals, 1), w = 220, h = 54;
     const pts = vals.map((v, i) => `${Math.round((i * w) / (vals.length - 1))},${Math.round(h - 4 - (v / mx) * (h - 10))}`).join(" ");
     return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}"/>${pts.split(" ").slice(-1).map((p) => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="5"/>`).join("")}</svg>`; };
-  const ICONS = ["", "🏠", "✍️", "🇬🇧", "🔤", "💼", "🇮🇳"];
+  const ICONS = ["", "🏠", "✍️", "🙋", "🔤", "💼"];
   async function typingStats(s) {
     const sum = (S.summary = await P.api.learner_summary(s.id));
     return Object.assign({ goal_min: GYM_MIN, today_min: 0, today_sessions: 0, best_wpm: null, recent: [], tricky_keys: [], days: 0 }, (sum && sum.typing) || {});
@@ -130,7 +130,7 @@
         <div class="live"><div><b id="sW">–</b><span>${esc(tx(L2("words/min", "शब्द/मिनट")))}</span></div><div><b id="sA">–</b><span>${esc(tx(L2("correct", "सही")))}</span></div>
           <div><b id="sL">0</b><span>${esc(tx(L2("lines", "लाइन")))}</span></div><div class="combo" id="cb" hidden>🔥 <b id="sC">0</b></div></div></div>
       <div class="stage"><div class="target gym-line" id="tg"></div><div class="next-line" id="nx"></div>
-      <input class="inp" id="ty" autocomplete="off" spellcheck="false" style="margin-top:12px;font:600 30px Consolas,'Nirmala UI',monospace" aria-label="${esc(tx(L2("Type here", "यहाँ टाइप करो")))}">
+      <input class="inp" id="ty" autocomplete="off" spellcheck="false" aria-label="${esc(tx(L2("Type here", "यहाँ टाइप करो")))}">
       ${P.kbd ? P.kbd() : ""}
       <div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="stop">⏹ ${esc(tx(L2("Finish", "खत्म करो")))}</button></div></div>`;
     const body = P.$(".stage"), inp = P.$("#ty"), tg = P.$("#tg"), nx = P.$("#nx");

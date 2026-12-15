@@ -50,25 +50,44 @@ if ($Sign) { Sign-File "dist\Pragati\Pragati.exe" }
 
 # The offline AI engine (llama.cpp's llama-server, CPU build). Without it, a laptop with no internet answers only from
 # the answer bank ("llm: no llama-server binary" in pragya.log), even with the AI model on the pendrive.
-# Pin a version with PRAGATI_LLAMA_TAG (e.g. b6500); otherwise the newest release is used.
+# A fixed, checked version: llama.cpp's "latest" release on GitHub has no Windows files any more, and because the build
+# only warned about it, 0.1.15 to 0.1.17 went out without the offline AI. An installer is never built without it now.
+# To move to another version, change both lines (or set PRAGATI_LLAMA_TAG and PRAGATI_LLAMA_SHA256).
+$llamaTag = if ($env:PRAGATI_LLAMA_TAG) { $env:PRAGATI_LLAMA_TAG } else { "b13304" }
+$llamaSha = if ($env:PRAGATI_LLAMA_TAG) { $env:PRAGATI_LLAMA_SHA256 } else { "8faafd3b3c02daf102bfcfba21714a6299b1d71511fea34f28cf6c262e90dead" }
 if (-not (Test-Path bin\llama\llama-server.exe)) {
-  $api = if ($env:PRAGATI_LLAMA_TAG) { "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/$($env:PRAGATI_LLAMA_TAG)" }
-         else { "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest" }
+  $llamaZip = "llama-$llamaTag-bin-win-cpu-x64.zip"
   try {
-    $rel = Invoke-RestMethod $api -Headers @{ "User-Agent" = "PragatiBuild" }
-    $asset = $rel.assets | Where-Object { $_.name -match 'bin-win-cpu-x64\.zip$' } | Select-Object -First 1
-    if (-not $asset) { throw "no Windows CPU build in $($rel.tag_name)" }
+    if (-not $llamaSha) { throw "PRAGATI_LLAMA_TAG also needs PRAGATI_LLAMA_SHA256" }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = "SilentlyContinue"  # the progress bar makes this download many times slower
     New-Item -ItemType Directory bin\llama -Force | Out-Null
     $zip = Join-Path $env:TEMP "pragati-llama-win.zip"
-    Invoke-WebRequest $asset.browser_download_url -OutFile $zip
+    Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/$llamaTag/$llamaZip" -OutFile $zip -UseBasicParsing
+    $got = (Get-FileHash $zip -Algorithm SHA256).Hash
+    if ($got -ne $llamaSha) { throw "$llamaZip has the wrong checksum: $got" }
     Expand-Archive $zip -DestinationPath bin\llama -Force
     Remove-Item $zip
     $exe = Get-ChildItem bin\llama -Recurse -Filter llama-server.exe | Select-Object -First 1
-    if (-not $exe) { throw "llama-server.exe not in $($asset.name)" }
+    if (-not $exe) { throw "llama-server.exe not in $llamaZip" }
     if ($exe.DirectoryName -ne (Resolve-Path bin\llama).Path) { Get-ChildItem $exe.DirectoryName | Move-Item -Destination bin\llama -Force }
     Get-ChildItem bin\llama -Recurse | Unblock-File
-    Write-Host "Offline AI engine: llama.cpp $($rel.tag_name)"
-  } catch { Write-Warning "Could not get llama-server ($_). Offline laptops will answer from the answer bank only." }
+    Write-Host "Offline AI engine: llama.cpp $llamaTag"
+  } catch {
+    if ($Installer) { throw "Could not get llama-server: $_" }
+    Write-Warning "Could not get llama-server ($_). Offline laptops will answer from the answer bank only."
+  }
+}
+
+# llama-server needs Microsoft's Visual C++ runtime, which many school laptops do not have: ship it next to the exe.
+if (Test-Path bin\llama\llama-server.exe) {
+  foreach ($dll in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
+    if (Test-Path "bin\llama\$dll") { continue }
+    $from = Join-Path $env:SystemRoot "System32\$dll"
+    if (Test-Path $from) { Copy-Item $from bin\llama\ }
+    elseif ($Installer) { throw "$dll not found: install the Visual C++ runtime (https://aka.ms/vs/17/release/vc_redist.x64.exe) on this build machine" }
+    else { Write-Warning "$dll not found: the offline AI will not start on laptops without the Visual C++ runtime." }
+  }
 }
 
 # Every model file and its size, so each laptop can tell a half-copied pendrive from a good one.
@@ -83,6 +102,12 @@ if (Test-Path pragya.config.json) { Copy-Item pragya.config.json dist\Pragati\ }
 Write-Host "Done: dist\Pragati\Pragati.exe (version $version)"
 
 if ($Installer) {
+  # Never ship an installer without a working offline AI engine.
+  $llama = "dist\Pragati\bin\llama\llama-server.exe"
+  if (-not (Test-Path $llama)) { throw "$llama is missing: not building an installer without the offline AI" }
+  $p = Start-Process (Resolve-Path $llama).Path -ArgumentList "--version" -Wait -PassThru -WindowStyle Hidden
+  if ($p.ExitCode -ne 0) { throw "$llama does not start (exit $($p.ExitCode))" }
+
   $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $iscc) { throw "Inno Setup 6 not found. Install it from jrsoftware.org, then run again." }
   & $iscc tools\installer\pragati.iss

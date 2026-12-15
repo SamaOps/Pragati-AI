@@ -311,7 +311,7 @@
       `आज तुमने लैपटॉप चलाया, क्लिक किया, नाम लिखा और सेव भी किया। बहुत अच्छा! कल हम कुछ और नए अक्षर सीखेंगे। कल मिलते हैं, ${s.name}!`));
   };
 
-  /* ---------------------------------------------------------------- warm-up: 2 minutes, from games already learnt */
+  /* ---------------------------------------------------------------- warm-up: 2-4 minutes, from games already learnt */
   function gameSteps(onlyDone) {
     const prog = S.progress || {}, out = [], seen = new Set();
     for (const l of P.allLessons()) {
@@ -432,7 +432,10 @@
     }
     function game() {
       const base = pick ? pick.step : { kind: "game", game: "balloons", count: 8, say: L2("Pop the balloons!", "गुब्बारे फोड़ो!") };
-      const st = typeof base.count === "number" ? Object.assign({}, base, { count: base.count + Math.min(6, sum.streak || 0) }) : base;
+      // A little more each streak day; the number she says ("Open 6 gifts") must change with it.
+      const count = base.count + Math.min(6, sum.streak || 0);
+      const said = (m) => m && { en: (m.en || "").replace(/\d+/, count), hi: (m.hi || "").replace(/\d+/, count) };
+      const st = typeof base.count === "number" ? Object.assign({}, base, { count, say: said(base.say), simple: said(base.simple) }) : base;
       P.$("#sayBig").textContent = tx(st.say || L2("Let's play!", "चलो खेलते हैं!"));
       body.innerHTML = "";
       P.games[st.game](body, st, () => { P.confetti(); setTimeout(next, 900); });
@@ -564,7 +567,7 @@
     const steps = [
       { icon: "👋", t: L2("Hello", "नमस्ते"), done: true },
       // Nothing learnt yet: nothing to warm up with, so the first lesson comes first.
-      { icon: "🔥", t: L2("Warm-up", "वार्म-अप"), sub: L2("2 min", "2 मिनट"), done: !!sum.warmup_done || !gameSteps(true).length, go: () => P.go("warmup") },
+      { icon: "🔥", t: L2("Warm-up", "वार्म-अप"), sub: L2("2-4 min", "2-4 मिनट"), done: !!sum.warmup_done || !gameSteps(true).length, go: () => P.go("warmup") },
       { icon: "📘", t: L2("Learn new", "नया सीखो"), sub: did ? L2(`${sum.lessons_today} done`, `${sum.lessons_today} पूरे`) : L2("1 lesson", "1 पाठ"), done: did, go: () => { S.run = null; P.go("lesson", { id: P.nextLessonId() }); } },
       { icon: "⌨️", t: L2("Typing", "टाइपिंग"), sub: L2(`${Math.min(tmin, goal)}/${goal} min`, `${Math.min(tmin, goal)}/${goal} मिनट`), pct: Math.min(1, tmin / goal), done: tmin >= goal, go: () => P.go("typing", {}) },
       { icon: "🤖", t: L2("AI coach", "AI कोच"), sub: L2("1 lesson or task", "1 पाठ या काम"), done: (sum.coach_today || 0) > 0, go: () => P.go("prompts", {}) },
@@ -619,8 +622,8 @@
     const mine = (P.likesHello && P.likesHello()) || L2("", ""); // "future doctor, ready to learn?"
     const was = lastL ? L2(` Last time you finished ${lastL.title.en}.`, ` पिछली बार तुमने ${lastL.title.hi} पूरा किया था।`) : L2("", "");
     if (needWarmup) {
-      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, let's do a quick 2-minute warm-up to get ready, then we will continue with ${next.title.en}.`,
-        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले 2 मिनट का वार्म-अप कर लें ताकि दिमाग़ और उंगलियाँ तैयार हो जाएँ, फिर ${next.title.hi} आगे सीखेंगे।`);
+      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, let's do a quick warm-up to get ready, then we will continue with ${next.title.en}.`,
+        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले छोटा-सा वार्म-अप कर लें ताकि दिमाग़ और उंगलियाँ तैयार हो जाएँ, फिर ${next.title.hi} आगे सीखेंगे।`);
     }
     return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can explore new words, play games, or continue with ${next.title.en}.`,
       `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज तुम नए शब्द सीख सकते हो, खेल खेल सकते हो, या ${next.title.hi} आगे बढ़ा सकते हो।`);

@@ -16,6 +16,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import urllib.error
@@ -183,6 +184,11 @@ class AutoUpdater:
         if not (self.manifest_url or self.github_repo):
             self.log("updater: disabled (no update_github_repo or update_manifest_url configured)")
             return
+        if not getattr(sys, "frozen", False):
+            # `python -m pragya`: would download ~200 MB into the source folder and, on exit, install it over
+            # the Pragati already on this laptop. Only the installed app updates itself.
+            self.log("updater: off when running from source")
+            return
 
         def run():
             wait, fails = 15.0, 0
@@ -209,7 +215,10 @@ class AutoUpdater:
         flags = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS"
         wait = max(0, int(delay_s))
         if wait > 0:
-            cmd = ["cmd", "/c", f'timeout /t {wait} /nobreak >nul && "{exe_str}" {flags}']
+            # One string, not a list: a list turns the inner quotes into \" which cmd cannot read, so the
+            # installer never started. Full path: another "timeout" (Git's) may come first in PATH.
+            timeout = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "timeout.exe")
+            cmd = f'cmd /s /c ""{timeout}" /t {wait} /nobreak >nul & "{exe_str}" {flags}"'
         else:
             cmd = [exe_str, *flags.split()]
         subprocess.Popen(
