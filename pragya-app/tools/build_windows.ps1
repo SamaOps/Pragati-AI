@@ -30,6 +30,7 @@ Set-Content "pragya\_stamp.py" "VERSION = `"$version`"" -Encoding utf8
 $env:PRAGATI_VERSION = $version
 
 .\.venv\Scripts\pyinstaller --noconfirm --clean --windowed --name Pragati `
+  --icon "tools\installer\computer_didi.ico" `
   --add-data "ui;ui" `
   --collect-all vosk `
   --collect-all uiautomation `

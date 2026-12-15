@@ -45,6 +45,7 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
 WizardStyle=modern
+SetupIconFile=computer_didi.ico
 UninstallDisplayIcon={app}\Pragati.exe
 ; Free disk space for the models is checked in InitializeSetup, only when the models come with it (a pendrive
 ; install). A silent auto-update brings no models: asking it for 4.5 GB made updates fail on full laptops.
