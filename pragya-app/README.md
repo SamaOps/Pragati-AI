@@ -146,8 +146,8 @@ On a Windows machine, from `pragya-app` (needs [Inno Setup 6](https://jrsoftware
 powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer
 ```
 
-This runs the tests, builds `dist\Pragati\Pragati.exe`, and makes **`dist\usb\`**: `PragatiSetup.exe`, the
-`models\` folder and `pragya.config.json`. Copy `dist\usb` to a USB stick and run `PragatiSetup.exe` on each
+This runs the tests, builds `dist\Pragati\Pragati.exe`, and makes **`dist\usb\`**: `ComputerDidiSetup.exe`, the
+`models\` folder and `pragya.config.json`. Copy `dist\usb` to a USB stick and run `ComputerDidiSetup.exe` on each
 laptop. No internet and no admin password are needed. It installs into `%LOCALAPPDATA%\Programs\Pragati`,
 starts Pragati with Windows, and checks for Edge WebView2. For laptops without WebView2, put Microsoft's
 offline `MicrosoftEdgeWebView2RuntimeInstallerX64.exe` in `bin\` before building and the installer runs it.
@@ -170,7 +170,7 @@ never grows past about 6 MB. The wake word is off unless `pragya.config.json` sa
 orb or press Ctrl+Space.
 
 **Releases and auto-update.** Push a tag such as `v0.1.2` and GitHub Actions (`.github/workflows/release.yml`)
-builds `PragatiSetup.exe` on Windows with the tag as its version, and publishes it as a GitHub release
+builds `ComputerDidiSetup.exe` on Windows with the tag as its version, and publishes it as a GitHub release
 with a `.sha256` file. It then tests the update for real: it installs the previous release, runs
 `Pragati.exe --update-now` and checks that the laptop ends up on the new version. When a laptop is online,
 Pragati checks the latest release of `update_github_repo` 15 seconds after it starts. It refuses a file

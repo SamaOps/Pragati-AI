@@ -1,4 +1,4 @@
-# Push a tag like v0.1.2 -> builds PragatiSetup.exe on Windows, publishes it as a GitHub release,
+# Push a tag like v0.1.2 -> builds ComputerDidiSetup.exe on Windows, publishes it as a GitHub release,
 # then tests auto-update for real: installs the previous release, runs `Pragati.exe --update-now`,
 # and checks that the laptop ends up on the new version.
 name: Release
@@ -66,7 +66,7 @@ jobs:
         shell: pwsh
         working-directory: pragya-app/dist
         run: |
-          foreach ($f in Get-ChildItem PragatiSetup.exe, PragatiPatch-*.exe -ErrorAction SilentlyContinue) {
+          foreach ($f in Get-ChildItem ComputerDidiSetup.exe, ComputerDidiUpdate-*.exe -ErrorAction SilentlyContinue) {
             $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
             "$h  $($f.Name)" | Set-Content "$($f.FullName).sha256" -NoNewline
             Write-Host "$($f.Name) sha256 $h ($([math]::Round($f.Length / 1MB, 1)) MB)"
@@ -74,14 +74,14 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Pragati ${{ steps.ver.outputs.version }}
+          name: Computer Didi ${{ steps.ver.outputs.version }}
           make_latest: "true"
           generate_release_notes: true
           files: |
-            pragya-app/dist/PragatiSetup.exe
-            pragya-app/dist/PragatiSetup.exe.sha256
-            pragya-app/dist/PragatiPatch-*.exe
-            pragya-app/dist/PragatiPatch-*.exe.sha256
+            pragya-app/dist/ComputerDidiSetup.exe
+            pragya-app/dist/ComputerDidiSetup.exe.sha256
+            pragya-app/dist/ComputerDidiUpdate-*.exe
+            pragya-app/dist/ComputerDidiUpdate-*.exe.sha256
             pragya-app/dist/files.json
 
   update-test:
@@ -108,8 +108,9 @@ jobs:
         if: steps.prev.outputs.tag != ''
         shell: pwsh
         run: |
-          gh release download ${{ steps.prev.outputs.tag }} -R ${{ github.repository }} -p PragatiSetup.exe -D old
-          $p = Start-Process old\PragatiSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/MERGETASKS=!autostart' -Wait -PassThru
+          gh release download ${{ steps.prev.outputs.tag }} -R ${{ github.repository }} -p "*Setup.exe" -D old
+          $oldExe = (Get-ChildItem old\*Setup.exe | Select-Object -First 1).FullName
+          $p = Start-Process $oldExe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/MERGETASKS=!autostart' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "old installer exit $($p.ExitCode)" }
           $installed = (Get-ItemProperty $env:UNINSTALL_KEY).DisplayVersion
           Write-Host "Installed: $installed"
@@ -138,7 +139,7 @@ jobs:
           do {
             Start-Sleep 5
             $v = (Get-ItemProperty $env:UNINSTALL_KEY).DisplayVersion
-            $busy = Get-Process | Where-Object { $_.ProcessName -like 'Pragati-Setup*' }
+            $busy = Get-Process | Where-Object { $_.ProcessName -like 'ComputerDidi-Setup*' -or $_.ProcessName -like 'Pragati-Setup*' }
             Write-Host "installed=$v installer_running=$([bool]$busy)"
           } until (($v -eq $env:NEW -and -not $busy) -or (Get-Date) -gt $deadline)
           if ($v -ne $env:NEW) { throw "still on $v, expected $env:NEW" }

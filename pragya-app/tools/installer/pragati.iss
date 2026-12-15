@@ -1,13 +1,15 @@
-; Pragati AI installer (Inno Setup 6). Built by tools\build_windows.ps1 -Installer.
+; Computer Didi installer (Inno Setup 6). Built by tools\build_windows.ps1 -Installer.
 ;
 ; USB layout for installing on pilot laptops (no internet needed):
-;   PragatiSetup.exe
+;   ComputerDidiSetup.exe
 ;   models\            <- copied from the dev machine (about 3.5 GB; skipped if missing)
 ;   pragya.config.json <- optional: school/pilot settings
 ;   MicrosoftEdgeWebView2RuntimeInstallerX64.exe  <- optional: offline WebView2, only for laptops without it
 ;
 ; Installs for the current Windows user (no admin password needed) into
 ; %LOCALAPPDATA%\Programs\Pragati. Student data stays in %LOCALAPPDATA%\Pragya and is kept on uninstall.
+; Only the names people see say "Computer Didi". AppId, the install folder, Pragati.exe and the data folder must
+; never change: an update has to land on top of the installed app and keep every child's progress.
 
 #define AppVer GetEnv("PRAGATI_VERSION")
 #if AppVer == ""
@@ -22,16 +24,18 @@
 #define PatchBase GetEnv("PRAGATI_PATCH_BASE")
 #define OutName GetEnv("PRAGATI_SETUP_NAME")
 #if OutName == ""
-  #define OutName "PragatiSetup"
+  #define OutName "ComputerDidiSetup"
 #endif
 
 [Setup]
 AppId={{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}
-AppName=Pragati AI
+AppName=Computer Didi
 AppVersion={#AppVer}
 AppPublisher=Sama
 DefaultDirName={localappdata}\Programs\Pragati
-DefaultGroupName=Pragati AI
+DefaultGroupName=Computer Didi
+; Not the "Pragati AI" Start-menu folder an older install used (removed in [InstallDelete]).
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
@@ -49,7 +53,7 @@ UninstallDisplayIcon={app}\Pragati.exe
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "autostart"; Description: "Start Pragati when Windows starts (recommended for the pilot)"
+Name: "autostart"; Description: "Start Computer Didi when Windows starts (recommended for the pilot)"
 Name: "desktopicon"; Description: "Desktop shortcut"
 
 [Files]
@@ -59,9 +63,14 @@ Source: "{src}\models\*"; DestDir: "{app}\models"; Excludes: "._*,.DS_Store,Thum
 Source: "{src}\pragya.config.json"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist ignoreversion
 
 [Icons]
-Name: "{group}\Pragati AI"; Filename: "{app}\Pragati.exe"
-Name: "{group}\Pragati AI (lessons)"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"
-Name: "{userdesktop}\Pragati AI"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Tasks: desktopicon
+Name: "{group}\Computer Didi"; Filename: "{app}\Pragati.exe"
+Name: "{group}\Computer Didi (lessons)"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"
+Name: "{userdesktop}\Computer Didi"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Tasks: desktopicon
+
+[InstallDelete]
+; Shortcuts from installs before 0.1.17 were called "Pragati AI": remove them so there are no doubles.
+Type: files; Name: "{userdesktop}\Pragati AI.lnk"
+Type: filesandordirs; Name: "{userprograms}\Pragati AI"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PragyaAI"; \
@@ -69,9 +78,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{src}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/silent /install"; \
-  StatusMsg: "Installing Microsoft Edge WebView2 (needed for Pragati's window)..."; \
+  StatusMsg: "Installing Microsoft Edge WebView2 (needed for Computer Didi's window)..."; \
   Check: NeedWebView2 and WebView2InstallerOnUsb; Flags: waituntilterminated
-Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Description: "Start Pragati now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Description: "Start Computer Didi now"; Flags: postinstall nowait skipifsilent
 ; An auto-update started by Pragati itself (/STARTAPP) opens Pragati again when it is done.
 Filename: "{app}\Pragati.exe"; Flags: nowait; Check: StartAppAfterUpdate
 
@@ -128,15 +137,15 @@ begin
   if WizardSilent() then
     Exit;
   if NeedWebView2() and not WebView2InstallerOnUsb() then
-    Result := MsgBox('This laptop does not have Microsoft Edge WebView2, which Pragati needs to show its window.' + #13#10 +
-      'Put MicrosoftEdgeWebView2RuntimeInstallerX64.exe next to PragatiSetup.exe, or install it first.' + #13#10#13#10 +
+    Result := MsgBox('This laptop does not have Microsoft Edge WebView2, which Computer Didi needs to show its window.' + #13#10 +
+      'Put MicrosoftEdgeWebView2RuntimeInstallerX64.exe next to ComputerDidiSetup.exe, or install it first.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
   if Result and DirExists(ExpandConstant('{src}\models')) and GetSpaceOnDisk64(ExpandConstant('{localappdata}'), FreeBytes, TotalBytes)
      and (FreeBytes < 6000000000) then
-    Result := MsgBox('This laptop has less than 6 GB free. Pragati and its models need about 6 GB.' + #13#10 +
+    Result := MsgBox('This laptop has less than 6 GB free. Computer Didi and its models need about 6 GB.' + #13#10 +
       'Delete some files (or empty the Recycle Bin) first, or the copy may stop half way.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
   if Result and not DirExists(ExpandConstant('{src}\models')) and not DirExists(ExpandConstant('{localappdata}\Programs\Pragati\models')) then
-    Result := MsgBox('No "models" folder next to the installer. Pragati will install, but without her voice, listening and AI.' + #13#10#13#10 +
+    Result := MsgBox('No "models" folder next to the installer. Computer Didi will install, but without her voice, listening and AI.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
 end;

@@ -17,7 +17,7 @@ Offline-first voice learning companion for Windows laptops (8 GB RAM target, zer
 | **Safety & OS Guardrails** | [`pragya/safety.py`](pragya-app/pragya/safety.py) + [`pragya/actions.py`](pragya-app/pragya/actions.py) | Input/output content filtering, whitelisted apps/actions only, file checks restricted to student's folder |
 | **Local Storage** | SQLite WAL (`synchronous=FULL`) ([`pragya/store.py`](pragya-app/pragya/store.py)) | Stores student profiles, progress, stars, sessions, turn telemetry, and offline `sync_queue` |
 | **Cloud Usage Sync** | [`pragya/sync.py`](pragya-app/pragya/sync.py) → [`sync-backend/main.py`](sync-backend/main.py) (Render FastAPI) → Supabase Postgres | Periodically uploads anonymized usage batches (`student_profile`, `session`, `attempt`, `turn`, `rating`) when online |
-| **Auto-Update & CI** | [`pragya/updater.py`](pragya-app/pragya/updater.py) + [`.github/workflows/release.yml`](.github/workflows/release.yml) + Inno Setup ([`pragati.iss`](pragya-app/tools/installer/pragati.iss)) | GitHub Actions builds `PragatiSetup.exe`; app checks GitHub Releases, verifies SHA-256, stages `.exe` atomically, and installs silently on exit |
+| **Auto-Update & CI** | [`pragya/updater.py`](pragya-app/pragya/updater.py) + [`.github/workflows/release.yml`](.github/workflows/release.yml) + Inno Setup ([`pragati.iss`](pragya-app/tools/installer/pragati.iss)) | GitHub Actions builds `ComputerDidiSetup.exe`; app checks GitHub Releases, verifies SHA-256, stages `.exe` atomically, and installs silently on exit |
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TB
   subgraph Cloud["Cloud Services (Online Only)"]
     RENDER["Render FastAPI (sync-backend/main.py)"]
     SUPA[("Supabase Postgres (laptops, sync_events)")]
-    GH["GitHub Releases (PragatiSetup.exe + SHA-256)"]
+    GH["GitHub Releases (ComputerDidiSetup.exe + SHA-256)"]
   end
 
   COMP & LESSONS <-->|127.0.0.1 + Token| API
@@ -70,7 +70,7 @@ flowchart TB
 2. **Local API & Teacher security:** The embedded `127.0.0.1` HTTP server rejects non-localhost `Host` headers and requires a per-launch random `X-Pragati-Token` injected into HTML. Teacher endpoints require a backend-verified PIN session (`_teacher_authed`).
 3. **Isolated student memory:** `Helper._histories` is keyed by `{student_id}:{screen}` and cleared on logout/session end so one student's chat never leaks into another's.
 4. **Safe AI & OS boundaries:** The LLM never invents facts outside curated material when facts are available, all inputs/outputs pass `Safety` filters, and desktop automation is strictly limited to whitelisted apps (`Notepad`, `Paint`, `Calculator`, `Explorer`, `Browser`) and the student's practice folder.
-5. **Small updates, external models:** `ui/` (including SwaraVoice `.onnx` voices) is bundled inside `PragatiSetup.exe`, while `models/` (`3.2 GB`: Gemma 4 E2B + Whisper-small + Vosk + Silero VAD) and `pragya.config.json` sit beside `Pragati.exe` so OTA updates remain lightweight and never overwrite local models or config.
+5. **Small updates, external models:** `ui/` (including SwaraVoice `.onnx` voices) is bundled inside `ComputerDidiSetup.exe`, while `models/` (`3.2 GB`: Gemma 4 E2B + Whisper-small + Vosk + Silero VAD) and `pragya.config.json` sit beside `Pragati.exe` so OTA updates remain lightweight and never overwrite local models or config.
 
 ---
 
@@ -94,5 +94,5 @@ flowchart TB
 - Every 5 minutes when online, `SyncManager` posts batches (`laptop_id`, `school`, `app_version`, `events[]`) with `Authorization: Bearer <sync_token>` to Render (`POST /sync`), which writes idempotently (`UNIQUE (laptop_id, local_event_id)`) into Supabase Postgres (`laptops`, `sync_events`, `pilot_summary`).
 
 ### Auto-Update (`pragya/updater.py`)
-- Pushing a version tag (`vX.Y.Z`) triggers `.github/workflows/release.yml` on Windows to build `PragatiSetup.exe` + SHA-256 and publish a GitHub Release.
+- Pushing a version tag (`vX.Y.Z`) triggers `.github/workflows/release.yml` on Windows to build `ComputerDidiSetup.exe` + SHA-256 and publish a GitHub Release.
 - On startup (after 15 s), `AutoUpdater` checks GitHub Releases (using `update_github_repo` + read-only `update_token` for private repos), verifies `sha256`, atomically stages `updates/Pragati-Setup-<version>.exe`, and launches the silent Inno Setup installer (`/VERYSILENT`) cleanly on app exit.

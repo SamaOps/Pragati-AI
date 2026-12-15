@@ -69,6 +69,55 @@ class PatchUpdateTest(unittest.TestCase):
         self.assertEqual(self.got, ["https://api/full"])
 
 
+def gh_assets(*names):
+    """Release files as GitHub's API lists them: sorted by name."""
+    return [{"name": n, "url": f"https://api/{n}", "digest": "sha256:" + "a" * 64} for n in sorted(names, key=str.lower)]
+
+
+def pick_like_0_1_16(assets, version):
+    """The asset choice of the updater shipped in 0.1.16 and older (copied unchanged): what laptops still on
+    an old version do when they see a release with the new Computer Didi file names."""
+    by_name = {a["name"]: a for a in assets}
+    patch_ = by_name.get(f"PragatiPatch-{version}-to-X.exe")
+    if patch_:
+        return patch_["name"]
+    exes = [a for a in assets if a["name"].lower().endswith(".exe") and not a["name"].lower().startswith("pragatipatch")]
+    exes.sort(key=lambda a: not a["name"].lower().startswith("pragatisetup"))
+    return exes[0]["name"] if exes else None
+
+
+class RenameToComputerDidiTest(unittest.TestCase):
+    """Release files renamed to ComputerDidi* (0.1.17): every laptop, old or new, must still update."""
+    def manifest(self, assets, tag, version):
+        rel = json.dumps({"tag_name": tag, "assets": assets}).encode()
+        up = updater.AutoUpdater(Path(tempfile.mkdtemp()), Path("ui"), {"update_github_repo": "x/y"}, log=lambda *_: None)
+        with patch("pragya.updater._OPENER.open", side_effect=lambda req, timeout=0: Resp(rel)), \
+             patch("pragya.updater.__version__", version):
+            return up._github_manifest()
+
+    V17 = ("ComputerDidiSetup.exe", "ComputerDidiSetup.exe.sha256", "files.json")  # no patch: 0.1.16 had other names
+    V18 = V17 + ("ComputerDidiUpdate-0.1.17-to-0.1.18.exe", "ComputerDidiUpdate-0.1.17-to-0.1.18.exe.sha256")
+
+    def test_old_laptops_take_the_full_installer(self):
+        # 0.1.16 (or older, e.g. a laptop that stayed offline) sees 0.1.17, and later 0.1.18 with a patch it can't use
+        self.assertEqual(pick_like_0_1_16(gh_assets(*self.V17), "0.1.16"), "ComputerDidiSetup.exe")
+        self.assertEqual(pick_like_0_1_16(gh_assets(*self.V18), "0.1.15"), "ComputerDidiSetup.exe")
+
+    def test_new_updater_full_and_patch(self):
+        m = self.manifest(gh_assets(*self.V17), "v0.1.17", "0.1.16")
+        self.assertTrue(m["url"].endswith("/ComputerDidiSetup.exe")); self.assertFalse(m["patch"])
+        m = self.manifest(gh_assets(*self.V18), "v0.1.18", "0.1.17")
+        self.assertTrue(m["url"].endswith("/ComputerDidiUpdate-0.1.17-to-0.1.18.exe")); self.assertTrue(m["patch"])
+        m = self.manifest(gh_assets(*self.V18), "v0.1.18", "0.1.16")  # skipped 0.1.17: the patch is not for it
+        self.assertTrue(m["url"].endswith("/ComputerDidiSetup.exe")); self.assertFalse(m["patch"])
+
+    def test_old_release_names_still_work(self):
+        m = self.manifest(gh_assets("PragatiSetup.exe", "PragatiPatch-0.1.15-to-0.1.16.exe", "files.json"), "v0.1.16", "0.1.15")
+        self.assertTrue(m["url"].endswith("/PragatiPatch-0.1.15-to-0.1.16.exe")); self.assertTrue(m["patch"])
+        m = self.manifest(gh_assets("PragatiSetup.exe", "PragatiPatch-0.1.15-to-0.1.16.exe"), "v0.1.16", "0.1.14")
+        self.assertTrue(m["url"].endswith("/PragatiSetup.exe"))
+
+
 class ReleaseFilesTest(unittest.TestCase):
     def test_patch_holds_only_changed_files(self):
         with tempfile.TemporaryDirectory() as t:

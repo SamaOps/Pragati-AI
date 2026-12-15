@@ -75,9 +75,9 @@ The offline-first usage telemetry pipeline is **implemented end-to-end**:
 ---
 
 ## 3. Ops Team Real-Device Testing Checklist
-1. **Build / Download `.exe`:** Download `PragatiSetup.exe` from GitHub Releases (`v0.1.0+`).
-2. **Prepare USB folder:** Place `PragatiSetup.exe` + `models\` folder + `pragya.config.json` (with `sync_url`, `sync_token`, `update_github_repo`, `update_token`) together on a USB drive.
-3. **Install on Windows 10/11 (8 GB RAM recommended):** Run `PragatiSetup.exe` (no admin password required).
+1. **Build / Download `.exe`:** Download `ComputerDidiSetup.exe` from GitHub Releases (`v0.1.0+`).
+2. **Prepare USB folder:** Place `ComputerDidiSetup.exe` + `models\` folder + `pragya.config.json` (with `sync_url`, `sync_token`, `update_github_repo`, `update_token`) together on a USB drive.
+3. **Install on Windows 10/11 (8 GB RAM recommended):** Run `ComputerDidiSetup.exe` (no admin password required).
 4. **Verify:**
    - Run `Pragati.exe --pilot-check` (or check mic, SwaraVoice TTS, Gemma LLM, and lesson flow).
    - Test offline mode, then connect Wi-Fi and verify rows appear in Supabase `laptops` and `sync_events`.

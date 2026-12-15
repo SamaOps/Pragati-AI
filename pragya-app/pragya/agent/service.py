@@ -81,7 +81,8 @@ class OrbApi:
         """Ctrl+Space or the wake word: talk to the lessons screen if it is in front, else to the orb."""
         fg = self._os.foreground()
         lw = self._main._window
-        if lw and fg.get("title") == "Pragati AI" and fg.get("process") and self._os.real:
+        # The lessons window's title ("Computer Didi"; "Pragati AI" before 0.1.16).
+        if lw and fg.get("title") in ("Computer Didi", "Pragati AI") and fg.get("process") and self._os.real:
             self._main._js("window.Pragya && Pragya.listen()")
         else:
             self._js("Orb.listen()")

@@ -1,6 +1,6 @@
-# Build Pragati for the pilot laptops. Run from the pragya-app folder in PowerShell:
+# Build Computer Didi (internally Pragati.exe) for the pilot laptops. Run from the pragya-app folder in PowerShell:
 #   powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1             -> dist\Pragati\ (folder, models included)
-#   powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer  -> also dist\PragatiSetup.exe + dist\usb\
+#   powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer  -> also dist\ComputerDidiSetup.exe + dist\usb\
 #   add -Sign to sign Pragati.exe and the installer (needs PRAGATI_SIGN_PFX and PRAGATI_SIGN_PASSWORD;
 #   without a code-signing certificate Windows shows "Unknown publisher" the first time).
 param([switch]$Installer, [switch]$Sign)
@@ -86,16 +86,17 @@ if ($Installer) {
   if (-not $iscc) { throw "Inno Setup 6 not found. Install it from jrsoftware.org, then run again." }
   & $iscc tools\installer\pragati.iss
   if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
-  if ($Sign) { Sign-File "dist\PragatiSetup.exe" }
+  if ($Sign) { Sign-File "dist\ComputerDidiSetup.exe" }
 
   # Small auto-updates: the list of this build's files (published with the release), and, when the previous
   # release's list is given (PRAGATI_PREV_FILES + PRAGATI_PREV_VERSION), a patch installer with only the
   # changed files. Laptops on the previous version download that (a few MB) instead of the full ~250 MB.
   .\.venv\Scripts\python tools\release_files.py list dist\Pragati dist\files.json
-  if ($env:PRAGATI_PREV_FILES -and $env:PRAGATI_PREV_VERSION -and (Test-Path $env:PRAGATI_PREV_FILES)) {
+  if ($env:PRAGATI_PREV_FILES -and $env:PRAGATI_PREV_VERSION -and (Test-Path $env:PRAGATI_PREV_FILES) -and ([version]$env:PRAGATI_PREV_VERSION -ge [version]"0.1.17")) {
     $mb = (.\.venv\Scripts\python tools\release_files.py diff $env:PRAGATI_PREV_FILES dist\Pragati dist\patch-src).Trim()
     if ($mb -ne "full") {
-      $patchName = "PragatiPatch-$($env:PRAGATI_PREV_VERSION)-to-$version"
+      # "ComputerDidiUpdate" sorts after "ComputerDidiSetup": see PATCH_NAMES in pragya/updater.py.
+      $patchName = "ComputerDidiUpdate-$($env:PRAGATI_PREV_VERSION)-to-$version"
       $env:PRAGATI_APP_SRC = (Resolve-Path dist\patch-src).Path
       $env:PRAGATI_PATCH_BASE = $env:PRAGATI_PREV_VERSION
       $env:PRAGATI_SETUP_NAME = $patchName
@@ -111,13 +112,13 @@ if ($Installer) {
   $usb = "dist\usb"
   if (Test-Path $usb) { Remove-Item $usb -Recurse -Force }
   New-Item -ItemType Directory $usb | Out-Null
-  Copy-Item dist\PragatiSetup.exe $usb
+  Copy-Item dist\ComputerDidiSetup.exe $usb
   if (Test-Path models) {
     Copy-Item models "$usb\models" -Recurse
     Get-ChildItem "$usb\models" -Recurse -Force -Include "._*", ".DS_Store" | Remove-Item -Force -ErrorAction SilentlyContinue
   }
   if (Test-Path pragya.config.json) { Copy-Item pragya.config.json $usb }
   if (Test-Path bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe) { Copy-Item bin\MicrosoftEdgeWebView2RuntimeInstallerX64.exe $usb }
-  Write-Host "Done: $usb  -> copy this folder to a USB stick and run PragatiSetup.exe on each laptop."
+  Write-Host "Done: $usb  -> copy this folder to a USB stick and run ComputerDidiSetup.exe on each laptop."
 }
 Write-Host "Before the pilot, on one real laptop: Pragati.exe --pilot-check  (or: python -m pragya --pilot-check)"

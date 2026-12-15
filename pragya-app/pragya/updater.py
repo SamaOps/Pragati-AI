@@ -3,7 +3,7 @@ Production auto-updater: when online, finds the newest release, verifies SHA-256
 and atomically applies content-pack updates or stages/launches a Windows installer (.exe).
 
 Two sources (pragya.config.json):
-  "update_github_repo": "owner/repo"  -> the latest GitHub release (its PragatiSetup.exe asset).
+  "update_github_repo": "owner/repo"  -> the latest GitHub release (its ComputerDidiSetup.exe asset; PragatiSetup.exe before 0.1.17).
                                           Private repo: set "update_token" to a read-only token.
   "update_manifest_url": "https://..." -> a JSON manifest {version, installer_url|content_url, sha256}.
 
@@ -38,7 +38,12 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
 
 GITHUB_API = "https://api.github.com"
 CHUNK = 1 << 20  # downloads and hashes go 1 MB at a time: the installer is ~250 MB, laptops have 4 GB
-SETUP_PREFIX = "Pragati-Setup-"
+SETUP_PREFIX = "Pragati-Setup-"  # the downloaded copy inside updates\ (internal: kept so older downloads are tidied)
+# Release asset names, the preferred first. Older releases (up to 0.1.16) used the Pragati* names.
+SETUP_NAMES = ("ComputerDidiSetup", "PragatiSetup")
+# Patches are "ComputerDidiUpdate-*": GitHub lists files by name, so they come after ComputerDidiSetup.exe and the
+# updater of 0.1.16 and older (which takes the first .exe not called PragatiPatch*) still picks the full installer.
+PATCH_NAMES = ("ComputerDidiUpdate", "PragatiPatch")
 # After a failed check, try again after 5, 15, 30, then every 60 minutes (school wifi comes and goes).
 RETRY_S = (300, 900, 1800, 3600)
 RECHECK_S = 6 * 3600  # up to date: look again every 6 hours while the app stays open
@@ -283,13 +288,15 @@ class AutoUpdater:
         by_name = {str(a.get("name") or ""): a for a in assets}
         out_ver = str(rel.get("tag_name") or "").lstrip("vV")
         # A small patch made from exactly this version (a few MB instead of ~250 MB), unless one failed here before.
-        patch = by_name.get(f"PragatiPatch-{__version__}-to-{out_ver}.exe")
+        # Release files are named ComputerDidi* from 0.1.17; the Pragati* names of older releases are still understood.
+        patch = next((by_name[n] for n in (f"{p}-{__version__}-to-{out_ver}.exe" for p in PATCH_NAMES) if n in by_name), None)
         if patch and not (self.install_dir / "updates" / f"no-patch-{out_ver}").exists():
             exes = [patch]
         else:
-            exes = [a for a in assets if str(a.get("name", "")).lower().endswith(".exe")
-                    and not str(a.get("name", "")).lower().startswith("pragatipatch")]
-            exes.sort(key=lambda a: not str(a.get("name", "")).lower().startswith("pragatisetup"))
+            low = lambda a: str(a.get("name", "")).lower()  # noqa: E731
+            exes = [a for a in assets if low(a).endswith(".exe") and not low(a).startswith(tuple(n.lower() for n in PATCH_NAMES))]
+            full = [n.lower() + ".exe" for n in SETUP_NAMES]
+            exes.sort(key=lambda a: full.index(low(a)) if low(a) in full else len(full))
         zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
         asset = (exes or zips or [None])[0]
         out = {"version": str(rel.get("tag_name") or "").lstrip("vV")}
