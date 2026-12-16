@@ -115,6 +115,25 @@ class SchoolRegistrationTests(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+    def test_a_laptop_the_team_prepared_registers_itself(self):
+        """"school_udise" in the settings file: students only make a profile and never see the school form."""
+        self.api._log = lambda *a: None
+        self.api._cfg = {"school_udise": "3170513903"}
+        self.api._school_from_config()
+        self.assertEqual(self.store.get_setting("school_setup_done"), "1")
+        self.assertEqual(self.store.get_setting("school_udise").lstrip("0"), "3170513903")
+        before = len(self.store.pending_sync(50))
+        self.api._cfg = {"school_udise": "99999999999"}
+        self.api._school_from_config()  # a laptop that has a school is never moved by the file
+        self.assertEqual(self.store.get_setting("school_udise").lstrip("0"), "3170513903")
+        self.assertEqual(len(self.store.pending_sync(50)), before)
+
+    def test_a_wrong_school_number_in_the_settings_is_harmless(self):
+        self.api._log = lambda *a: None
+        self.api._cfg = {"school_udise": "99999999999"}
+        self.api._school_from_config()
+        self.assertNotEqual(self.store.get_setting("school_setup_done"), "1")
+
     def test_saves_directory_details_device_and_queues_registration(self):
         result = self.api.save_school_setup({"udise": "3170513903", "name": "Forged", "state": "Wrong"})
         self.assertTrue(result["ok"])

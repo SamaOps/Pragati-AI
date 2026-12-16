@@ -135,7 +135,7 @@ def _ask_messages(body: "AskIn", system: str) -> list[dict[str, str]]:
 
 
 _DIDI_PROMPT = (
-    "You are Computer Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
+    "You are AI Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
     "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
     "Write 2 to 3 short sentences, each under 15 words. Use plain text only: no emojis, no markdown, no asterisks, no bullet points. "
     "Never ask for or share personal details, phone numbers, addresses, or passwords. "
@@ -282,6 +282,46 @@ def approved_answers(since: str = "", authorization: str | None = Header(default
     return {"version": version, "items": items}
 
 
+def _syllabus_text() -> tuple[str, str]:
+    """(version, file text) of the computer syllabus: syllabus.json next to this file, else the app's own copy."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in (os.path.join(here, "syllabus.json"),
+                 os.path.join(here, "..", "pragya-app", "ui", "content", "syllabus.json")):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                text = f.read()
+            return str(json.loads(text)["version"]), text
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return "", ""
+
+
+def _lesson_titles() -> dict[str, str]:
+    """Names of the class lessons for the reports: {"k9_memory_units": "Class 9 · Units of memory"}."""
+    try:
+        data = json.loads(_syllabus_text()[1])
+        out = {}
+        for c in data["classes"]:
+            for u in c["units"]:
+                out[u["id"] + "_test"] = f"Class {c['cls']} · {u['title']['en']} test"
+                for k in u["cards"]:
+                    out[k["id"]] = f"Class {c['cls']} · {k['title']['en']}"
+        return out
+    except (ValueError, KeyError, TypeError, HTTPException):
+        return {}
+
+
+@app.get("/syllabus")
+def syllabus(since: str = "", authorization: str | None = Header(default=None)) -> Response:
+    """Laptops download the Class 5-12 computer syllabus when the server has another version. The laptop checks
+    the file and only keeps a newer one."""
+    _check_auth(authorization)
+    version, text = _syllabus_text()
+    if not text or since == version:
+        text = json.dumps({"unchanged": True, "version": version})
+    return Response(content=text, media_type="application/json")
+
+
 @app.get("/questions")
 def list_questions(status: str = "new", limit: int = 200, authorization: str | None = Header(default=None)) -> dict[str, Any]:
     """The team's review list: most-asked questions first, with the AI's reply as a starting point."""
@@ -366,7 +406,7 @@ def health() -> dict[str, str]:
 
 
 def _txt(value: Any, limit: int = 120) -> str:
-    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+    return re.sub(r"[\s\x00]+", " ", str(value or "")).strip()[:limit]  # Postgres text cannot hold \x00
 
 
 def _udise(value: Any) -> str:
@@ -674,6 +714,50 @@ def _link_unschooled(cur, laptop_id: str) -> None:
             "AND st.laptop_id = t.laptop_id AND st.student_id = t.student_id AND st.udise IS NOT NULL", (laptop_id,))
 
 
+def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
+    """One record from a laptop, applied once (received_events remembers it)."""
+    cur.execute(
+        "INSERT INTO received_events (laptop_id, local_event_id) VALUES (%s, %s) "
+        "ON CONFLICT DO NOTHING RETURNING received_at", (batch.laptop_id, int(ev.id)))
+    if cur.fetchone() is None:
+        return  # already applied from an earlier upload
+    p = ev.payload or {}
+    at = _txt(ev.created_at, 40)
+    cur.execute("SELECT COALESCE(NULLIF(%s, '')::timestamptz, now())", (at,))
+    at = cur.fetchone()[0].isoformat()
+    student_id = _txt(p.get("student_id"), 40)
+    if ev.kind == "school_setup":
+        snap = p.get("school") if isinstance(p.get("school"), dict) else p
+        udise = _upsert_school(cur, snap)
+        if udise:
+            _assign(cur, batch.laptop_id, udise, at, str(p.get("assigned_by") or "installer"))
+    elif ev.kind == "school":  # details of a school the laptop belonged to (no move)
+        _upsert_school(cur, p.get("school") if isinstance(p.get("school"), dict) else p)
+    elif ev.kind == "history":
+        # The laptop is about to send every attempt with its real id: copies kept from the old
+        # upload format (negative ids) would count twice.
+        cur.execute("DELETE FROM lesson_attempts WHERE laptop_id = %s AND attempt_id < 0", (batch.laptop_id,))
+    elif ev.kind == "review":  # the teacher's weekly review: about the group, not one child
+        cur.execute("INSERT INTO mentor_reviews (laptop_id, review_id, udise, students, note, reviewed_at) "
+                    "VALUES (%s, %s, %s, %s, %s, COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz)) "
+                    "ON CONFLICT DO NOTHING",
+                    (batch.laptop_id, _int(p.get("review_id"), None) or -int(ev.id), _udise(p.get("udise") or "") or current or None,
+                     max(0, min(500, _int(p.get("students")) or 0)), _txt(p.get("note"), 500), _txt(p.get("at"), 40), at))
+    elif ev.kind == "question":  # Didi learns: no name, no student id (see _save_question)
+        _save_question(cur, batch.laptop_id, p)
+    elif not student_id:
+        return
+    elif ev.kind == "student_profile":
+        _save_student(cur, batch.laptop_id, student_id, p, at)
+    elif ev.kind == "session":
+        _save_session(cur, batch.laptop_id, student_id, p, at)
+    elif ev.kind == "attempt":
+        _save_attempt(cur, batch.laptop_id, student_id, p, at, int(ev.id))
+    elif ev.kind in ("badge", "skill", "help", "survey", "day", "typing"):
+        _save_didi(cur, ev.kind, batch.laptop_id, student_id, p, at, int(ev.id))
+    # "turn" and "rating": not kept
+
+
 @app.post("/sync")
 def ingest_sync(
     batch: SyncBatchIn,
@@ -688,7 +772,7 @@ def ingest_sync(
     if not school and batch.udise:  # older laptops send flat fields only
         school = {"udise": batch.udise, "school_id": batch.school_id, "name": batch.school, "city": batch.city,
                   "district": batch.district, "state": batch.state, "partner_name": batch.partner_name}
-    accepted = 0
+    accepted = skipped = 0
     with _connect() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -720,54 +804,22 @@ def ingest_sync(
             for ev in sorted(batch.events, key=lambda e: e.id):
                 if ev.kind not in ALLOWED_KINDS:
                     continue
-                cur.execute(
-                    "INSERT INTO received_events (laptop_id, local_event_id) VALUES (%s, %s) "
-                    "ON CONFLICT DO NOTHING RETURNING received_at", (batch.laptop_id, int(ev.id)))
                 accepted += 1
-                if cur.fetchone() is None:
-                    continue  # already applied from an earlier upload
-                p = ev.payload or {}
-                at = _txt(ev.created_at, 40)
-                cur.execute("SELECT COALESCE(NULLIF(%s, '')::timestamptz, now())", (at,))
-                at = cur.fetchone()[0].isoformat()
-                student_id = _txt(p.get("student_id"), 40)
-                if ev.kind == "school_setup":
-                    snap = p.get("school") if isinstance(p.get("school"), dict) else p
-                    udise = _upsert_school(cur, snap)
-                    if udise:
-                        _assign(cur, batch.laptop_id, udise, at, str(p.get("assigned_by") or "installer"))
-                elif ev.kind == "school":  # details of a school the laptop belonged to (no move)
-                    _upsert_school(cur, p.get("school") if isinstance(p.get("school"), dict) else p)
-                elif ev.kind == "history":
-                    # The laptop is about to send every attempt with its real id: copies kept from the old
-                    # upload format (negative ids) would count twice.
-                    cur.execute("DELETE FROM lesson_attempts WHERE laptop_id = %s AND attempt_id < 0", (batch.laptop_id,))
-                elif ev.kind == "review":  # the teacher's weekly review: about the group, not one child
-                    cur.execute("INSERT INTO mentor_reviews (laptop_id, review_id, udise, students, note, reviewed_at) "
-                                "VALUES (%s, %s, %s, %s, %s, COALESCE(NULLIF(%s, '')::timestamptz, %s::timestamptz)) "
-                                "ON CONFLICT DO NOTHING",
-                                (batch.laptop_id, _int(p.get("review_id"), None) or -int(ev.id), _udise(p.get("udise") or "") or current or None,
-                                 max(0, min(500, _int(p.get("students")) or 0)), _txt(p.get("note"), 500), _txt(p.get("at"), 40), at))
-                elif ev.kind == "question":  # Didi learns: no name, no student id (see _save_question)
-                    _save_question(cur, batch.laptop_id, p)
-                elif not student_id:
-                    continue
-                elif ev.kind == "student_profile":
-                    _save_student(cur, batch.laptop_id, student_id, p, at)
-                elif ev.kind == "session":
-                    _save_session(cur, batch.laptop_id, student_id, p, at)
-                elif ev.kind == "attempt":
-                    _save_attempt(cur, batch.laptop_id, student_id, p, at, int(ev.id))
-                elif ev.kind in ("badge", "skill", "help", "survey", "day", "typing"):
-                    _save_didi(cur, ev.kind, batch.laptop_id, student_id, p, at, int(ev.id))
-                # "turn" and "rating": not kept
+                # A record the database refuses (a broken date, an impossible number) is skipped and logged. Without
+                # this the whole batch failed, the laptop sent it again for ever, and nothing after it arrived.
+                try:
+                    with conn.transaction():
+                        _save_event(cur, batch, ev, current)
+                except (psycopg.DataError, psycopg.IntegrityError) as e:
+                    skipped += 1
+                    print(f"sync: {batch.laptop_id} record {ev.id} ({ev.kind}) not saved: {type(e).__name__}")
             if current:
                 cur.execute("SELECT 1 FROM laptop_assignments WHERE laptop_id = %s LIMIT 1", (batch.laptop_id,))
                 if cur.fetchone() is None:  # registered before assignments existed
                     _assign(cur, batch.laptop_id, current, None, "sync")
             _link_unschooled(cur, batch.laptop_id)
         conn.commit()
-    return {"ok": True, "received": accepted}
+    return {"ok": True, "received": accepted, "skipped": skipped}
 
 
 @app.get("/stats")
@@ -949,7 +1001,7 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             FROM daily_student_usage
             WHERE {school_filter}{day_cond}
             ORDER BY day DESC""", [wanted, include_unassigned, *day_args])
-        # Computer Didi: typing, badges, help when stuck, confidence surveys, for every child shown.
+        # AI Didi: typing, badges, help when stuck, confidence surveys, for every child shown.
         typing = _rows(cur, f"""
             SELECT k.laptop_id, k.student_id,
                    (array_agg(k.value ORDER BY k.scored_at, k.score_id))[1] AS first_wpm,
@@ -1156,4 +1208,5 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
         "daily": sorted(total_days.values(), key=lambda x: x["day"], reverse=True),
         "schools": schools,
         "unassigned_laptops": unassigned,
+        "lesson_titles": _lesson_titles(),
     }

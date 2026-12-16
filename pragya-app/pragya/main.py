@@ -157,7 +157,7 @@ def main() -> None:
         if not lock.ok:
             log("start refused: Pragati is already running")
             if sys.stderr:  # started from a terminal: say why nothing opens
-                print("Computer Didi is already running (look for her on the desktop, or end Pragati.exe in "
+                print("AI Didi is already running (look for her on the desktop, or end Pragati.exe in "
                       "Task Manager), so this copy was not started.", file=sys.stderr)
             return
         if getattr(sys, "frozen", False) and "--no-update" not in sys.argv:
@@ -208,7 +208,7 @@ def main() -> None:
                 except Exception:  # noqa: BLE001
                     api._attach(None)
             w = webview.create_window(
-                "Computer Didi", url=f"http://127.0.0.1:{port}/index.html", js_api=api,
+                "AI Didi", url=f"http://127.0.0.1:{port}/index.html", js_api=api,
                 width=1280, height=800, min_size=(400, 300), background_color="#FFF7EC",
                 text_select=False, zoomable=True,
             )

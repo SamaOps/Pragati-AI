@@ -56,13 +56,17 @@ class Api:
         from .answers import ApprovedAnswers
         self._helper.approved = ApprovedAnswers(paths.data_dir() / "approved_answers.json")
         self._helper.on_question = self._report_question
+        # Computer studies for Classes 5-12: the copy in the app, or a newer one downloaded earlier (works offline)
+        from .syllabus import Syllabus
+        self._syllabus = self._helper.syllabus = Syllabus(paths.CONTENT_DIR / "syllabus.json", paths.data_dir() / "syllabus.json", log=log)
         self._helper.configure_online(
             os.environ.get("PRAGYA_SYNC_URL") or cfg.get("sync_url") or "",
             os.environ.get("PRAGYA_SYNC_TOKEN") or cfg.get("sync_token") or "",
         )
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
         self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state),
-                                 answers=self._helper.approved)
+                                 answers=self._helper.approved, syllabus=self._syllabus,
+                                 on_syllabus=lambda: self._js("window.Pragya && Pragya.loadSyllabus && Pragya.loadSyllabus()"))
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
         self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
 
@@ -85,6 +89,9 @@ class Api:
         threading.Thread(target=winfix.unblock_tree, args=(paths.install_dir(), paths.data_dir(), __version__, self._log),
                          name="setup-unblock", daemon=True).start()
 
+        if self._syllabus:
+            threading.Thread(target=self._syllabus.warm_up, name="syllabus-index", daemon=True).start()
+
         def work():
             self._stt.warm_up()
             self._helper.start()
@@ -105,7 +112,7 @@ class Api:
         s = self._current
         if not s:
             return None
-        return {"id": s["id"], "name": s["name"], "lang": s.get("lang", "hi"),
+        return {"id": s["id"], "name": s["name"], "lang": s.get("lang", "hi"), "cls": int(s.get("cls") or 0),
                 "dir": str(paths.student_folder(s["name"], s["id"]))}
 
     def _js(self, code: str) -> None:
@@ -116,7 +123,22 @@ class Api:
                 pass
 
     # ------------------------------------------------------------ boot
+    def _school_from_config(self) -> None:
+        """"school_udise" in pragya.config.json: a laptop the team prepared is registered by itself, so students only
+        make their own profile and never see the school form. Never moves a laptop that already has a school."""
+        code = self._cfg.get("school_udise")
+        if not code or self._store.get_setting("school_setup_done") == "1":
+            return
+        try:
+            self.get_schools(online=False)
+            r = self.save_school_setup({"udise": str(code)})
+            if not r.get("ok"):
+                self._log(f"school from settings not used: {r.get('error')}")
+        except Exception as e:  # noqa: BLE001 - the form is still there
+            self._log(f"school from settings not used: {type(e).__name__}")
+
     def boot(self) -> dict:
+        self._school_from_config()
         return {
             "version": __version__,
             "version_label": display_version(),
@@ -164,7 +186,25 @@ class Api:
         return s
 
     def update_student(self, sid: str, data: dict) -> dict:
-        return self._store.update_student(sid, **(data or {}))
+        data = dict(data or {})
+        if "cls" in data:
+            try:
+                data["cls"] = int(data["cls"])
+            except (TypeError, ValueError):
+                data.pop("cls")
+        st = self._store.update_student(sid, **data)
+        if self._current and self._current.get("id") == sid and st:
+            self._current = st  # a new class or language counts from the next question
+        return st
+
+    _syllabus = None
+
+    def _class_lessons(self) -> dict:
+        return self._syllabus.lessons_by_class() if self._syllabus else {}
+
+    def syllabus(self) -> dict:
+        """The computer syllabus for all classes (the screens build the class lessons from it)."""
+        return self._syllabus.data if self._syllabus else {}
 
     def start_session(self, sid: str) -> int:
         self._current = self._store.student(sid)
@@ -412,7 +452,7 @@ class Api:
         st = self._store.student(sid) if sid else None
         res = self._helper.ask(question, lang, level_id, lesson_title, scope=scope, name=(st or {}).get("name", ""),
                                cls=int((st or {}).get("cls") or 0))
-        if res.get("source") in ("faq", "school", "approved") or res.get("saved"):  # so "example do" next knows what it is about
+        if res.get("source") in ("faq", "school", "approved", "syllabus") or res.get("saved"):  # so "example do" next knows what it is about
             t = res.get("text")
             self._helper._remember(question, (t.get(lang) or t.get("en", "")) if isinstance(t, dict) else str(t or ""), scope)
         if sid and res.get("source") == "chat":
@@ -577,7 +617,7 @@ class Api:
     def teacher_overview(self) -> dict:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required", "students": []}
-        return self._store.overview(len(self._lesson_ids))
+        return self._store.overview(len(self._lesson_ids), self._class_lessons())
 
     def teacher_week(self, days: int = 7) -> dict:
         """The weekly mentor review: each child's week, and when the group was last reviewed."""
@@ -614,7 +654,7 @@ class Api:
     def export_csv(self) -> dict:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required"}
-        csv_text = self._store.export_csv(self._lesson_ids)
+        csv_text = self._store.export_csv(self._lesson_ids, self._class_lessons())
         name = f"pragya_{self._store.get_setting('laptop_id')}.csv"
         target = None
         if self._window:

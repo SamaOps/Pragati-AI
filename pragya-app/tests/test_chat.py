@@ -151,7 +151,7 @@ class Wiring(unittest.TestCase):
         self.assertTrue(a.handle("wifi kya hai").startswith("answer"))
         self.assertTrue(a.handle("namaste").startswith("hello"))
         self.assertIn("Riya", said[-1]["hi"])  # greets by name
-        for call in ("Computer Didi!", "कंप्यूटर दीदी", "didi"):
+        for call in ("AI Didi!", "एआई दीदी", "AI दीदी", "Computer Didi!", "कंप्यूटर दीदी", "didi"):
             self.assertTrue(a.handle(call).startswith("hello"), call)
         self.assertEqual(a.handle("computer didi, notepad kholo"), "open")
         self.assertEqual(a.handle("कंप्यूटर दीदी तुम कौन हो"), "chat:who_are_you")

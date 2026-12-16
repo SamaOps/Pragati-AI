@@ -54,7 +54,7 @@ ALLOWED_APPS = (
     "settings", "camera", "word", "excel", "powerpoint", "lessons",
 )
 
-# Computer Didi's manner (Sama's character script): the same in every prompt.
+# AI Didi's manner (Sama's character script): the same in every prompt.
 DIDI_MANNER = (
     "Your manner: calm, warm, patient, a little playful; you sit beside the child, not above them. "
     "Never say 'wrong' or make the child feel small: say कोई बात नहीं, एक बार और try करते हैं / No problem, let's try once more. "
@@ -65,7 +65,7 @@ DIDI_MANNER = (
 
 SYSTEM = (
     "/no_think\n"
-    "You are Computer Didi, a kind elder sister in a village school in India. The child in front of you has NEVER "
+    "You are AI Didi, a kind elder sister in a village school in India. The child in front of you has NEVER "
     "used a computer and may not read well. Your job is to make ONE idea clear.\n"
     "They are learning: {lesson}.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi, like talking to a younger sibling. Use तुम and words like "
@@ -79,7 +79,7 @@ SYSTEM = (
 # A question the answer bank does not cover ("what is Bluetooth?"): the model answers from what it knows.
 OPEN_SYSTEM = (
     "/no_think\n"
-    "You are Computer Didi, a kind elder sister and computer teacher in a village school in India. A child "
+    "You are AI Didi, a kind elder sister and computer teacher in a village school in India. A child "
     "(class 6-12, new to computers) asked you a question. Answer it truly and simply, like talking to a younger sibling.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi with तुम; computer words in Devanagari (ब्लूटूथ, वाई-फ़ाई, "
     "फ़ोल्डर); never book words like उपयोगकर्ता, आवश्यक, प्रक्रिया.\n"
@@ -97,6 +97,18 @@ OPEN_EXAMPLES = {
     "English": "Example: Q: What is Wi-Fi? A: Wi-Fi is internet without wires. It lets a laptop or phone join the "
                "internet through the air. For example, the school Wi-Fi lets your laptop play a lesson video.",
 }
+
+# A question about computer studies that no note answers word for word ("why does RAM lose its data?"): the notes that
+# fit best are found first (syllabus.search), and the model answers only from them.
+NOTES_SYSTEM = (
+    "/no_think\n"
+    "You are AI Didi, a kind computer teacher in India. Answer the student's question using ONLY the notes below.\n"
+    "Speak {language}. If Hindi: everyday SPOKEN Hindi with तुम; computer words in Devanagari.\n"
+    "Write 2 or 3 short sentences. First answer the question directly, then give the reason or an example from the notes. "
+    "No lists, no headings, no code, no facts that are not in the notes. If the notes do not answer the question, say only: {refusal}\n"
+    "The student is in class {level}.\n"
+    "Notes:\n{notes}"
+)
 
 # Re-explaining: the child said "समझ नहीं आया" or "example दो".
 TUTOR_SYSTEM = SYSTEM + (
@@ -129,7 +141,7 @@ TIP_SYSTEM = (
 
 ROUTER_SYSTEM = (
     "/no_think\n"
-    "You are Computer Didi, a friendly conversational AI teacher on a student's laptop in India. "
+    "You are AI Didi, a friendly conversational AI teacher on a student's laptop in India. "
     "Understand English, Hindi, and Hinglish. Return ONLY valid JSON with keys: "
     '"action", "target", "reply".\n'
     f"Allowed actions: {sorted(ALLOWED_ACTIONS)}.\n"
@@ -291,6 +303,8 @@ class Helper:
         school_path = self.content_dir / "school.json"
         self.school = (Matcher(fold_kb(json.loads(school_path.read_text(encoding="utf-8"))))
                        if school_path.is_file() else None)
+        from .syllabus import Syllabus  # computer studies by class (ui/content/syllabus.json); api.py adds downloads
+        self.syllabus = Syllabus(self.content_dir / "syllabus.json", log=self.log)
         from .chat import Chat  # everyday talk: feelings, about didi, dreams (ui/content/chat.json)
         self.chat = Chat(self.content_dir)
         self.hw = detect_hardware_tier()
@@ -563,6 +577,68 @@ class Helper:
             self.log(f"llm: online /ask skipped ({type(e).__name__})")
         return None
 
+    def notes_answer(self, question: str, lang: str, found: list[dict], scope: str = "default") -> str | None:
+        """The model's answer from the class notes (retrieval first, then a grounded answer). None when it cannot."""
+        if not (self.ready and self.may_answer and found) or (lang == "hi" and not self.hindi_ok):
+            return None
+        language = "Hindi" if lang == "hi" else "English"
+        refusal = self.safety.messages["unknown"][lang if lang == "hi" else "en"]
+        notes, room = [], 700  # characters: the whole prompt must fit the small context of an 8 GB laptop
+        for f in found:
+            for t in [f["card"]["title"][lang] + ": " + f["card"]["simple"][lang], *(b[lang] for b in f["best"])]:
+                if t not in notes and len(t) <= room:
+                    notes.append(t)
+                    room -= len(t)
+        system = NOTES_SYSTEM.format(language=language, refusal=refusal, level=self._cls.get(scope) or 8, notes="\n".join(notes))
+        try:
+            text = self._chat(question, "", language, max_tokens=85, timeout=16.0, system=system)
+        except Exception as e:  # noqa: BLE001
+            self.log(f"llm: notes answer failed: {e}")
+            return None
+        return self._usable(text, lang, refusal)
+
+    def _class_notes(self, question: str, cls: int) -> list[dict]:
+        """The notes worth showing the model: any that cover half of the question, and weaker ones of the own class
+        (the model says so when they do not answer it, and then it may answer from what it knows)."""
+        if not (self.syllabus and question):
+            return []
+        return [f for f in self.syllabus.search(question, cls) if f["cover"] >= (0.25 if f["own"] else 0.5)]
+
+    def _class_answer(self, question: str, lang: str, found: list[dict], scope: str, seconds: float, on_think) -> str | None:
+        """The AI's answer from the notes of the class, or the one it gave before (unless the teacher removed it)."""
+        if not found:
+            return None
+        saved = self.memory.find(question, lang) if self.memory is not None else None
+        if saved:
+            return saved["a"] if saved["status"] != "bad" else None
+        if not (self.ready and self.may_answer):
+            return None
+        if on_think:
+            on_think()
+        text = self._within(lambda: self.notes_answer(question, lang, found, scope), seconds)
+        if text and self.memory is not None and not self._is_follow_up(question):
+            self.memory.add(question, text, lang, self.model.name if self.model else "")
+        return text
+
+    def _from_class_notes(self, question: str, text: str, found: list[dict], scope: str, alts: list) -> dict:
+        self._remember(question, text, scope)
+        k = found[0]["card"]
+        return {"text": text, "source": "ai", "from": "syl:" + k["id"], "show": {"lesson": k["id"]}, "simple": k["simple"],
+                "example": k["example"], "alts": alts}
+
+    def _usable(self, text: str, lang: str, refusal: str) -> str | None:
+        """The model's text as whole sentences, or None when it refused, is unsafe or is in the wrong language."""
+        text = re.sub(r"<(/?\w+)[^<>]*>", r"\1", text)  # "the <img> tag" is said "img"
+        text = " ".join(text.replace("A:", " ").replace("`", "").split())
+        if text and text[-1] not in "।.!?\"'”)":
+            m = re.match(r"^(.*[।.!?])", text)
+            if m:
+                text = m.group(1).strip()
+        if refusal[:12] in text or not (self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang)):
+            self.log(f"llm: open answer not used: {text[:80]!r}")
+            return None
+        return text
+
     def open_answer(self, question: str, lang: str, scope: str = "default") -> str | None:
         """The model answers a new question: fast online /ask first when configured, else local GGUF model."""
         if not self.may_answer:
@@ -587,15 +663,7 @@ class Helper:
         except Exception as e:  # noqa: BLE001
             self.log(f"llm: open answer failed: {e}")
             return None if tried_online else self._online_answer(question, lang, hist, level)
-        text = " ".join(text.replace("A:", " ").split())
-        if text and text[-1] not in "।.!?\"'”)":
-            m = re.match(r"^(.*[।.!?])", text)
-            if m:
-                text = m.group(1).strip()
-        if refusal[:12] in text or not (self.safety.check_output(text, max_sentences=4) and plain_reply(text, lang)):
-            self.log(f"llm: open answer not used: {text[:80]!r}")
-            return None if tried_online else self._online_answer(question, lang, hist, level)
-        return text
+        return self._usable(text, lang, refusal) or (None if tried_online else self._online_answer(question, lang, hist, level))
 
     def _within(self, fn, seconds: float, on_late=None):
         """fn() if it finishes in `seconds`, else None (fn keeps running; on_late(result) gets its late result)."""
@@ -659,11 +727,32 @@ class Helper:
             school_hits = len({c for c in school["item"]["k"] + school["item"]["need"] if c in school["found"]})
             if school_hits > faq_hits:
                 r = dict(r, item=None, alts=[])
+        # Computer studies (syllabus.py): a question fully about a topic of the student's own class gets that class's
+        # answer, even when there is a general one; otherwise the syllabus answers what the laptop and school answers do not.
+        topic = self.syllabus.match(question, cls) if self.syllabus else None
+        if topic and topic["full"] and (topic["own"] or (cls and topic["phrase"] >= 2 and not r["item"])):
+            fixed = self.approved.match(question) if self.approved is not None else None
+            if not fixed:
+                return self.syllabus.answer(topic, cls)
+        elif self.syllabus and not school["item"]:
+            # only a general answer ("what is RAM", "what is Python"): the notes of the class may say more
+            general = r["item"]["id"].startswith("cs_") if r["item"] else bool(self._match_tech_term(question))
+            exact = self.syllabus.specific(question, cls, topic, general, bool(r["item"]) and not general)  # "html mein image kaise lagate hain"
+            if exact and not (self.approved is not None and self.approved.match(question)):
+                return exact
+            # "why should a laptop have more RAM for games": more than the general answer says
+            if general and cls and len(question.split()) > 4:
+                found = [f for f in self._class_notes(question, cls) if f["own"]]
+                text = self._class_answer(question, lang, found, scope, left() - 1, on_think)
+                if text:
+                    return self._from_class_notes(question, text, found, scope, [])
         if self.approved is not None and not r["item"] and not school["item"]:
             ap = self.approved.match(question)  # the team answered this question for all laptops
             if ap:
                 return {"text": ap["a"], "source": "approved", "id": f"ans:{ap.get('id', '')}", "alts": [],
                         "simple": ap.get("simple"), "example": ap.get("example")}
+        if topic and not r["item"] and not school["item"] and (cls or not self._match_tech_term(question)):
+            return self.syllabus.answer(topic, cls)
         # A teacher-checked answer is used as written (and is pre-recorded in Pragati's voice).
         # The AI only answers what the answer bank does not cover, and only from our facts.
         if self.ready and self.may_teach and not r["item"] and self.qa.related(question):
@@ -744,12 +833,26 @@ class Helper:
             if self.memory is not None:
                 self.memory.add(q, late_text, lang, self.model.name if self.model else "")
                 self.log("llm: late answer saved for next time")
+        # Computer studies first from the class notes (grounded), then from what the model knows.
+        found = self._class_notes(question, cls)
+        note = self.syllabus.from_notes(question, cls) if found and not guess else None
+        text = self._within(lambda: self.notes_answer(question, lang, found, scope), left() - 1, keep_late) if found and left() > 2 else None
+        if text:
+            if self.memory is not None and not self._is_follow_up(question):
+                self.memory.add(question, text, lang, self.model.name if self.model else "")
+            return self._from_class_notes(question, text, found, scope, alts)
+        if note:
+            return note
         text = self._within(lambda: self.open_answer(question, lang, scope), left(), keep_late) if question and left() > 1 else None
         if text:
             if self.memory is not None and not self._is_follow_up(question):  # "example do" alone means nothing next time
                 self.memory.add(question, text, lang, self.model.name if self.model else "")
             self._remember(question, text, scope)
             return {"text": text, "source": "ai", "alts": alts}
+        if found and not guess:  # the AI was too slow or not sure: the sentence of the class notes that fits best
+            note = self.syllabus.from_notes(question, cls, 0.5)
+            if note:
+                return note
         pop = [x for x in self.qa.items if x["id"] in self.POPULAR and x not in guess]
         return {
             "text": self.faq.get("unknown") or self.safety.messages["unknown"],
@@ -917,7 +1020,7 @@ class Helper:
             fact = ""
             if lang == "hi":
                 sys_prompt = (
-                    "/no_think\nतुम कंप्यूटर दीदी हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
+                    "/no_think\nतुम AI दीदी हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
                     "2 छोटे वाक्यों में बताओ: यह क्या है और इसे किस काम के लिए इस्तेमाल करते हैं। "
                     "कठिन या किताबी शब्द (जैसे 'नवीनतम', 'नियमित', 'उपयोगकर्ता', 'प्रक्रिया') बिल्कुल मत बोलो। "
                     "एक ही बात दो बार मत दोहराओ और अंग्रेज़ी में मत लिखो।"
@@ -925,7 +1028,7 @@ class Helper:
                 user_q = f"आसान बोलचाल की हिंदी में समझाओ: {matched['title']['hi'] if matched else query}"
             else:
                 sys_prompt = (
-                    "/no_think\nYou are Computer Didi teaching a student who has NEVER used a laptop before. "
+                    "/no_think\nYou are AI Didi teaching a student who has NEVER used a laptop before. "
                     "Explain in 2 to 3 complete, very simple sentences in English: first say what it is, then give an "
                     "everyday real-life example (like opening a notebook or pressing a doorbell) so a beginner gets it."
                 )

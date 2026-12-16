@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Computer Didi — Learning Analytics Report</title>
+  <title>AI Didi — Learning Analytics Report</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -219,7 +219,7 @@
   <div id="authView" class="auth-wrap hidden">
     <div class="auth-box">
       <div class="brand-badge">प्र</div>
-      <h2>Computer Didi — Analytics Report</h2>
+      <h2>AI Didi — Analytics Report</h2>
       <p>Enter your <code>REPORT_TOKEN</code> (or <code>SYNC_TOKEN</code>) to view live pilot records.</p>
       <div class="auth-row">
         <input id="tokenInput" type="password" placeholder="Paste token..." autocomplete="off" />
@@ -239,7 +239,7 @@
         <div class="brand">
           <div class="brand-badge">प्र</div>
           <div>
-            <h1>Computer Didi Learning Analytics Report</h1>
+            <h1>AI Didi Learning Analytics Report</h1>
             <div class="sub"><span class="live-dot"></span><span id="metaLine">Loading...</span></div>
           </div>
         </div>
@@ -812,8 +812,16 @@
       l2_shortcuts: "Shortcuts (Ctrl+S)", l2_typing: "Typing practice",
       l3_start: "Start menu", l3_windows: "Windows & apps", l3_taskbar: "Taskbar", l3_buttons: "Window buttons", l3_real: "Open real apps"
     };
+    /* A student's name, or (names stay on the laptop unless the school agreed to share them) a label to recognise the
+       student by. The same 4-letter code is next to the name on the laptop's teacher screen. */
+    const codeOf = (st) => String(st.student_id || "").slice(-4).toUpperCase();
+    const who = (st) => st.name || [st.avatar, st.cls ? `Class ${st.cls} student` : "Student", "·", codeOf(st)].filter(Boolean).join(" ");
     function lessonLabel(id) {
+      const named = ((reportData || {}).lesson_titles || {})[id];
+      if (named) return named;
       if (LESSON_TITLES[id]) return LESSON_TITLES[id];
+      const km = /^k(\d+)_(.+)$/.exec(String(id || "")); // a class lesson this server has no name for
+      if (km) return `Class ${km[1]} · ${km[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
       const em = /^e(\d+)_(.+)$/.exec(String(id || ""));
       if (em) return `English ${em[1]} · ${em[2].replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
       const m = /^l(\d+)_(.+)$/.exec(String(id || ""));
@@ -847,7 +855,7 @@
 
       $("studentDrawer").innerHTML = `
         <div class="section-head">
-          <h2>${esc(st.name || st.student_id)} — Progress (${esc(st.school)})</h2>
+          <h2>${esc(who(st))} — Progress (${esc(st.school)})</h2>
           <button onclick="document.getElementById('studentDrawer').classList.add('hidden')">✕ Close</button>
         </div>
         <div class="sub" style="margin-bottom:10px;">${metaParts.join("<span>•</span>")}</div>
@@ -877,7 +885,7 @@
           const status = (d.lessons_passed > 0 || d.minutes > 0) ? "Active" : "Opened";
           if (gF && String(st.cls ?? "") !== gF) continue;
           if (stF && status !== stF) continue;
-          if (q && ![st.name, st.student_id, st.laptop_id, st.school, st.partner_name, st.state, st.district].some((v) => String(v || "").toLowerCase().includes(q))) continue;
+          if (q && ![who(st), st.student_id, st.laptop_id, st.school, st.partner_name, st.state, st.district].some((v) => String(v || "").toLowerCase().includes(q))) continue;
           logs.push({ st, d, status });
         }
       }
@@ -893,7 +901,7 @@
         return `
           <tr class="clickable" data-lidx="${idx}">
             <td><code>${esc(st.laptop_id)}</code></td>
-            <td><strong>${esc(st.name || st.student_id)}</strong></td>
+            <td><strong>${esc(who(st))}</strong></td>
             <td class="wrap-cell">${esc(st.partner_name || "Sama Digital Foundation")}</td>
             <td style="white-space:nowrap;">${esc(d.day)}</td>
             <td class="wrap-cell">${esc(st.school)}</td>
@@ -950,7 +958,7 @@
         if (helpF === "help" && !(st.needs_teacher > 0)) return false;
         if (helpF === "alone" && !st.stage1_alone) return false;
         if (!q) return true;
-        return [st.name, st.student_id, st.school, st.cls, st.lang].some((v) => String(v || "").toLowerCase().includes(q));
+        return [who(st), st.student_id, st.school, st.cls, st.lang].some((v) => String(v || "").toLowerCase().includes(q));
       });
       const metricOf = (st, k) => st._dayRow ? Number(st._dayRow[k] || 0) : Number(st[k] || 0);
       rows.sort((a, b) => {
@@ -972,7 +980,7 @@
         const badge = st.needs_teacher > 0 ? `<span class="pill amber">⚠️ Needs help</span>` : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>` : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
         return `
           <tr class="clickable" data-sidx="${idx}">
-            <td><strong>${esc(st.name || st.student_id)}</strong></td>
+            <td><strong>${esc(who(st))}</strong></td>
             <td class="wrap-cell">${esc(st.school)}</td>
             <td class="num">${esc(st.cls ?? "—")}</td>
             <td>${esc(st.lang || "—")}</td>
@@ -1036,7 +1044,7 @@
       for (const { st, d, status } of lastFilteredLogs) {
         const tp = st.typing || {};
         lines.push([
-          st.laptop_id, st.name || st.student_id, st.partner_name || "Sama Digital Foundation",
+          st.laptop_id, who(st), st.partner_name || "Sama Digital Foundation",
           d.day, st.school, st.state || "", st.district || "", st.cls ?? "",
           d.sessions ?? 0, d.minutes ?? 0, fmtDur(d.minutes), d.lessons_passed ?? 0,
           tp.latest_wpm ?? "", d.stars ?? 0, status === "Active" ? "Completed" : "Opened"

@@ -73,7 +73,7 @@
    "example": {"en": "Like reading a long rolled paper. You roll it to read further.", "hi": "जैसे लंबा कागज़ लपेटकर पढ़ना। आगे पढ़ने के लिए खोलते जाते हो।"}},
   {"id": "ai", "keys": ["ai", "artificial intelligence", "एआई", "ए आई", "robot", "रोबोट"],
    "title": {"en": "AI", "hi": "AI"},
-   "say": {"en": "AI is a computer program that can listen and help. Computer Didi is one. It can make mistakes, so check with your teacher.", "hi": "AI एक कंप्यूटर प्रोग्राम है जो सुनकर मदद करता है। कंप्यूटर दीदी भी ऐसी ही है। यह गलती कर सकता है, इसलिए टीचर से पूछ लेना।"},
+   "say": {"en": "AI is a computer program that can listen and help. AI Didi is one. It can make mistakes, so check with your teacher.", "hi": "AI एक कंप्यूटर प्रोग्राम है जो सुनकर मदद करता है। AI दीदी भी ऐसी ही है। यह गलती कर सकता है, इसलिए टीचर से पूछ लेना।"},
    "simple": {"en": "AI is a program that talks and helps.", "hi": "AI एक प्रोग्राम है जो बात करके मदद करता है।"},
    "example": {"en": "Like a talking book. It helps, but your teacher knows more.", "hi": "जैसे बोलने वाली किताब। मदद करती है, पर टीचर ज़्यादा जानते हैं।"}},
   {"id": "python", "keys": ["python", "पाइथन", "पाइडन", "आइटन"],

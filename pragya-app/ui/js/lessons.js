@@ -18,22 +18,22 @@
     if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
     P.setExplain({ say: step.say, simple: step.simple, example: step.example, topic: lesson.title.en });
     const app = P.$("#app");
-    app.innerHTML = `<div class="lesson-top"><button class="back" data-back title="${esc(P.tx(lv.title))}">← <span>${esc(P.tx(lv.title))}</span></button>
+    app.innerHTML = `<div class="lesson-top"><button class="back" data-back title="${esc(P.tx(lv.title))}">← <span>${esc(P.tx(lv.cls ? L2(`Class ${lv.cls}`, `कक्षा ${lv.cls}`) : lv.title))}</span></button>
       <div class="lesson-head"><div class="badge">${lesson.icon}</div><div style="flex:1"><h1 style="margin:0">${esc(P.tx(lesson.title))}</h1>
       <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="${lesson.steps.length}" aria-valuenow="${run.i}"><i style="width:${(100 * run.i) / lesson.steps.length}%"></i>
         <span class="runner" style="left:${(100 * run.i) / lesson.steps.length}%">${esc(S.student.avatar)}</span><span class="flag">🏁</span></div></div></div></div>
       <div class="stage"><p class="say-big" id="sayBig">${esc(P.tx(step.say).replace(/\{name\}/g, S.student.name))}</p><div id="body"></div></div>
       <div class="nav"><button class="btn ghost" id="prev" ${run.i === 0 ? "disabled" : ""}>← ${P.L("back")}</button>
       <button class="btn" id="next" data-next disabled>${P.L("next")} →</button></div>`;
-    P.$("[data-back]").onclick = () => { S.run = null; P.go("level", { id: lv.id }); };
+    P.$("[data-back]").onclick = () => { S.run = null; P.go("level", lesson.chapter ? { id: lv.id, chapter: lesson.chapter, quiet: true } : { id: lv.id }); };
     P.$("#prev").onclick = () => { run.i = Math.max(0, run.i - 1); P.render(true); };
     const nextBtn = P.$("#next");
     const unlock = (auto) => { nextBtn.disabled = false; nextBtn.classList.add("pulse"); if (auto) setTimeout(() => { if (S.run === run && nextBtn.isConnected) advance(); }, 1600); };
     const advance = () => { run.i++; P.render(true); };
     nextBtn.onclick = advance;
     const body = P.$("#body");
-    const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview };
-    P.setChips([{ icon: "➡️", label: L2("Next", "आगे"), cmd: "next" }, { icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
+    const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview, points, tryit };
+    P.setChips([{ icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
     (kinds[step.kind] || talk)(body, step, { lesson, run, unlock, announce, idx: run.i });
     // Hands-on steps: gentle help only when the child is stuck for a while (concept note's hint ladder).
     if (["game", "sim", "real", "typing"].includes(step.kind) && P.helpLadder)
@@ -63,11 +63,42 @@
     if (!phrases.length && !step.simple && !exEn) {
       return `<div class="pic"><div class="big-ic">${esc((lesson && lesson.icon) || "📘")}</div></div>`;
     }
+    const part = (icon, name, text) => `<div><h3><span aria-hidden="true">${icon}</span> ${esc(P.tx(name))}</h3><p>${esc(P.tx(text))}</p></div>`;
     return `<div class="rule-card">
+      ${step.goal ? `<p class="aim">🎯 ${esc(P.tx(step.goal))}</p>` : ""}
       ${phrases.length ? `<div class="rule-ex">${phrases.map((p, i) => `<button class="ex" data-say="${i}"><span class="en">🔊 ${esc(p)}</span></button>`).join("")}</div>` : ""}
-      ${step.simple ? `<div class="rule-tip">✨ ${esc(P.tx(step.simple))}</div>` : ""}
-      ${step.example ? `<div class="rule-tip" style="margin-top:8px;background:#EEF2FF;border-color:#C7D2FE">💬 ${esc(P.tx(step.example))}</div>` : ""}
+      ${step.simple || step.example ? `<div class="teach-parts">${step.simple ? part("✨", L2("In easy words", "आसान शब्दों में"), step.simple) : ""}${step.example ? part("💬", L2("Example", "उदाहरण"), step.example) : ""}</div>` : ""}
     </div>`;
+  }
+  /* Key points of a topic: tap to open each one, and didi reads it. The last one unlocks Next. */
+  function points(body, step, ctx) {
+    const last = step.points.length;
+    body.innerHTML = `<div class="rule-card">${step.title ? `<div class="topic-h"><span aria-hidden="true">${esc(step.icon)}</span>${esc(P.tx(step.title))}</div>` : ""}
+      ${step.code ? `<pre class="topic-code">${esc(step.code)}</pre>` : ""}
+      <ol class="pts">${step.points.map((p, i) => `<li><button data-p="${i}" ${i ? "disabled" : ""}><span class="pn">${i + 1}</span><span class="pt">${esc(P.tx(p))}</span><span class="pw">${esc(P.tx(L2("Tap to open", "खोलने के लिए दबाओ")))}</span></button></li>`).join("")}</ol></div>`;
+    const btns = [...body.querySelectorAll("[data-p]")];
+    let seen = 0;
+    const openOne = (i) => {
+      btns[i].classList.add("open"); P.sound("pop");
+      if (i === seen) { seen++; if (btns[seen]) btns[seen].disabled = false; }
+      if (seen === last) ctx.unlock(false);
+      S.explain = null; P.setExplain({ say: step.points[i], simple: step.simple, example: step.example, topic: step.title && step.title.en });
+      return P.say(step.points[i], { remember: false });
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => openOne(i)));
+    // "next" by voice opens the next point until all are open
+    S.hook = async (t) => { if (seen < last && P.matchIntent(t) === "next") { openOne(seen); return true; } return false; };
+    if (ctx.announce) P.say(step.say, { remember: false }).then(() => { if (!seen && S.run === ctx.run && ctx.run.i === ctx.idx && S.screen === "lesson") openOne(0); });
+    setTimeout(() => ctx.unlock(false), 12000); // a child who has read enough can go on
+  }
+  /* Something to do on the laptop or in the notebook; the child says when it is done. */
+  function tryit(body, step, ctx) {
+    body.innerHTML = `<div class="rule-card">${step.code ? `<pre class="topic-code">${esc(step.code)}</pre>` : `<div class="big-ic center">🛠️</div>`}
+      <div class="row" style="justify-content:center"><button class="btn ok" data-yes id="didTry">✅ ${esc(P.tx(L2("I did it", "मैंने कर लिया")))}</button><button class="btn ghost" id="later">${esc(P.tx(L2("I will do it later", "बाद में करूँगा")))}</button></div></div>`;
+    const end = (ok) => { ctx.run.detail = Object.assign({}, ctx.run.detail, { tried: ok }); if (ok) { P.sound("ok"); P.confetti(); } ctx.unlock(true); body.querySelectorAll("button").forEach((b) => (b.disabled = true)); };
+    P.$("#didTry", body).onclick = () => end(true);
+    P.$("#later", body).onclick = () => end(false);
+    if (ctx.announce) P.say(step.say);
   }
   function talk(body, step, ctx) {
     if (step.rule) {
@@ -77,6 +108,10 @@
       body.innerHTML = `<div class="pic">${P.pic(step.scene || step.pic, { highlight: step.highlight })}</div>`;
     } else {
       body.innerHTML = talkCard(step, ctx.lesson);
+      if (body.querySelector(".rule-card")) { // the idea big, with its picture; easy words and an example under it
+        body.parentElement.classList.add("teach");
+        body.parentElement.insertAdjacentHTML("afterbegin", `<span class="teach-ic" aria-hidden="true">${esc(step.icon || ctx.lesson.icon || "📘")}</span>`);
+      }
       body.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
         const t = b.textContent.replace(/^🔊\s*/, "").trim();
         P.say({ en: t, hi: `«${t}»` }, { remember: false });
@@ -114,7 +149,7 @@
           if (wrong >= 2) body.querySelector(`[data-hot="${step.answer}"]`).classList.add("lit"); }
       }));
     } else {
-      body.innerHTML = `${step.scene ? `<div class="pic small">${P.pic(step.scene)}</div>` : ""}<div class="opts">${step.options.map((o) => `<button class="opt" data-o="${o.id}"><span class="ic">${o.icon || ""}</span><span>${esc(P.tx(o.label))}</span></button>`).join("")}</div>`;
+      body.innerHTML = `${step.scene ? `<div class="pic small">${P.pic(step.scene)}</div>` : ""}<div class="opts ${step.long ? "long" : ""}">${step.options.map((o) => `<button class="opt" data-o="${o.id}"><span class="ic">${o.icon || ""}</span><span>${esc(P.tx(o.label))}</span></button>`).join("")}</div>`;
       const pick = (id) => {
         const b = body.querySelector(`[data-o="${id}"]`);
         if (id === step.answer) { b.classList.add("right"); right(); }
@@ -144,7 +179,7 @@
   function real(body, step, ctx) {
     const local = !!P.api.local || S.caps.os !== "windows";
     body.innerHTML = `<div class="coach-box">
-      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop Computer Didi checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर कंप्यूटर दीदी खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
+      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop AI Didi checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर AI दीदी खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
       <div class="coach-status"><span class="spin"></span><span id="cst">${esc(P.tx(L2("Waiting for you to do it…", "तुम्हारे करने का इंतज़ार है…")))}</span></div>
       <div class="row">${step.open ? `<button class="btn ghost" id="openIt">🪄 ${esc(P.tx(step.open === "folder" ? L2("Open my folder", "मेरा फ़ोल्डर खोलो") : L2("Open it for me", "मेरे लिए खोलो")))}</button>` : ""}
       <button class="btn ok" id="didIt" data-yes>✅ ${esc(P.tx(L2("I did it", "मैंने कर लिया")))}</button></div></div>`;
@@ -295,12 +330,12 @@
       if (f.type === "check") return `<div class="ff"><label style="display:flex;gap:12px;align-items:center;font-weight:800"><input type="checkbox" id="f_${f.id}" style="width:30px;height:30px"> ${esc(P.tx(f.label))} <span style="color:#DC2626">*</span></label><div class="fe" id="e_${f.id}"></div></div>`;
       return `<div class="ff">${lab}<input class="inp" id="f_${f.id}" type="${f.type}" autocomplete="off" spellcheck="false"><div class="fe" id="e_${f.id}"></div></div>`;
     };
-    body.innerHTML = `<style>.ff{margin-bottom:14px}.fe{color:#B91C1C;font-weight:700;min-height:22px;font-size:18px}.ff .inp.bad{border-color:#DC2626;background:#FEF2F2}.card-asha{background:#FEF3C7;border:3px dashed #F59E0B;border-radius:20px;padding:16px 20px;font-size:20px;line-height:1.6}</style>
-      <div class="grid g2" style="align-items:start"><div class="card-asha"><b>🪪 ${esc(P.tx(L2("Practice card: Asha", "अभ्यास कार्ड: आशा")))}</b><br>
+    body.innerHTML = `<style>#jobForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px 14px}#jobForm h2,#jobForm>.btn,.ff:has([type=checkbox]){grid-column:1/-1;margin:0}.formgrid{display:grid;grid-template-columns:minmax(200px,1fr) 2.4fr;gap:14px;align-items:start}@media(max-width:760px){.formgrid{grid-template-columns:1fr}}.ff label{font-size:15px}.ff .inp{width:100%;min-height:40px;padding:5px 12px;font-size:16px}.fe{color:#B91C1C;font-weight:700;font-size:14px;line-height:1.3}.ff .inp.bad{border-color:#DC2626;background:#FEF2F2}.card-asha{background:#FEF3C7;border:3px dashed #F59E0B;border-radius:16px;padding:12px 16px;font-size:16px;line-height:1.65;overflow-wrap:anywhere}</style>
+      <div class="formgrid"><div class="card-asha"><b>🪪 ${esc(P.tx(L2("Practice card: Asha", "अभ्यास कार्ड: आशा")))}</b><br>
         ${esc(P.tx(L2("Name", "नाम")))}: <b>${ASHA.name}</b><br>${esc(P.tx(L2("Born", "जन्म")))}: <b>15 March 2008</b><br>${esc(P.tx(L2("Mobile", "मोबाइल")))}: <b>${ASHA.phone}</b><br>
         Email: <b>${ASHA.email}</b><br>${esc(P.tx(L2("Passed", "पास")))}: <b>${esc(P.tx(L2("Class", "कक्षा")))} 12</b><br>${esc(P.tx(L2("Wants", "चाहिए")))}: <b>${ASHA.job}</b><br>${esc(P.tx(L2("City", "शहर")))}: <b>${ASHA.city}</b></div>
       <form id="jobForm" novalidate class="card"><h2 style="margin-top:0">📋 ${esc(P.tx(L2("Job application", "नौकरी का आवेदन")))}</h2>${F.map(field).join("")}
-        <button class="btn big" type="submit" style="width:100%">📨 Submit</button></form></div>`;
+        <button class="btn" type="submit" style="width:100%">📨 Submit</button></form></div>`;
     let tries = 0;
     const val = (f) => { const el = P.$("#f_" + f.id, body); return f.type === "check" ? el.checked : el.value.trim(); };
     P.$("#jobForm", body).addEventListener("submit", (e) => {
@@ -371,7 +406,7 @@
       mv.style.whiteSpace = "normal";
       mv.innerHTML = `<div class="mrow"><span>To</span><input class="inp" value="${esc(m.addr)}" readonly style="min-height:48px;font-size:18px"></div>
         <div class="mrow"><span>Subject</span><input class="inp" id="es" autocomplete="off" style="min-height:48px;font-size:18px" placeholder="${esc(P.tx(L2("What is this email about?", "यह ईमेल किस बारे में है?")))}"></div>
-        <textarea class="inp" id="eb" spellcheck="true" style="min-height:240px;font-size:19px" placeholder="Dear Ms. Sharma,"></textarea>
+        <textarea class="inp" id="eb" spellcheck="true" style="min-height:clamp(100px,19vh,240px);font-size:17px" placeholder="Dear Ms. Sharma,"></textarea>
         <div class="row" style="margin-top:12px"><button class="btn big" id="send">📨 Send</button></div><ul class="checks" id="ec"></ul><div id="tip"></div>`;
       P.say(L2("Write your reply. Add a subject, start with Dear Ms. Sharma, say thank you and that you will come on Monday, and end with Regards and your name.",
                "अपना जवाब लिखो। Subject लिखो, Dear Ms. Sharma से शुरू करो, धन्यवाद कहो और बताओ कि तुम सोमवार को आओगे, और आखिर में Regards और अपना नाम लिखो।"));
@@ -578,7 +613,7 @@
       await P.api.record(S.student.id, lesson.id, true, stars, Object.assign({ mistakes: run.mistakes, helped: !!run.helped }, run.detail)); S.progress = await P.api.progress(S.student.id);
       newBadge = !before && lvDone(S.progress); fresh = Math.max(0, stars - had);
     }
-    const all = P.allLessons(), idx = all.findIndex((l) => l.id === lesson.id), next = all[idx + 1];
+    const all = lesson.level.cls ? lesson.level.lessons : P.allLessons(), idx = all.findIndex((l) => l.id === lesson.id), next = all[idx + 1];
     P.$("#app").innerHTML = `<div class="done-wrap"><div class="stars big-stars" id="bigStars">${[0, 1, 2].map((k) => `<span class="${k < stars ? "on" : "off"}" style="--i:${k}">★</span>`).join("")}</div>
       <h1>🎉 ${esc(P.tx(L2("Lesson complete!", "पाठ पूरा हुआ!")))}</h1><p class="lead">${esc(P.tx(lesson.title))}</p>
       <div class="card" style="max-width:640px;margin:0 auto"><h2>${esc(P.tx(L2("Was it easy?", "क्या यह आसान था?")))}</h2>

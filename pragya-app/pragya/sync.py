@@ -23,13 +23,18 @@ from .store import Store
 
 UPLOAD_TIMEOUT_S = 60.0
 ANSWERS_EVERY_S = 1800.0  # look for newly approved answers at most every 30 minutes
+SYLLABUS_EVERY_S = 6 * 3600.0  # the syllabus changes rarely
 
 class SyncManager:
     def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print,
-                 update_state: Callable[[], dict] | None = None, answers=None):
+                 update_state: Callable[[], dict] | None = None, answers=None, syllabus=None,
+                 on_syllabus: Callable[[], None] | None = None):
         self.store = store
         self.answers = answers  # answers.ApprovedAnswers: the team's approved answers, downloaded here
         self._answers_at = 0.0
+        self.syllabus = syllabus  # syllabus.Syllabus: a newer computer syllabus is downloaded here
+        self._on_syllabus = on_syllabus
+        self._syllabus_at = 0.0
         self.cfg = config or {}
         self.log = log
         self._update_state = update_state
@@ -51,6 +56,7 @@ class SyncManager:
             while not self._stop.is_set():
                 self.sync_all()
                 self.fetch_answers()
+                self.fetch_syllabus()
                 if self._stop.wait(interval_seconds):
                     break
 
@@ -96,6 +102,32 @@ class SyncManager:
         n = self.answers.save({"version": str(data.get("version") or ""), "items": data["items"]})
         self.log(f"sync: {n} approved answers from the team")
         return {"ok": True, "changed": True, "count": n}
+
+    def fetch_syllabus(self, force: bool = False) -> dict:
+        """Download a newer computer syllabus (GET <server>/syllabus). Offline, an older server, or a broken file:
+        nothing happens and the laptop keeps the syllabus it has."""
+        if self.syllabus is None or not self.url or (not force and self._syllabus_at and
+                                                     time.monotonic() - self._syllabus_at < SYLLABUS_EVERY_S):
+            return {"ok": False}
+        self._syllabus_at = time.monotonic()
+        base = self.url.rstrip("/")
+        base = base[: -len("/sync")] if base.endswith("/sync") else base
+        url = f"{base}/syllabus?" + urllib.parse.urlencode({"since": self.syllabus.version})
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
+        try:
+            with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(data, dict) or data.get("unchanged"):
+                return {"ok": True, "changed": False}
+            changed = self.syllabus.save(data)
+        except Exception as e:  # noqa: BLE001 - offline, old server, or the disk is full
+            self._syllabus_at = 0.0  # try again at the next round
+            return {"ok": False, "error": f"{type(e).__name__}"}
+        if changed:
+            self.log(f"sync: computer syllabus {self.syllabus.version}")
+            if self._on_syllabus:
+                self._on_syllabus()
+        return {"ok": True, "changed": changed}
 
     def sync_once(self, batch_size: int = 50) -> dict:
         """Attempt one batch upload. Safe to call offline; returns {'ok', 'uploaded', 'pending'}."""

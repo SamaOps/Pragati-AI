@@ -1,4 +1,4 @@
-"""Pragati didi's everyday conversation (ui/content/chat.json), from the Computer Didi script.
+"""Pragati didi's everyday conversation (ui/content/chat.json), from the AI Didi script.
 
 Feelings ("डर लग रहा है", "bore ho raha"), questions about didi ("tum kaun ho"), the child's dreams and
 interests ("mujhe doctor banna hai"), gentle limits ("mera homework kar do") and goodbyes with a goal
@@ -139,11 +139,11 @@ class Chat:
         name = self.name_for(scope) or name
         if name:
             self._facts.setdefault(self._base(scope), set()).add("name")
-        if intro:  # the window just opened: always "I am Computer Didi", then the first question
+        if intro:  # the window just opened: always "I am AI Didi", then the first question
             hello = self._pick("gk:hello_named", self._gk["hello_named"]) if name else self._pick("gk:hello", self._gk["hello"])
             self._turn["gk:hello"] = self._turn.get("gk:hello", 0) + (1 if name else 0)
         else:
-            again = name or self._turn.get("gk:hello", 0)  # the full "I am Computer Didi" only the first time
+            again = name or self._turn.get("gk:hello", 0)  # the full "I am AI Didi" only the first time
             hello = self._pick("gk:hello_again", self._gk["hello_again"]) if again else self._pick("gk:hello", self._gk["hello"])
         key, ask = self._next_question(scope)
         line = {k: f"{hello[k]} {ask[k]}" for k in ask}

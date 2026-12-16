@@ -480,7 +480,7 @@ class STT:
         on_wake: Callable[[], None] | None = None,
     ) -> None:
         self._wake_cfg = (
-            {"lang": lang, "words": words or ["कंप्यूटर दीदी", "computer didi", "प्रगति", "pragati", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
+            {"lang": lang, "words": words or ["एआई दीदी", "ai didi", "कंप्यूटर दीदी", "computer didi", "प्रगति", "pragati", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
             if enabled
             else None
         )

@@ -39,14 +39,14 @@ def has(text: str, words) -> bool:
 
 # Small word lists (English, Roman Hindi, Hindi). Longer phrases are checked by `has` as whole words.
 
-# Calling her by name alone ("Computer Didi!") is a hello, not a question about computers.
+# Calling her by name alone ("AI Didi!") is a hello, not a question about computers.
 # "english sikhao" / "अंग्रेज़ी बोलना सीखना है" means the Speak English course, not "talk to me in English".
 # Same pattern as ENGLISH_COURSE in ui/js/core.js.
 ENGLISH_COURSE = re.compile(
     r"(english|angrezi|अंग्रेज़ी|अंग्रेजी|इंग्लिश)\s*(?:\S+\s+)?(speaking|sikh|seekh|सीख|सिख|bolna|बोलना|padh|पढ़|पढ|course|lesson|पाठ|class|क्लास)"
     r"|learn(?:ing)?\s+english|english\s+speaking", re.I)
 
-CALL_NAMES = {"computer didi", "computer di", "कंप्यूटर दीदी", "कम्प्यूटर दीदी", "didi", "दीदी"}
+CALL_NAMES = {"ai didi", "ai दीदी", "एआई दीदी", "ए आई दीदी", "computer didi", "computer di", "कंप्यूटर दीदी", "कम्प्यूटर दीदी", "didi", "दीदी"}
 
 W = {
     "stop": ["stop", "cancel", "ruko", "ruk jao", "bas", "band karo guide", "रुको", "बस", "रहने दो", "rehne do"],
@@ -159,8 +159,8 @@ class Agent:
         s = self.student()
         name = (" " + s["name"]) if s else ""
         return L2(
-            f"Namaste{name}! I am Computer Didi, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
-            f"नमस्ते{name}! मैं कंप्यूटर दीदी हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
+            f"Namaste{name}! I am AI Didi, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
+            f"नमस्ते{name}! मैं AI दीदी हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
         )
 
     def greet(self, first_time: bool):
@@ -819,7 +819,7 @@ class Agent:
                     else f"{text} {ask[self.lang]}")
             self.pending = ("guide", gid)
             self._ui({"mode": "offer", "yes": L2("Yes, show me", "हाँ, दिखाओ"), "no": L2("Not now", "अभी नहीं")})
-        self.last_answer = res if res.get("source") in ("faq", "school", "ai") else None
+        self.last_answer = res if res.get("source") in ("faq", "school", "syllabus", "ai") else None
         self._tries = 0
         self.say(text)
         return "answer:" + res.get("source", "")

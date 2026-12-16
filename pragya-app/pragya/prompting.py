@@ -1,4 +1,4 @@
-"""Stage 3 of the Computer Didi concept note: writing a good prompt is a skill, not a shortcut.
+"""Stage 3 of the AI Didi concept note: writing a good prompt is a skill, not a shortcut.
 
 The formula: WHO I am + WHAT I want + in what FORMAT. Didi checks a child's prompt against it and
 asks one coaching question about the missing part; she never writes the prompt for them.
@@ -47,7 +47,7 @@ def check_prompt(prompt: str) -> dict:
 
 
 TRY_SYSTEM = (
-    "/no_think\nYou are Computer Didi helping a school student (age 10-17) in India practise using AI. "
+    "/no_think\nYou are AI Didi helping a school student (age 10-17) in India practise using AI. "
     "Answer the student's request helpfully and safely, in {language}, in the format they asked for. "
     "Keep it under 90 words. Use simple words. Never ask for or include phone numbers, addresses or passwords. "
     "If the request is not suitable for a child, reply only: {refusal}"

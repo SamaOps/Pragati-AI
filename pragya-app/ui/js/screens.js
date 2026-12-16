@@ -24,7 +24,7 @@
 
   /* ---------------------------------------------------------------- wake */
   P.screens.wake = async function () {
-    app().innerHTML = `<div class="wake"><div><div class="m">${MASCOT}</div><h1>${esc(tx(L2("Computer Didi is waking up…", "कंप्यूटर दीदी जाग रही है…")))}</h1><div class="bar"><i id="wb"></i></div>
+    app().innerHTML = `<div class="wake"><div><div class="m">${MASCOT}</div><h1>${esc(tx(L2("AI Didi is waking up…", "AI दीदी जाग रही है…")))}</h1><div class="bar"><i id="wb"></i></div>
       <p class="lead" id="wt">${esc(tx(L2("Getting ready…", "तैयार हो रही हूँ…")))}</p></div></div>`;
     const bar = P.$("#wb");
     // Lessons, voice and commands work right away; the AI helper (only for free questions) keeps loading in the background.
@@ -282,12 +282,12 @@
   /* ---------------------------------------------------------------- first hello: pick language (works for a child who cannot read) */
   P.screens.hello = function (announce) {
     app().innerHTML = `<div class="center" style="max-width:900px;margin:0 auto"><div class="wake" style="min-height:auto;padding:20px 0"><div class="m" style="width:130px;height:130px">${MASCOT}</div></div>
-      <h1>नमस्ते! Hello! 👋</h1><p class="lead">मैं कंप्यूटर दीदी हूँ। I am Computer Didi.<br>${esc("आप कौन सी भाषा में सीखना चाहोगे? Which language do you want?")}</p><div id="ch" style="margin-top:20px"></div></div>`;
+      <h1>नमस्ते! Hello! 👋</h1><p class="lead">मैं AI दीदी हूँ। I am AI Didi.<br>${esc("आप कौन सी भाषा में सीखना चाहोगे? Which language do you want?")}</p><div id="ch" style="margin-top:20px"></div></div>`;
     choose(P.$("#ch"), [
       { id: "hi", icon: "अ", label: L2("हिंदी", "हिंदी"), d: L2("Hindi", "Hindi"), words: ["hindi", "हिंदी", "hindi mein"] },
       { id: "en", icon: "🔤", label: L2("English", "English"), d: L2("अंग्रेज़ी", "अंग्रेज़ी"), words: ["english", "इंग्लिश", "angrezi"] },
     ], (id) => { P.setLang(id, false, true); P.go("onboard", { step: 0, data: { lang: id } }); });
-    if (announce) P.say(L2("Hello! I am Computer Didi, your laptop friend. Tap Hindi or English. You can also tap me and say it.", "नमस्ते! मैं कंप्यूटर दीदी हूँ, तुम्हारी लैपटॉप दोस्त। हिंदी या English पर दबाओ। तुम मुझे दबाकर बोल भी सकते हो।"));
+    if (announce) P.say(L2("Hello! I am AI Didi, your laptop friend. Tap Hindi or English. You can also tap me and say it.", "नमस्ते! मैं AI दीदी हूँ, तुम्हारी लैपटॉप दोस्त। हिंदी या English पर दबाओ। तुम मुझे दबाकर बोल भी सकते हो।"));
   };
 
   /* ---------------------------------------------------------------- profiles: who is learning today? */
@@ -297,7 +297,7 @@
     const list = S.students || (await P.api.students());
     app().innerHTML = `<div class="profile-header">
       <div><h1>👋 ${esc(tx(L2("Who is learning today?", "आज कौन सीख रहा है?")))}</h1>
-      <p class="lead">${esc(tx(L2("Tap your picture, or tap Computer Didi and say your name.", "अपनी तस्वीर दबाओ, या कंप्यूटर दीदी को दबाकर अपना नाम बोलो।")))}</p></div>
+      <p class="lead">${esc(tx(L2("Tap your picture, or tap AI Didi and say your name.", "अपनी तस्वीर दबाओ, या AI दीदी को दबाकर अपना नाम बोलो।")))}</p></div>
       <button class="btn ghost profile-teacher" id="teach">🧑‍🏫 ${esc(tx(L2("Teacher", "शिक्षक")))}</button>
       </div>
       <div class="grid g4" id="pl">${list.map((s) => `<button class="tile center" data-s="${esc(s.id)}"><span class="ic">${esc(s.avatar)}</span><span class="t">${esc(s.name)}</span><span class="d">${esc(tx(L2("Class", "कक्षा")))} ${s.cls || "-"}</span></button>`).join("")}
@@ -408,7 +408,7 @@
     app().innerHTML = `<div class="center" style="max-width:860px;margin:0 auto"><div class="stars" style="font-size:70px">${esc(s.avatar)}</div>
       <h1>${esc(tx(L2(`Welcome, ${s.name}!`, `स्वागत है, ${s.name}!`)))}</h1>
       <div class="card" style="margin-top:14px"><h2>👇 ${esc(tx(L2("How to talk to me", "मुझसे कैसे बात करें")))}</h2>
-      <p class="lead">${esc(tx(canHear ? L2("Tap the round blue Computer Didi at the bottom, then say: Hello Didi!", "नीचे गोल नीली कंप्यूटर दीदी को दबाओ, फिर बोलो: नमस्ते दीदी!") : L2("Tap the round blue Computer Didi at the bottom, then type: hello, and press Enter.", "नीचे गोल नीली कंप्यूटर दीदी को दबाओ, फिर लिखो: hello, और Enter दबाओ।")))}</p>
+      <p class="lead">${esc(tx(canHear ? L2("Tap the round blue AI Didi at the bottom, then say: Hello Didi!", "नीचे गोल नीली AI दीदी को दबाओ, फिर बोलो: नमस्ते दीदी!") : L2("Tap the round blue AI Didi at the bottom, then type: hello, and press Enter.", "नीचे गोल नीली AI दीदी को दबाओ, फिर लिखो: hello, और Enter दबाओ।")))}</p>
       <p class="lead" id="tst">⏳</p></div>
       <div class="row" style="justify-content:center;margin-top:22px"><button class="btn ghost" id="skip" data-next>${esc(tx(L2("Skip", "छोड़ो")))} →</button></div></div>`;
     // New to laptops: the first-day script with didi. "Yes, I can": the "I already know this" check.
@@ -476,136 +476,76 @@
   };
 
   /* ---------------------------------------------------------------- home: "What do you want to do today?" */
-  /* ---------------------------------------------------------------- the winding journey on home */
-  function layoutJourney(nextLv) {
-    const box = P.$("#journey"); if (!box) return;
-    const stones = [...box.querySelectorAll(".stone")];
-    const cols = box.clientWidth < 700 ? 2 : 4;
-    box.style.setProperty("--cols", cols);
-    stones.forEach((el, i) => { const r = Math.floor(i / cols); let c = i % cols; if (r % 2) c = cols - 1 - c; el.style.gridRow = r + 1; el.style.gridColumn = c + 1; el.style.marginTop = c % 2 ? "54px" : "0"; });
-    requestAnimationFrame(() => {
-      const o = box.getBoundingClientRect();
-      const pts = stones.map((el) => { const r = el.querySelector(".ring").getBoundingClientRect(); return [r.left - o.left + r.width / 2, r.top - o.top + r.height / 2]; });
-      const path = (n) => pts.slice(0, n).reduce((d, p, i, a) => {
-        if (!i) return `M${p[0]},${p[1]}`;
-        const q = a[i - 1], dx = p[0] - q[0], dy = p[1] - q[1];
-        if (Math.abs(dy) > Math.abs(dx)) { const out = q[0] > o.width / 2 ? 110 : -110; return d + ` C${q[0] + out},${q[1]} ${p[0] + out},${p[1]} ${p[0]},${p[1]}`; }
-        return d + ` C${q[0] + dx / 2},${q[1] + 30} ${p[0] - dx / 2},${p[1] - 30} ${p[0]},${p[1]}`;
-      }, "");
-      const svg = box.querySelector(".trail"); svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`);
-      svg.querySelector(".t-all").setAttribute("d", path(pts.length));
-      const done = svg.querySelector(".t-done"); done.setAttribute("d", path(Math.max(1, nextLv + 1)));
-      try { const L = done.getTotalLength(); done.style.setProperty("--len", L); } catch (e) {}
-    });
-    if (!box.dataset.ro) { box.dataset.ro = 1; let w = box.clientWidth; new ResizeObserver(() => { if (box.isConnected && Math.abs(box.clientWidth - w) > 20) { w = box.clientWidth; layoutJourney(nextLv); } }).observe(box); }
-  }
+  /* ---------------------------------------------------------------- home: today, the next lesson, the class, the journey */
+  const warmNow = () => !!(P.warmupDue && P.warmupDue() && !S.skipWarm && Object.values(S.progress || {}).some((p) => p.status === "done"));
+  /** The next laptop lesson; on a new day a short warm-up comes first. */
+  P.startNext = () => { const id = P.nextLessonId(); S.run = null; return warmNow() ? P.go("warmup", { thenLesson: id }) : P.go("lesson", { id }); };
+  P.playGames = () => (P.screens.games ? P.go("games") : P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
+  /** Voice on home, the journey and practice: "start", "games", a step's name; anything else is a command or question. */
+  P.hubHook = async (text) => {
+    const levels = S.content.curriculum.levels;
+    const opts = [{ id: "_go", words: ["start", "shuru", "शुरू", "continue", "aage", "आगे", "padhai", "learn", "seekh"] }, { id: "_games", words: ["game", "khel", "खेल"] },
+      { id: "_warm", words: ["warm", "warm up", "वार्म"] }, { id: "_bye", words: ["bye", "बाय", "bas", "बस", "kal milte"] },
+      { id: "_type", words: ["typing", "टाइपिंग", "type"] }, { id: "_ai", words: ["ai", "prompt", "प्रॉम्प्ट", "एआई"] }, { id: "_proj", words: ["project", "प्रोजेक्ट"] },
+      { id: "_vocab", words: ["vocab", "vocabulary", "word", "words", "shabd", "शब्द", "शब्द भंडार"] },
+      { id: "_map", words: ["journey", "my journey", "yatra", "यात्रा"] }]
+      .concat(levels.map((lv) => ({ id: lv.id, words: [lv.title.en, lv.title.hi, ...(lv.voice || [])] })));
+    const id = P.matchOption(text, opts);
+    if (id === "_go") { P.startNext(); return true; }
+    if (id === "_games") { P.playGames(); return true; }
+    if (id === "_map") { P.go("journey"); return true; }
+    if (id === "_warm" && P.screens.warmup) { P.go("warmup"); return true; }
+    if (id === "_bye" && P.screens.goodbye) { P.go("goodbye"); return true; }
+    if (id === "_type" && P.typingOpen && P.typingOpen()) { P.go("typing", {}); return true; }
+    if (id === "_ai" && P.promptsOpen && P.promptsOpen()) { P.go("prompts", {}); return true; }
+    if (id === "_proj" && P.projectOpen && P.projectOpen()) { P.go("project", {}); return true; }
+    if (id === "_vocab" && P.screens.vocab) { P.go("vocab", {}); return true; }
+    if (id && id[0] !== "_") { P.levelOpen(id) ? P.go("level", { id }) : P.sayLocked(); return true; }
+    return false;
+  };
 
   P.screens.home = async function (announce) {
     if (!S.student) return P.go("profiles");
     P.$("#mascot").classList.remove("pulse");
     S.levelId = null; S.lessonTitle = ""; S.run = null;
     const prog = S.progress || (S.progress = await P.api.progress(S.student.id));
-    const all = P.allLessons(), nextId = P.nextLessonId(), next = P.findLesson(nextId);
+    const all = P.allLessons(), next = P.findLesson(P.nextLessonId());
     const doneCount = all.filter((l) => prog[l.id] && prog[l.id].status === "done").length;
-    const stars = Object.values(prog).reduce((a, p) => a + (p.status === "done" ? p.stars : 0), 0);
     const firstTime = doneCount === 0;
     const levels = S.content.curriculum.levels;
     await P.refreshStats();
+    if (S.screen !== "home") return; // the child already went on
     const h = new Date().getHours();
     const hello = h < 12 ? L2(`Good morning, ${S.student.name}!`, `सुप्रभात, ${S.student.name}!`) : h < 17 ? L2(`Good afternoon, ${S.student.name}!`, `नमस्ते, ${S.student.name}!`) : L2(`Good evening, ${S.student.name}!`, `शुभ संध्या, ${S.student.name}!`);
     const sky = h < 12 ? "🌅" : h < 17 ? "☀️" : "🌙";
-    const GOAL = 2, today = Math.min(S.todayCount || 0, GOAL);
-    const nextLv = levels.findIndex((lv) => lv.id === next.level.id);
     // A stage that opened since the map was last shown gets an unlock animation (once).
     const openNow = levels.filter((lv) => P.levelOpen(lv.id)).map((lv) => lv.id);
     const seenKey = "pragati.open." + S.student.id, seen = JSON.parse(localStorage.getItem(seenKey) || "null");
     const justOpened = seen ? openNow.find((id) => !seen.includes(id)) : null;
     localStorage.setItem(seenKey, JSON.stringify(openNow));
-    // Warm-up first, every day (until done or skipped): the big button takes the child there.
-    const warmFirst = !firstTime && P.warmupDue && P.warmupDue() && !S.skipWarm;
-    app().innerHTML = `<div class="hero">
-        <div class="hero-text"><div class="sky" aria-hidden="true">${sky}</div><h1>${esc(tx(hello))}</h1>
-          <p class="lead">${esc(tx(L2("What do you want to do today?", "आज क्या करना चाहोगे?")))}</p></div>
-        <div class="goal" style="--p:${Math.round((100 * today) / GOAL)}" title="${esc(tx(L2("Today's goal", "आज का लक्ष्य")))}">
-          <div class="goal-ring"><span>${today >= GOAL ? "🏅" : `${today}/${GOAL}`}</span></div>
-          <div><b>${esc(tx(L2("Today's goal", "आज का लक्ष्य")))}</b><small>${esc(tx(today >= GOAL ? L2("Done! Super!", "पूरा! बहुत बढ़िया!") : L2(`${GOAL} lessons`, `${GOAL} पाठ`)))}</small></div>
-        </div>
-      </div>
-      <div id="dayPlan"></div>
-      ${warmFirst ? `<div class="warm-first" id="warmFirst"><span class="wf-ic" aria-hidden="true">🔥</span>
-        <span class="wf-t"><b>${esc(tx(L2("First, a quick warm-up", "पहले छोटा-सा वार्म-अप")))}</b>
-        <small>${esc(tx(L2("Remember yesterday, then learn something new", "कल का याद करो, फिर नया सीखो")))}</small></span>
-        <button class="btn" id="wfGo">▶ ${esc(tx(L2("Start warm-up", "वार्म-अप शुरू")))}</button>
-        <button class="btn ghost small" id="wfSkip">${esc(tx(L2("Skip today", "आज छोड़ो")))}</button></div>` : ""}
-      <button class="continue" id="cont" data-next><span class="ic">${next.icon}</span><span class="ct"><span class="k">${esc(tx(firstTime ? L2("Start here", "यहाँ से शुरू करो") : L2("Continue learning", "आगे सीखो")))} · ${esc(tx(next.level.title))}</span><span class="t">${esc(tx(next.title))}</span></span><span class="go" aria-hidden="true">▶</span></button>
-      <div class="grid g3 quick">
-        <button class="tile" id="tGames"><span class="ic">🎈</span><span class="t">${esc(tx(L2("Playground", "खेल का मैदान")))}</span></button>
-        <button class="tile" id="tAsk"><span class="ic">🙋</span><span class="t">${esc(tx(L2("Ask Computer Didi", "कंप्यूटर दीदी से सवाल पूछो")))}</span></button>
-        <button class="tile" id="tProg"><span class="ic">🏆</span><span class="t">${esc(tx(L2("My stars and badges", "मेरे स्टार और बैज")))}</span></button>
-        ${P.screens.firstday && S.summary && S.summary.ok && !(S.summary.badges || []).some((b) => b.badge_id === "first_words") ? `<button class="tile" id="tDay1"><span class="ic">☀️</span><span class="t">${esc(tx(L2("My first day with didi", "दीदी के साथ मेरा पहला दिन")))}</span></button>` : ""}
-        ${P.typingOpen && P.typingOpen() ? `<button class="tile" id="tType"><span class="ic">⌨️</span><span class="t">${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</span></button>` : ""}
-        ${P.promptsOpen && P.promptsOpen() ? `<button class="tile" id="tAI"><span class="ic">🤖</span><span class="t">${esc(tx(L2("AI coach", "AI कोच")))}</span></button>` : ""}
-        ${P.projectOpen && P.projectOpen() ? `<button class="tile" id="tProj"><span class="ic">🏗️</span><span class="t">${esc(tx(L2("My project", "मेरा प्रोजेक्ट")))}</span></button>` : ""}
-        ${P.screens.vocab ? `<button class="tile" id="tVocab"><span class="ic">📚</span><span class="t">${esc(tx(L2("Vocabulary builder", "शब्द भंडार")))}</span></button>` : ""}
-        ${P.screens.goodbye ? `<button class="tile" id="tBye"><span class="ic">🌙</span><span class="t">${esc(tx(L2("Done for today", "आज के लिए बस")))}</span></button>` : ""}
-      </div>
-      <h2>🗺️ ${esc(tx(L2("My learning journey", "मेरी सीखने की यात्रा")))} <small class="muted">${doneCount}/${all.length} ${esc(tx(L2("lessons done", "पाठ पूरे")))}</small></h2>
-      <div class="journey" id="journey"><svg class="trail" aria-hidden="true"><path class="t-all"/><path class="t-done"/></svg>
-      ${levels.map((lv, i) => { const n = lv.lessons.length, d = lv.lessons.filter((l) => prog[l.id] && prog[l.id].status === "done").length;
-        const open = P.levelOpen(lv.id), fresh = open && justOpened === lv.id;
-        const st = d === n ? "done" : i === nextLv ? "next" : open ? "open" : "locked";
-        return `<button class="stone ${st}${fresh ? " unlocking" : ""}" data-lv="${lv.id}" style="--c:${lv.color};--p:${Math.round((100 * d) / n)};--i:${i}" ${open ? "" : `aria-label="${esc(tx(lv.title))} 🔒"`}>
-          <span class="ring"><span>${lv.icon}</span></span>${d === n ? '<span class="medal-tick">✓</span>' : ""}${open ? "" : '<span class="lock" aria-hidden="true">🔒</span>'}
-          ${i === nextLv ? `<span class="here" aria-hidden="true">${esc(S.student.avatar)}</span>` : ""}
-          <span class="n">${esc(tx(L2("Step", "चरण")))} ${i + 1} · ${d}/${n}</span><span class="t">${esc(tx(lv.title))}</span></button>`; }).join("")}</div>`;
-    layoutJourney(nextLv);
+    const warm = warmNow(), mine = P.classHome(); // warm-up first, every day, until done or skipped
+    const card = warm ? { icon: "🔥", k: L2("First, a quick warm-up", "पहले छोटा-सा वार्म-अप"), t: L2("Remember yesterday, then learn something new", "कल का याद करो, फिर नया सीखो") }
+      : { icon: next.icon, k: L2(`${firstTime ? "Start here" : "Next laptop skill"} · ${next.level.title.en}`, `${firstTime ? "यहाँ से शुरू करो" : "अगला लैपटॉप कौशल"} · ${next.level.title.hi}`), t: next.title };
+    // One thing to do now (the big button), the class and the journey under it, today's path beside it.
+    const at = levels.findIndex((lv) => lv.id === next.level.id), full = (lv) => lv.lessons.every((l) => prog[l.id] && prog[l.id].status === "done");
+    app().innerHTML = `<h1 class="hi"><span aria-hidden="true">${sky}</span> ${esc(tx(hello))}</h1>
+      <div class="home"><div class="home-main">
+        <button class="continue" id="cont" data-next><span class="ic" aria-hidden="true">${card.icon}</span><span class="ct"><span class="k">${esc(tx(card.k))}</span><span class="t">${esc(tx(card.t))}</span></span><span class="go">▶ ${esc(tx(L2("Start", "शुरू करो")))}</span></button>
+        ${warm ? `<button class="skip" id="wfSkip">${esc(tx(L2("Skip today's warm-up", "आज वार्म-अप छोड़ो")))}</button>` : ""}
+        <div class="home-two ${mine ? "" : "one"}">${mine}
+          <button class="nowc" id="trip" style="--c:var(--gold)"><span class="k">${esc(tx(L2("My learning journey", "मेरी सीखने की यात्रा")))}</span><span class="t">${esc(tx(next.level.title))}</span>
+            <span class="dots" aria-hidden="true">${levels.map((lv, i) => `<i class="${full(lv) ? "full" : i === at ? "at" : ""}${justOpened === lv.id ? " fresh" : ""}"></i>`).join("")}</span>
+            <span class="f"><span>${esc(tx(L2(`Step ${at + 1} of ${levels.length}`, `${levels.length} में से चरण ${at + 1}`)))}</span><b>${esc(tx(L2("See the map", "नक्शा देखो")))} →</b></span></button></div>
+      </div><aside id="dayPlan"></aside></div>`;
+    P.$("#trip").onclick = () => { P.sound("tap"); P.go("journey"); };
+    P.bindClassHome();
     if (P.dayPlan) P.dayPlan(P.$("#dayPlan"));
-    if (P.$("#tBye")) P.$("#tBye").onclick = () => P.go("goodbye");
-    if (P.$("#tDay1")) P.$("#tDay1").onclick = () => P.go("firstday", { scene: 0 });
-    if (P.$("#tType")) P.$("#tType").onclick = () => P.go("typing", {});
-    if (P.$("#tAI")) P.$("#tAI").onclick = () => P.go("prompts", {});
-    if (P.$("#tProj")) P.$("#tProj").onclick = () => P.go("project", {});
-    if (P.$("#tVocab")) P.$("#tVocab").onclick = () => P.go("vocab", {});
     if (P.checkBadges) P.checkBadges();
-    const startNext = () => (warmFirst ? P.go("warmup", { thenLesson: nextId }) : P.go("lesson", { id: nextId }));
-    P.$("#cont").onclick = startNext;
-    if (warmFirst) {
-      P.$("#wfGo").onclick = () => P.go("warmup", { thenLesson: nextId });
-      P.$("#wfSkip").onclick = () => { S.skipWarm = true; P.go("home"); };
-    }
-    const games = () => (P.screens.games ? P.go("games") : P.levelOpen("L1") ? P.go("level", { id: "L1" }) : P.sayLocked());
-    P.$("#tGames").onclick = games;
-    P.$("#tAsk").onclick = async () => {
-      if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return P.say(L2("Ask me anything about the laptop. Type it here.", "लैपटॉप के बारे में कुछ भी पूछो। यहाँ लिख दो।")); }
-      await P.say(L2("Ask me anything about the laptop. I am listening.", "लैपटॉप के बारे में कुछ भी पूछो। मैं सुन रही हूँ।"));
-      P.listen({ seconds: 9 });
-    };
-    P.$("#tProg").onclick = () => P.go("progress");
-    app().querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => {
-      if (P.levelOpen(b.dataset.lv)) return P.go("level", { id: b.dataset.lv });
-      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); P.sayLocked();
-    });
+    P.$("#cont").onclick = P.startNext;
+    if (warm) P.$("#wfSkip").onclick = () => { S.skipWarm = true; P.go("home"); };
     if (justOpened) setTimeout(() => { P.sound("star"); P.confetti(); P.say(L2("A new stage is open!", "नया चरण खुल गया!"), { remember: false }); }, 900);
-    // Voice on home: "start", "games", a level name, or anything else (handled as a command or question).
-    S.hook = async (text) => {
-      const opts = [{ id: "_go", words: ["start", "shuru", "शुरू", "continue", "aage", "आगे", "padhai", "learn", "seekh"] }, { id: "_games", words: ["game", "khel", "खेल"] },
-        { id: "_warm", words: ["warm", "warm up", "वार्म"] }, { id: "_bye", words: ["bye", "बाय", "bas", "बस", "kal milte"] },
-        { id: "_type", words: ["typing", "टाइपिंग", "type"] }, { id: "_ai", words: ["ai", "prompt", "प्रॉम्प्ट", "एआई"] }, { id: "_proj", words: ["project", "प्रोजेक्ट"] },
-        { id: "_vocab", words: ["vocab", "vocabulary", "word", "words", "shabd", "शब्द", "शब्द भंडार"] }]
-        .concat(levels.map((lv) => ({ id: lv.id, words: [lv.title.en, lv.title.hi, ...(lv.voice || [])] })));
-      const id = P.matchOption(text, opts);
-      if (id === "_go") { startNext(); return true; }
-      if (id === "_games") { games(); return true; }
-      if (id === "_warm" && P.screens.warmup) { P.go("warmup"); return true; }
-      if (id === "_bye" && P.screens.goodbye) { P.go("goodbye"); return true; }
-      if (id === "_type" && P.typingOpen && P.typingOpen()) { P.go("typing", {}); return true; }
-      if (id === "_ai" && P.promptsOpen && P.promptsOpen()) { P.go("prompts", {}); return true; }
-      if (id === "_proj" && P.projectOpen && P.projectOpen()) { P.go("project", {}); return true; }
-      if (id === "_vocab" && P.screens.vocab) { P.go("vocab", {}); return true; }
-      if (id) { P.levelOpen(id) ? P.go("level", { id }) : P.sayLocked(); return true; }
-      return false;
-    };
-    P.setChips([{ icon: "▶️", label: firstTime ? L2("Start", "शुरू करो") : L2("Continue", "आगे सीखो"), fn: startNext }, { icon: "🎈", label: L2("Games", "खेल"), cmd: "games" }]);
+    S.hook = P.hubHook;
+    P.setChips([]);
     if (announce) P.say(firstTime
       ? L2(`Hi ${S.student.name}! We will start from the very beginning: meeting your laptop. Tap the big blue button, or tap me and say start.`, `नमस्ते ${S.student.name}! हम बिल्कुल शुरू से शुरू करेंगे: अपने लैपटॉप से मिलना। बड़ा नीला बटन दबाओ, या मुझे दबाकर बोलो शुरू करो।`)
       : P.welcomeBack ? P.welcomeBack(next) : L2(`Welcome back ${S.student.name}! What do you want to do today? You can continue with ${next.title.en}, play games, or ask me a question.`, `फिर से स्वागत है ${S.student.name}! आज क्या करना चाहोगे? तुम ${next.title.hi} आगे सीख सकते हो, खेल खेल सकते हो, या मुझसे सवाल पूछ सकते हो।`));
@@ -613,57 +553,73 @@
 
   /* ---------------------------------------------------------------- one level: its lessons */
   P.screens.level = function (announce, params) {
-    const lv = S.content.curriculum.levels.find((l) => l.id === params.id);
+    const lv = P.findLevel(params.id);
     if (!lv) return P.go("home");
     if (S.progress && !P.levelOpen(lv.id)) { P.sayLocked(); return P.go("home"); }
     S.levelId = lv.id; S.lessonTitle = "";
     document.documentElement.style.setProperty("--lv", lv.color);
+    if (lv.cls) return P.classPage(announce, lv, params); // computer studies for Classes 5-12
     const prog = S.progress || {}, nextId = P.nextLessonId();
-    app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
-      <div class="lesson-head"><div class="badge" style="background:${lv.color}">${lv.icon}</div><h1 style="margin:0">${esc(tx(lv.title))}</h1></div>
+    app().innerHTML = `<div class="lesson-top"><button class="back" data-back>← ${esc(tx(L2("My journey", "मेरी यात्रा")))}</button>
+      <div class="lesson-head"><div class="badge" style="background:${lv.color}">${lv.icon}</div><h1>${esc(tx(lv.title))}</h1></div></div>
       ${lv.about ? `<p class="lv-about">${esc(tx(lv.about))}</p>` : ""}
-      <div class="lesson-path" style="margin-top:18px">${lv.lessons.map((l, i) => { const p = prog[l.id], done = p && p.status === "done", open = P.lessonOpen(l.id);
-        const st = lv.stages && l.stage && l.stage !== (lv.lessons[i - 1] || {}).stage ? lv.stages.find((s) => s.id === l.stage) : null;
-        const stDone = st ? lv.lessons.filter((x) => x.stage === st.id && prog[x.id] && prog[x.id].status === "done").length : 0, stAll = st ? lv.lessons.filter((x) => x.stage === st.id).length : 0;
-        return `${st ? `<div class="stage-h"><span class="stage-n">${esc(st.icon || "")}</span><div><b>${esc(tx(st.title))}</b><small>${esc(tx(st.about))}</small></div><span class="stage-c">${stDone}/${stAll}</span></div>` : ""}<button class="tile lp ${done ? "done" : open ? "open" : "locked"}" data-l="${l.id}" style="--i:${i}" ${l.id === nextId ? 'aria-pressed="true"' : ""}><span class="ic">${open ? l.icon : "🔒"}</span><span class="t">${i + 1}. ${esc(tx(l.title))}</span>${l.about ? `<span class="sub">${esc(tx(l.about))}</span>` : ""}<span class="d">${done ? `<span class="stars">${"★".repeat(p.stars)}<span class="off">${"★".repeat(3 - p.stars)}</span></span>` : l.id === nextId ? `<span class="tag">${esc(tx(L2("Next for you", "तुम्हारे लिए अगला")))}</span>` : open ? "" : `<span class="d-lock">${esc(tx(L2("Finish the one before", "पहले वाला पूरा करो")))}</span>`}</span></button>`; }).join("")}</div>`;
-    P.$("[data-back]").onclick = () => P.go("home");
-    app().querySelectorAll("[data-l]").forEach((b) => b.onclick = () => {
-      if (!P.lessonOpen(b.dataset.l)) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return P.sayLocked(); }
-      S.run = null; P.go("lesson", { id: b.dataset.l });
-    });
+      <div id="lessons"></div>`;
+    P.$("[data-back]").onclick = () => P.go("journey");
+    const isDone = (l) => !!(prog[l.id] && prog[l.id].status === "done");
+    const tile = (l) => { const p = prog[l.id], open = P.lessonOpen(l.id), i = lv.lessons.indexOf(l);
+      return `<button class="tile lp ${isDone(l) ? "done" : open ? "open" : "locked"}" data-l="${l.id}" ${l.id === nextId ? 'aria-pressed="true"' : ""}><span class="ic">${open ? l.icon : "🔒"}</span><span class="t">${i + 1}. ${esc(tx(l.title))}</span>${l.about ? `<span class="sub">${esc(tx(l.about))}</span>` : ""}<span class="d">${isDone(l) ? `<span class="stars">${"★".repeat(p.stars)}<span class="off">${"★".repeat(3 - p.stars)}</span></span>` : l.id === nextId ? `<span class="tag">${esc(tx(L2("Next for you", "तुम्हारे लिए अगला")))}</span>` : open ? "" : `<span class="d-lock">${esc(tx(L2("Finish the one before", "पहले वाला पूरा करो")))}</span>`}</span></button>`; };
+    const draw = (box, list) => {
+      box.innerHTML = `<div class="lesson-path">${list.map(tile).join("")}</div>`;
+      box.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => {
+        if (!P.lessonOpen(b.dataset.l)) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return P.sayLocked(); }
+        S.run = null; P.go("lesson", { id: b.dataset.l });
+      });
+    };
+    if (!lv.stages) draw(P.$("#lessons"), lv.lessons);
+    else {
+      const of = (s) => lv.lessons.filter((l) => l.stage === s.id), left = lv.lessons.find((l) => !isDone(l)) || lv.lessons[0];
+      P.$("#lessons").innerHTML = `<div class="split"><nav class="side">${lv.stages.map((s) => `<button class="side-i" data-stage="${s.id}"><span class="ci" aria-hidden="true">${esc(s.icon || "")}</span><span class="cn"><b>${esc(tx(s.title))}</b></span><small>${of(s).filter(isDone).length}/${of(s).length}</small></button>`).join("")}</nav><section class="pane" id="pane"></section></div>`;
+      const pick = (id) => {
+        const s = lv.stages.find((x) => String(x.id) === String(id)) || lv.stages[0];
+        S.params = { ...S.params, stage: s.id };
+        app().querySelectorAll("[data-stage]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.stage === String(s.id)));
+        P.$("#pane").innerHTML = `<header><div><h2>${esc(tx(s.title))}</h2><small>${esc(tx(s.about))}</small></div></header><div></div>`;
+        draw(P.$("#pane").lastElementChild, of(s));
+      };
+      app().querySelectorAll("[data-stage]").forEach((b) => b.onclick = () => { P.sound("tap"); pick(b.dataset.stage); });
+      pick(params.stage || left.stage);
+    }
     const opts = lv.lessons.map((l, i) => ({ id: l.id, words: [l.title.en, l.title.hi, ...(["first", "second", "third", "fourth", "fifth"][i] ? [["first", "second", "third", "fourth", "fifth"][i], ["pehla", "doosra", "teesra", "chautha", "paanchva"][i]] : [])] }));
     S.hook = async (t) => { const id = P.matchOption(t, opts); if (id) { if (!P.lessonOpen(id)) { P.sayLocked(); return true; } S.run = null; P.go("lesson", { id }); return true; } return false; };
-    P.setChips([{ icon: "🏠", label: L2("Home", "होम"), cmd: "home" }]);
+    P.setChips([]);
     if (announce) P.say(L2(`${lv.title.en}. Pick a lesson. The glowing one is next for you.`, `${lv.title.hi}। एक पाठ चुनो। चमकने वाला पाठ तुम्हारे लिए अगला है।`));
   };
 
   /* ---------------------------------------------------------------- progress and badges */
   P.screens.progress = function (announce) {
-    const prog = S.progress || {}, levels = S.content.curriculum.levels;
+    const prog = S.progress || {}, levels = S.content.curriculum.levels.concat(P.classLevel() || []); // a badge for the class lessons too
     const stars = Object.values(prog).reduce((a, p) => a + (p.status === "done" ? p.stars : 0), 0);
     const badges = levels.map((lv) => ({ lv, got: lv.lessons.every((l) => prog[l.id] && prog[l.id].status === "done") }));
     const earned = badges.filter((b) => b.got).length;
-    app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button><h1>🏆 ${esc(tx(L2("My stars and badges", "मेरे स्टार और बैज")))}</h1>
-      <div class="grid g2"><div class="card center"><div class="stars" style="font-size:56px">⭐</div><h2>${stars}</h2>${esc(tx(L2("stars", "स्टार")))}</div>
-      <div class="card center"><div class="stars" style="font-size:56px">🏅</div><h2>${earned} / ${levels.length}</h2>${esc(tx(L2("badges", "बैज")))}</div></div>
-      <h2 style="margin-top:22px">${esc(tx(L2("Badges", "बैज")))}</h2>
-      <div class="grid g4">${badges.map(({ lv, got }) => `<div class="tile center" style="${got ? `border-color:${lv.color}` : "opacity:.45;filter:grayscale(1)"}"><span class="ic">${got ? lv.icon : "🔒"}</span><span class="t">${esc(tx(lv.title))}</span></div>`).join("")}</div>`;
+    app().innerHTML = `<button class="back to-home" data-back>← ${esc(P.L("home"))}</button><div class="page-h"><h1>${esc(tx(L2("My stars and badges", "मेरे स्टार और बैज")))}</h1>
+        <div class="won"><span>⭐ <b>${stars}</b> ${esc(tx(L2("stars", "स्टार")))}</span><span>🏅 <b>${earned}/${levels.length}</b> ${esc(tx(L2("badges", "बैज")))}</span><span>🔥 <b>${(S.summary || {}).streak || 0}</b> ${esc(tx(L2("day streak", "दिन लगातार")))}</span></div></div>
+      <div class="badges">${badges.map(({ lv, got }) => `<div class="tile ${got ? "" : "dim"}" ${got ? `style="border-color:${lv.color}"` : ""}><span class="ic">${got ? lv.icon : "🔒"}</span><span class="t">${esc(tx(lv.title))}</span></div>`).join("")}</div>`;
     P.$("[data-back]").onclick = () => P.go("home");
     // F4: streak, and first vs latest "Introduce yourself" score side by side.
     P.api.learner_summary(S.student.id).then((sum) => {
       S.summary = sum;
       const rows = (sum.attempts || []).slice().reverse(), streak = sum.streak || 0;
       const b2 = rows.filter((a) => a.lesson_id === "l7_intro").map((a) => { try { return JSON.parse(a.detail || "{}"); } catch (e) { return {}; } }).filter((x) => x.fluency);
-      const box = (t, x) => `<div class="card center"><b>${esc(tx(t))}</b><div style="font-size:20px;margin-top:6px">${esc(tx(L2("Fluency", "प्रवाह")))} ${"★".repeat(x.fluency)}<br>${esc(tx(L2("Grammar", "व्याकरण")))} ${"★".repeat(x.grammar)}</div></div>`;
+      const box = (t, x) => `<div class="card center"><b>${esc(tx(t))}</b><div>${esc(tx(L2("Fluency", "प्रवाह")))} ${"★".repeat(x.fluency)}<br>${esc(tx(L2("Grammar", "व्याकरण")))} ${"★".repeat(x.grammar)}</div></div>`;
       const extra = document.createElement("div");
-      extra.innerHTML = `<div class="grid g2" style="margin-top:18px"><div class="card center"><div class="stars" style="font-size:44px">🔥</div><h2>${streak}</h2>${esc(tx(L2("day streak", "दिन लगातार")))}</div>
-        ${b2.length ? `<div class="grid g2">${box(L2("First introduction", "पहला परिचय"), b2[0])}${box(L2("Latest", "सबसे नया"), b2[b2.length - 1])}</div>` : `<div class="card center lead">🎙️ ${esc(tx(L2("Do 'Introduce yourself' to see your speaking score here.", "यहाँ अपना बोलने का स्कोर देखने के लिए 'अपना परिचय दो' करो।")))}</div>`}</div>`;
+      const won = P.$(".won span:last-child b"); if (won && S.screen === "progress") won.textContent = streak;
+      extra.innerHTML = `<div style="margin-top:12px">${b2.length ? `<div class="grid g2">${box(L2("First introduction", "पहला परिचय"), b2[0])}${box(L2("Latest", "सबसे नया"), b2[b2.length - 1])}</div>` : `<div class="card center lead">🎙️ ${esc(tx(L2("Do 'Introduce yourself' to see your speaking score here.", "यहाँ अपना बोलने का स्कोर देखने के लिए 'अपना परिचय दो' करो।")))}</div>`}</div>`;
       if (P.BADGES) {
         const have = new Set((sum.badges || []).map((b) => b.badge_id)), wpm = sum.wpm || [];
         const top = Math.max(P.typingTarget ? P.typingTarget() : 10, ...wpm.map((r) => r.value));
-        extra.innerHTML += `<h2 style="margin-top:22px">${esc(tx(L2("Didi's badges", "दीदी के बैज")))}</h2>
-          <div class="grid g4">${Object.entries(P.BADGES).map(([id, b]) => `<div class="tile center ${have.has(id) ? "" : "dim"}"><span class="ic">${have.has(id) ? b.icon : "🔒"}</span><span class="t">${esc(tx(b.t))}</span></div>`).join("")}</div>
-          <h2 style="margin-top:22px">⌨️ ${esc(tx(L2("My typing speed", "मेरी टाइपिंग स्पीड")))} <small class="muted">🎯 ${P.typingTarget ? P.typingTarget() : ""} ${esc(tx(L2("words/min", "शब्द/मिनट")))}</small></h2>
+        extra.innerHTML += `<h2 style="margin-top:14px">${esc(tx(L2("Didi's badges", "दीदी के बैज")))}</h2>
+          <div class="badges">${Object.entries(P.BADGES).map(([id, b]) => `<div class="tile ${have.has(id) ? "" : "dim"}"><span class="ic">${have.has(id) ? b.icon : "🔒"}</span><span class="t">${esc(tx(b.t))}</span></div>`).join("")}</div>
+          <h2 style="margin-top:14px">⌨️ ${esc(tx(L2("My typing speed", "मेरी टाइपिंग स्पीड")))} <small class="muted">🎯 ${P.typingTarget ? P.typingTarget() : ""} ${esc(tx(L2("words/min", "शब्द/मिनट")))}</small></h2>
           ${wpm.length ? `<div class="card wpm-chart">${wpm.map((r) => `<div class="bar" style="--h:${Math.round((100 * r.value) / top)}%" title="${String(r.created_at).slice(0, 10)}"><b>${Math.round(r.value)}</b></div>`).join("")}</div>`
             : `<div class="card center lead">⌨️ ${esc(tx(L2("Do a typing lesson or warm-up to see your speed grow here.", "टाइपिंग पाठ या वार्म-अप करो, यहाँ तुम्हारी स्पीड बढ़ती दिखेगी।")))}</div>`}`;
       }
@@ -762,9 +718,9 @@
         <div id="csvOut"></div>
         ${rows.length ? `<table class="td-table"><thead><tr><th>${T("Student", "छात्र")}</th><th>${T("Class", "कक्षा")}</th><th>${T("Progress", "प्रगति")}</th><th>⭐</th><th>${T("Last active", "आखिरी बार")}</th><th>${T("Status", "स्थिति")}</th></tr></thead>
           <tbody>${rows.map((r) => `<tr class="click" data-h="${esc(r.id)}" data-n="${esc(r.name)}">
-            <td><span class="td-av">${esc(r.avatar || "🙂")}</span>${esc(r.name)}</td>
+            <td><span class="td-av">${esc(r.avatar || "🙂")}</span>${esc(r.name)} <code class="td-code" title="${T("This student's code in the online dashboard", "ऑनलाइन डैशबोर्ड में इस छात्र का कोड")}">${esc(String(r.id).slice(-4).toUpperCase())}</code></td>
             <td>${r.cls || "–"}</td>
-            <td><div class="td-prog"><i style="width:${total ? Math.round(100 * r.lessons_done / total) : 0}%"></i></div><small>${r.lessons_done}/${r.lessons_total}</small></td>
+            <td><div class="td-prog"><i style="width:${total ? Math.round(100 * r.lessons_done / r.lessons_total) : 0}%"></i></div><small>${r.lessons_done}/${r.lessons_total}</small></td>
             <td>${r.stars}</td><td>${esc(when(r.last_active))}</td><td>${status(r.flag)}</td></tr>`).join("")}</tbody></table>`
           : `<p class="td-empty">${T("No students yet. Children appear here after they make a profile.", "अभी कोई छात्र नहीं। प्रोफ़ाइल बनाने के बाद बच्चे यहाँ दिखेंगे।")}</p>`}
         <div id="hist"></div>
@@ -779,7 +735,7 @@
         </div>
         <div class="td-card">
           <div class="td-card-h"><h2>⚙️ ${T("Laptop settings", "लैपटॉप सेटिंग")}</h2></div>
-          ${S.caps.wake_word_allowed === false ? "" : `<label class="td-switch"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""}><i></i><span>${T("Listen for “Computer Didi” (uses more battery)", "“कंप्यूटर दीदी” नाम सुनती रहे (ज़्यादा बैटरी)")}</span></label>`}
+          ${S.caps.wake_word_allowed === false ? "" : `<label class="td-switch"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""}><i></i><span>${T("Listen for “AI Didi” (uses more battery)", "“AI दीदी” नाम सुनती रहे (ज़्यादा बैटरी)")}</span></label>`}
           ${S.caps.os === "windows" ? `<label class="td-switch"><input type="checkbox" id="auto" ${S.caps.autostart ? "checked" : ""}><i></i><span>${T("Start with Windows", "Windows के साथ शुरू हो")}</span></label>` : ""}
           <div class="td-actions"><button class="td-btn ghost" id="newPin">🔑 ${T("Change PIN", "PIN बदलें")}</button></div>
         </div>

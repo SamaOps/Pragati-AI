@@ -790,8 +790,11 @@ class Store:
             self._pin_locked_until, self._pin_fails = time.time() + 60, 0
         return {"ok": False}
 
-    def overview(self, lesson_count: int) -> dict:
+    def overview(self, lesson_count: int, class_lessons: dict[int, list[str]] | None = None) -> dict:
+        """class_lessons: the computer syllabus lessons of each class; a student's total has those of their own class."""
         rows = []
+        class_lessons = class_lessons or {}
+        of_a_class = {lid for ids in class_lessons.values() for lid in ids}
         week_ago = datetime.now(timezone.utc) - timedelta(days=7)
         for s in self.students():
             prog = self.progress(s["id"])
@@ -799,11 +802,13 @@ class Store:
             sess = self._all("SELECT started_at FROM sessions WHERE student_id=?", (s["id"],))
             last = max([a["created_at"] for a in att] + [x["started_at"] for x in sess] + [s["created_at"]])
             done = [p for p in prog.values() if p["status"] == "done"]
+            mine = class_lessons.get(int(s["cls"] or 0), [])
+            counted = [p for p in done if p["lesson_id"] not in of_a_class or p["lesson_id"] in mine]
             stuck = [lid for lid, p in prog.items() if p["status"] != "done" and p["attempts"] >= 3]
             inactive = datetime.fromisoformat(last) < week_ago
             rows.append({
                 "id": s["id"], "name": s["name"], "cls": s["cls"], "avatar": s["avatar"], "lang": s["lang"],
-                "lessons_done": len(done), "lessons_total": lesson_count,
+                "lessons_done": len(counted), "lessons_total": lesson_count + len(mine),
                 "stars": sum(p["stars"] for p in done), "sessions": len(sess), "last_active": last[:10],
                 "flag": "inactive" if inactive else ("stuck:" + stuck[0] if stuck else ""),
             })
@@ -815,11 +820,13 @@ class Store:
                 "school_udise": self.school_udise(), "school_name": self.get_setting("school_name") or "",
                 "sessions": sum(r["sessions"] for r in rows)}
 
-    def export_csv(self, lesson_ids: list[str]) -> str:
+    def export_csv(self, lesson_ids: list[str], class_lessons: dict[int, list[str]] | None = None) -> str:
         """One row per student, one column per lesson (stars, or 'tried'). Excel-friendly."""
         buf = io.StringIO()
         w = csv.writer(buf)
-        ov = self.overview(len(lesson_ids))
+        ov = self.overview(len(lesson_ids), class_lessons)
+        here = {int(r["cls"] or 0) for r in ov["students"]}  # columns only for the classes on this laptop
+        lesson_ids = list(lesson_ids) + [lid for c, ids in sorted((class_lessons or {}).items()) if c in here for lid in ids]
         w.writerow(["laptop_id", "school_udise", "school", "student", "class", "language", "lessons_done", "stars", "sessions",
                     "last_active", "flag"] + lesson_ids)
         for r in ov["students"]:

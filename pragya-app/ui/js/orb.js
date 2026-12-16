@@ -17,8 +17,8 @@
     nextKey: { en: "Next key", hi: "अगला बटन" },
     check: { en: "Check my work", hi: "काम जाँचो" },
     showMe: { en: "Show me", hi: "सिखाओ" },
-    watching: { en: "Computer Didi is watching your screen", hi: "कंप्यूटर दीदी तुम्हारी स्क्रीन देख रही है" },
-    inTitle: { en: "Namaste! I am Computer Didi", hi: "नमस्ते! मैं कंप्यूटर दीदी हूँ" },
+    watching: { en: "AI Didi is watching your screen", hi: "AI दीदी तुम्हारी स्क्रीन देख रही है" },
+    inTitle: { en: "Namaste! I am AI Didi", hi: "नमस्ते! मैं AI दीदी हूँ" },
     inSub: { en: "Your friendly computer teacher. Where shall we start?", hi: "तुम्हारी कंप्यूटर टीचर। चलो बताओ, कहाँ से शुरू करें?" },
     inTerms: { en: "Computer Words", hi: "कंप्यूटर शब्द" },
     inKeys: { en: "Keyboard Practice", hi: "कीबोर्ड सीखो" },
@@ -32,7 +32,7 @@
     notepad: { en: "Open Notepad", hi: "नोटपैड खोलो" },
     folder: { en: "Make a folder", hi: "फ़ोल्डर बनाओ" },
     help: { en: "What can I say?", hi: "क्या बोलूँ?" },
-    type: { en: "Ask Computer Didi anything…", hi: "कंप्यूटर दीदी से कुछ भी पूछो…" },
+    type: { en: "Ask AI Didi anything…", hi: "AI दीदी से कुछ भी पूछो…" },
     step: { en: "Step", hi: "चरण" },
     noMic: { en: "Mic not ready: type your question below.", hi: "माइक तैयार नहीं: नीचे लिखो।" },
   };
@@ -91,7 +91,7 @@
     const div = document.createElement("div");
     div.id = "typingMsg";
     div.className = "msg ai typing";
-    div.innerHTML = `<span class="tag">Computer Didi</span><span class="dots"><i></i><i></i><i></i></span>`;
+    div.innerHTML = `<span class="tag">AI Didi</span><span class="dots"><i></i><i></i><i></i></span>`;
     feed.appendChild(div);
     feed.scrollTop = feed.scrollHeight;
   }
@@ -240,7 +240,7 @@
       const now = Date.now();
       if (t && t === lastAiSay && now - lastAiAt < 1800) return;
       lastAiSay = t; lastAiAt = now;
-      addFeed("ai", t, "Computer Didi");
+      addFeed("ai", t, "AI Didi");
       expand(true);
       const spoken = speak(t, S.lang);
       answerTurn(t, spoken);
@@ -407,8 +407,8 @@
         const b = await call("boot");
         setTimeout(() => {
           Orb.say({
-            en: "Hello! I am Computer Didi, your AI laptop helper. Ask me anything or tap Play & Learn to start.",
-            hi: "नमस्ते! मैं कंप्यूटर दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए खेल और पाठ दबाओ।",
+            en: "Hello! I am AI Didi, your AI laptop helper. Ask me anything or tap Play & Learn to start.",
+            hi: "नमस्ते! मैं AI दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए खेल और पाठ दबाओ।",
           });
           Orb.ui({ mode: "help" });
         }, 300);

@@ -185,7 +185,7 @@
       const r = await P.api.ask(q, S.lang, "Vocabulary Builder").catch(() => null);
       const raw = r && r.text;
       const aiText = raw ? (typeof raw === "string" ? raw : tx(raw)) : "";
-      const isGeneric = /नमस्ते! मैं (प्रगति|कंप्यूटर दीदी) हूँ|namaste! i am (pragati|computer didi)|पाठ शुरू करो|लैपटॉप के बारे में कुछ भी पूछो|मुझे पक्का नहीं पता|i am not sure/i.test(aiText);
+      const isGeneric = /नमस्ते! मैं (प्रगति|AI दीदी|एआई दीदी) हूँ|namaste! i am (pragati|ai didi)|पाठ शुरू करो|लैपटॉप के बारे में कुछ भी पूछो|मुझे पक्का नहीं पता|i am not sure/i.test(aiText);
       const mentionsWord = aiText.toLowerCase().includes(w.word.toLowerCase()) || (w.phonetic && aiText.includes(w.phonetic));
       const onTopic = Boolean(aiText && mentionsWord && !isGeneric);
       const tips = w.cat === "tech" ? [

@@ -38,7 +38,7 @@
     };
     const apps = [["Notepad", "📝"], ["Paint", "🎨"], ["Calculator", "🧮"], ["Files", "📁"], ["Browser", "🌐"]];
     const st = { start: false, app: null, win: "normal", wasMin: false };
-    el.innerHTML = `<div id="desk" style="position:relative;height:470px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#2563EB,#7C3AED);font-family:'Segoe UI',sans-serif">
+    el.innerHTML = `<div id="desk" data-fit="230" style="position:relative;height:470px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#2563EB,#7C3AED);font-family:'Segoe UI',sans-serif">
       <div style="position:absolute;left:18px;top:14px;display:grid;gap:18px;color:#fff;font-size:14px;text-align:center">${["📁", "🗑️"].map((e) => `<div><div style="font-size:40px">${e}</div></div>`).join("")}</div>
       <div id="win"></div><div id="menu"></div>
       <div style="position:absolute;left:0;right:0;bottom:0;height:56px;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:center;gap:10px">
@@ -51,13 +51,13 @@
       maximize: st.win === "max", minimize: st.win === "min", restore: st.wasMin && st.app && st.win !== "min", close: !st.app,
     })[t], done);
     function draw() {
-      P.$("#menu", desk).innerHTML = st.start ? `<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:66px;width:380px;background:#F8FAFC;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
-        <div style="font-weight:800;margin-bottom:10px;font-size:16px">Apps</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        ${apps.map(([n, e]) => `<button data-app="${n}" style="border:0;background:#fff;border-radius:12px;padding:10px;font-size:15px;font-weight:700"><div style="font-size:36px">${e}</div>${n}</button>`).join("")}</div></div>` : "";
+      P.$("#menu", desk).innerHTML = st.start ? `<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:62px;width:min(500px,94%);background:#F8FAFC;border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
+        <div style="font-weight:800;margin-bottom:6px;font-size:15px">Apps</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+        ${apps.map(([n, e]) => `<button data-app="${n}" style="border:0;background:#fff;border-radius:12px;padding:6px 2px;font-size:14px;font-weight:700"><div style="font-size:32px;line-height:1.3">${e}</div>${n}</button>`).join("")}</div></div>` : "";
       const a = apps.find((x) => x[0] === st.app);
       P.$("#tbApp", desk).innerHTML = a ? `<button id="tbBtn" style="width:46px;height:46px;border-radius:10px;border:0;background:${st.win === "min" ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.3)"};font-size:26px;border-bottom:3px solid #38BDF8">${a[1]}</button>` : "";
       const big = st.win === "max";
-      P.$("#win", desk).innerHTML = a && st.win !== "min" ? `<div style="position:absolute;${big ? "left:0;top:0;right:0;bottom:56px" : "left:16%;top:36px;width:62%;height:300px"};background:#fff;border-radius:${big ? 0 : 10}px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden">
+      P.$("#win", desk).innerHTML = a && st.win !== "min" ? `<div style="position:absolute;${big ? "left:0;top:0;right:0;bottom:56px" : "left:16%;top:5%;width:62%;height:min(300px,calc(95% - 66px))"};background:#fff;border-radius:${big ? 0 : 10}px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden">
         <div style="height:40px;background:#E2E8F0;display:flex;align-items:center;padding-left:12px;font-weight:700;font-size:15px">${a[1]} ${a[0]}<span style="flex:1"></span>
         <button data-w="min" aria-label="minimize" style="width:48px;height:40px;border:0;background:none;font-size:22px">−</button>
         <button data-w="max" aria-label="maximize" style="width:48px;height:40px;border:0;background:none;font-size:20px">${big ? "❐" : "□"}</button>
@@ -99,7 +99,7 @@
         <button id="nf" class="btn ghost" style="min-height:48px;font-size:18px">📁＋ New folder</button>
         <button id="del" class="btn ghost" style="min-height:48px;font-size:18px">🗑️ Delete</button>
         <span style="flex:1"></span><span style="font-size:16px;color:#475569">📂 Documents › Pragati</span></div>
-      <div style="display:flex;min-height:330px"><div style="width:170px;background:#F8FAFC;padding:12px;font-size:16px;color:#475569;line-height:2.2">🏠 Home<br>📂 Documents<br>⬇️ Downloads<br><span id="bin">🗑️ Recycle Bin</span></div>
+      <div style="display:flex;min-height:clamp(200px,34vh,330px)"><div style="width:170px;background:#F8FAFC;padding:12px;font-size:16px;color:#475569;line-height:2.2">🏠 Home<br>📂 Documents<br>⬇️ Downloads<br><span id="bin">🗑️ Recycle Bin</span></div>
       <div id="files" style="flex:1;display:flex;flex-wrap:wrap;gap:16px;padding:18px;align-content:flex-start;position:relative"></div></div></div>`;
     const files = P.$("#files", el);
     const r = runner(el, step, texts, (t) => ({ new_folder: st.folder === "my work", move_file: st.moved, delete_file: st.deleted })[t], done);
@@ -166,7 +166,7 @@
         <button id="bk" aria-label="Back" style="width:46px;height:46px;border-radius:50%;border:0;background:#F1F5F9;font-size:22px">←</button>
         <input id="addr" class="inp" style="min-height:48px;font-size:19px;border-radius:24px" placeholder="Search or type an address" autocomplete="off">
         <button id="dlb" aria-label="Downloads" style="height:46px;border-radius:12px;border:0;background:#F1F5F9;font-size:16px;font-weight:700;padding:0 12px">⬇️ Downloads</button></div>
-      <div style="position:relative"><div id="page" style="min-height:300px;padding:22px;font-size:20px"></div><div id="dlp"></div></div></div>`;
+      <div style="position:relative"><div id="page" style="min-height:clamp(170px,30vh,300px);padding:16px 22px;font-size:18px"></div><div id="dlp"></div></div></div>`;
     const r = runner(el, step, texts, (t) => !!st.did[t], done);
     const page = P.$("#page", el), addr = P.$("#addr", el);
     function nav(url, push = true) {
@@ -281,9 +281,9 @@
     const qs = step.tasks;
     const pretty = (q) => q.replace("*", " × ").replace("-", " − ").replace("+", " + ");
     el.innerHTML = `<div class="grid g2" style="align-items:start"><div><div class="fb" id="q" style="font-size:30px;font-weight:800"></div><div id="res"></div></div>
-      <div style="background:#1E293B;border-radius:22px;padding:16px;max-width:360px">
-        <div id="disp" style="background:#0F172A;color:#fff;border-radius:12px;padding:14px;text-align:right;font:700 40px Consolas,monospace;min-height:72px;overflow:hidden"></div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">${["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "C", "0", "=", "+"].map((k) => `<button data-k="${k}" style="height:64px;border-radius:14px;border:0;font-size:26px;font-weight:800;background:${"÷×−+=".includes(k) ? "#F59E0B" : k === "C" ? "#EF4444" : "#334155"};color:#fff">${k}</button>`).join("")}</div></div></div>`;
+      <div style="background:#1E293B;border-radius:18px;padding:12px;max-width:340px">
+        <div id="disp" style="background:#0F172A;color:#fff;border-radius:12px;padding:6px 14px;text-align:right;font:700 clamp(26px,5vh,40px) Consolas,monospace;overflow:hidden"></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">${["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "C", "0", "=", "+"].map((k) => `<button data-k="${k}" style="height:clamp(38px,7vh,64px);border-radius:12px;border:0;font-size:22px;font-weight:800;background:${"÷×−+=".includes(k) ? "#F59E0B" : k === "C" ? "#EF4444" : "#334155"};color:#fff">${k}</button>`).join("")}</div></div></div>`;
     const show = () => { P.$("#disp", el).textContent = disp; };
     const ask = () => { P.$("#q", el).textContent = `${qi + 1}/${qs.length}:  ${pretty(qs[qi])} = ?`; P.say({ en: `Use the calculator: what is ${pretty(qs[qi]).replace("×", "times").replace("−", "minus").replace("+", "plus")}?`, hi: `कैलकुलेटर से हल करो: ${pretty(qs[qi]).replace("×", "गुणा").replace("−", "घटा").replace("+", "जोड़")} कितना होता है?` }); };
     el.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
@@ -307,9 +307,9 @@
       brightness: { en: "Now make the screen brighter: drag the light slider all the way to the right.", hi: "अब स्क्रीन की रोशनी बढ़ाओ: रोशनी वाले स्लाइडर को पूरा दाईं ओर ले जाओ।" },
     };
     const st = { vol: 10, bri: 30, did: {} };
-    el.innerHTML = `<div id="scr" style="border-radius:18px;padding:22px;background:#fff;border:2px solid #CBD5E1;transition:filter .2s">
-      <label class="row" style="font-size:24px;font-weight:800">🔊 Sound <span id="vv" class="tag"></span></label><input id="vol" type="range" min="0" max="100" value="10" style="width:100%;height:40px">
-      <label class="row" style="font-size:24px;font-weight:800;margin-top:20px">☀️ Brightness <span id="bv" class="tag"></span></label><input id="bri" type="range" min="0" max="100" value="30" style="width:100%;height:40px"></div>`;
+    el.innerHTML = `<div id="scr" style="border-radius:18px;padding:14px 22px;background:#fff;border:2px solid #CBD5E1;transition:filter .2s">
+      <label class="row" style="font-size:19px;font-weight:800">🔊 Sound <span id="vv" class="tag"></span></label><input id="vol" type="range" min="0" max="100" value="10" style="width:100%;height:40px">
+      <label class="row" style="font-size:19px;font-weight:800;margin-top:10px">☀️ Brightness <span id="bv" class="tag"></span></label><input id="bri" type="range" min="0" max="100" value="30" style="width:100%;height:40px"></div>`;
     const r = runner(el, step, texts, (t) => !!st.did[t], done);
     const upd = () => { P.$("#vv", el).textContent = st.vol; P.$("#bv", el).textContent = st.bri; P.$("#scr", el).style.filter = `brightness(${0.55 + st.bri / 220})`; };
     P.$("#vol", el).addEventListener("input", (e) => { st.vol = +e.target.value; upd(); });

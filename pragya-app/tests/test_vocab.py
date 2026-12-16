@@ -38,9 +38,10 @@ class VocabTests(unittest.TestCase):
         self.assertGreater(len(words), 1000)
         changed = {w: self.v.match(w) for w in words if self.v.match(w) not in (None, w)}
         # only other spellings of our tech words may change
-        allowed = {"कंप्यूटर", "डाउनलोड", "फ़ाइल", "फ़ोल्डर", "पाइथन", "ब्राउज़र", "लैपटॉप", "वाई-फ़ाई", "सेटिंग्स"}
+        allowed = {"कंप्यूटर", "डाउनलोड", "फ़ाइल", "फ़ोल्डर", "पाइथन", "ब्राउज़र", "लैपटॉप", "वाई-फ़ाई", "सेटिंग्स",
+                   "वेबसाइट", "पीडीएफ"}
         self.assertTrue(set(changed.values()) <= allowed, changed)
-        for w in ["पढ़ना", "बताना", "बनाना", "बिन", "मौसम", "बचाना", "पिता"]:
+        for w in ["पढ़ना", "बताना", "बनाना", "बिन", "मौसम", "बचाना", "पिता", "प्रोसेस", "कॉफ़ी", "बजाना"]:
             self.assertIn(self.v.match(w), (None, w), w)
 
     def test_repeated_word_is_not_heard(self):

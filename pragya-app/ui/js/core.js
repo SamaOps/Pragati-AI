@@ -14,7 +14,7 @@ const T = {
   idle: { en: "Tap me and talk", hi: "मुझे दबाओ और बोलो" },
   listening: { en: "I am listening…", hi: "मैं सुन रही हूँ…" },
   thinking: { en: "Thinking…", hi: "सोच रही हूँ…" },
-  speaking: { en: "Computer Didi is talking", hi: "कंप्यूटर दीदी बोल रही है" },
+  speaking: { en: "AI Didi is talking", hi: "AI दीदी बोल रही है" },
   typeOrTap: { en: "Type here, or tap a button above", hi: "यहाँ लिखो, या ऊपर का बटन दबाओ" },
   next: { en: "Next", hi: "आगे" },
   back: { en: "Back", hi: "पीछे" },
@@ -165,10 +165,11 @@ function localApi() {
       const ids = lessonIds(); const weekAgo = Date.now() - 7 * 864e5;
       const rows = db.students.filter((s) => !s.archived).map((s) => {
         const p = db.progress[s.id] || {}; const done = Object.values(p).filter((x) => x.status === "done");
+        const mine = ((s.cls && P.classLevel(+s.cls)) || { lessons: [] }).lessons.map((l) => l.id), counted = done.filter((x) => !/^k\d+_/.test(x.lesson_id) || mine.includes(x.lesson_id));
         const stuck = Object.values(p).find((x) => x.status !== "done" && x.attempts >= 3);
         const times = db.attempts.filter((a) => a.student_id === s.id).map((a) => a.created_at).concat(db.sessions.filter((x) => x.sid === s.id).map((x) => x.at), [s.created_at]).sort();
         const last = times[times.length - 1];
-        return { id: s.id, name: s.name, cls: s.cls, avatar: s.avatar, lang: s.lang, lessons_done: done.length, lessons_total: ids.length, stars: done.reduce((a, b) => a + b.stars, 0), sessions: db.sessions.filter((x) => x.sid === s.id).length, last_active: last.slice(0, 10), flag: new Date(last) < weekAgo ? "inactive" : stuck ? "stuck:" + stuck.lesson_id : "" };
+        return { id: s.id, name: s.name, cls: s.cls, avatar: s.avatar, lang: s.lang, lessons_done: counted.length, lessons_total: ids.length + mine.length, stars: done.reduce((a, b) => a + b.stars, 0), sessions: db.sessions.filter((x) => x.sid === s.id).length, last_active: last.slice(0, 10), flag: new Date(last) < weekAgo ? "inactive" : stuck ? "stuck:" + stuck.lesson_id : "" };
       });
       const r = db.ratings; return { students: rows, rated_easy_pct: r.length ? Math.round((100 * r.filter((x) => x.face === 3).length) / r.length) : null, voice_commands: db.events.filter((e) => e.kind === "voice_command").length, laptop_id: "BROWSER", sessions: db.sessions.length };
     },
@@ -188,8 +189,36 @@ function localApi() {
 /* ------------------------------------------------------------------ content */
 async function loadJson(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(path); return r.json(); }
 P.allLessons = () => S.content.curriculum.levels.flatMap((lv) => lv.lessons.map((l) => Object.assign({ level: lv }, l)));
-P.findLesson = (id) => P.allLessons().find((l) => l.id === id);
+/* Computer studies by class (syllabus.js): one level of lessons per class, "K5" to "K12". It follows the class in the
+   child's profile, so a new class changes the lessons and the answers at once. Not part of the journey's steps. */
+P.myClass = () => parseInt(S.student && S.student.cls, 10) || 0;
+P.classLevel = (cls) => (S.syllabus ? window.PragyaSyllabus.level(S.syllabus, cls || P.myClass()) : null);
+P.findLevel = (id) => { const m = /^K(\d+)$/.exec(id || ""); return m ? P.classLevel(+m[1]) : S.content.curriculum.levels.find((l) => l.id === id) || null; };
+const inLevel = (lv) => (lv ? lv.lessons.map((l) => Object.assign({ level: lv }, l)) : []);
+/** The journey's lessons and the child's own class lessons. */
+P.myLessons = () => P.allLessons().concat(inLevel(P.classLevel()));
+P.findLesson = (id) => { const m = /^k(\d+)_/.exec(id || ""); return (m ? inLevel(P.classLevel(+m[1])) : P.allLessons()).find((l) => l.id === id); };
+/** Read the syllabus (again after a sync brought a newer one). A lesson being read stays as it is. */
+P.loadSyllabus = async function () {
+  let data = null;
+  try { if (P.api && P.api.local !== true && P.api.syllabus) data = await P.api.syllabus(); } catch (e) {}
+  if (!data || !data.classes || !data.classes.length) data = await loadJson("content/syllabus.json").catch(() => null);
+  if (!data || !window.PragyaSyllabus) return;
+  S.syllabus = window.PragyaSyllabus.build(data);
+  if (S.screen === "home" || S.screen === "level") P.render(false);
+};
+/** The child told us a class (by voice, typing or the class buttons): save it, and everything follows it. */
+P.setClass = async function (cls) {
+  if (!S.student || !(cls >= 5 && cls <= 12)) return;
+  S.student.cls = cls;
+  await P.api.update_student(S.student.id, { cls });
+  S.students = null;
+  S.run = null; P.go("level", { id: "K" + cls, quiet: true });
+  await P.say({ en: `Okay! You are in Class ${cls}. These are the computer lessons for your class.`, hi: `ठीक है! तुम कक्षा ${cls} में हो। ये तुम्हारी कक्षा के कंप्यूटर के पाठ हैं।` });
+};
 
+/* Answers worth explaining again (not small talk, not "I don't know"). */
+const REAL_ANSWER = ["faq", "school", "syllabus", "ai", "approved"];
 P.localAnswer = function (q) {
   const low = q.toLowerCase(), sf = S.content.safety;
   const hit = (list) => list.some((w) => new RegExp(`(^|[^\\p{L}\\p{M}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{M}])`, "iu").test(low));
@@ -210,12 +239,20 @@ P.localAnswer = function (q) {
     const schoolHits = new Set(sc.item.k.concat(sc.item.need || []).filter((c) => sc.found.includes(c))).size;
     if (schoolHits > faqHits) r = Object.assign({}, r, { item: null, alts: [] });
   }
+  // Computer studies for the child's class, as in Helper._ask.
+  const cls = P.myClass(), topic = S.syllabus ? window.PragyaSyllabus.match(S.syllabus, q, cls) : null;
+  if (topic && topic.full && (topic.own || (cls && topic.phrase >= 2 && !r.item))) return window.PragyaSyllabus.answer(S.syllabus, topic, cls);
+  const exact = S.syllabus && !sc.item ? window.PragyaSyllabus.specific(S.syllabus, q, cls, topic, !!r.item && r.item.id.startsWith("cs_"), !!r.item && !r.item.id.startsWith("cs_")) : null;
+  if (exact) return exact;
+  if (topic && !r.item && !sc.item) return window.PragyaSyllabus.answer(S.syllabus, topic, cls);
   if (r.item) {
     const seen = new Set([JSON.stringify(r.item.a)]), alts = [];
     for (const x of r.alts) { const k = JSON.stringify(x.a); if (!seen.has(k)) { seen.add(k); alts.push(brief(x)); } }
     return { text: r.item.a, source: "faq", id: r.item.id, show: r.item.show || null, alts, simple: r.item.simple || null, example: r.item.example || null };
   }
   if (sc.item) return { text: sc.item.a, source: "school", id: "school:" + sc.item.id, alts: [], simple: sc.item.simple || null, example: sc.item.example || null };
+  const note = S.syllabus && !(r.alts || []).length ? window.PragyaSyllabus.fromNotes(S.syllabus, q, cls) : null; // a sentence of the class notes
+  if (note) return note;
   const pop = ["make_folder", "save", "copy_paste", "shutdown", "screenshot", "safe_online"];
   const guess = r.alts || []; // close but not sure (qa.js rule 5): offered first
   const more = S.content.faq.items.filter((x) => pop.includes(x.id) && !guess.includes(x));
@@ -424,7 +461,8 @@ const CMD = {
   },
   previous_lesson: () => {
     if (!S.student) return null;
-    const all = P.allLessons(), cur = S.screen === "lesson" && S.params ? S.params.id : P.nextLessonId();
+    const cur = S.screen === "lesson" && S.params ? S.params.id : P.nextLessonId(), here = P.findLesson(cur);
+    const all = here && here.level.cls ? here.level.lessons : P.allLessons();
     const i = all.findIndex((l) => l.id === cur), prev = all[Math.max(0, i - 1)];
     S.run = null; return P.go("lesson", { id: prev.id });
   },
@@ -448,7 +486,7 @@ P.runCommand = function (id) { if (CMD[id]) { CMD[id](); return true; } return f
 /** Everything the child says or types comes here: screen answer → command → question. */
 /* "Pragati didi, …" / "प्रगति, …": the name is how children start talking, not part of the request.
    (प्रगति also means "progress", so it must not trigger the "my progress" command.) */
-const ADDRESS = /^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\s+)?(?:computer\s+didi|कंप्यूटर\s+दीदी|pragati|प्रगति)(?:\s+(?:didi|di|दीदी))?(?:[\s,!।?]+|$)|^(?:didi|दीदी)[\s,!।]+/iu;
+const ADDRESS = /^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\s+)?(?:(?:ai|a\.?i\.?|एआई|ए\s*आई)\s+(?:didi|दीदी)|computer\s+didi|कंप्यूटर\s+दीदी|pragati|प्रगति)(?:\s+(?:didi|di|दीदी))?(?:[\s,!।?]+|$)|^(?:didi|दीदी)[\s,!।]+/iu;
 /* Question words: "notepad क्या है?" is a question, not "open Notepad". */
 const QWORDS = /(^|\s)(kya|kaise|kyu|kyun|kyon|kahan|kab|kaun|what|how|why|where|when|which|क्या|कैसे|क्यों|क्यूँ|कहाँ|कहां|कब|कौन)(?=\s|$|\?)/iu;
 const ACTION_INTENTS = new Set(["open_notepad", "open_paint", "open_calculator", "open_files", "continue_learning", "games", "home", "progress", "next", "back"]);
@@ -466,27 +504,35 @@ P.findPlace = function (text) {
   const words = t.trim().split(" ").filter((w) => w.length > 1 && !STOP.has(w));
   if (!words.length) return null;
   let best = null, bestScore = 0;
-  for (const l of P.allLessons()) {
+  for (const l of P.myLessons()) {
     const hay = norm([l.title.en, l.title.hi, ...(l.voice || [])].join(" ")).replace(/\u093C/g, "");
     const score = words.filter((w) => hay.includes(" " + w.replace(/\u093C/g, "")) ).length;
     if (score > bestScore) { best = l; bestScore = score; }
   }
   if (best) return { lesson: best.id };
   const r = window.PragyaQA.match(S.qa, text); // "folder wala lesson" → the lesson linked to the folder answer
-  return r.item && r.item.show && r.item.show.lesson ? { lesson: r.item.show.lesson } : null;
+  if (r.item && r.item.show && r.item.show.lesson) return { lesson: r.item.show.lesson };
+  const m = S.syllabus && window.PragyaSyllabus.match(S.syllabus, words.join(" "), P.myClass()); // "spreadsheet wala paath kholo"
+  return m ? { lesson: m.card.id } : null;
 };
 P.handleUtterance = async function (text, opts = {}) {
   text = String(text || "").trim();
   if (!text) return;
   P.$("#you").textContent = `${P.L("you")}: “${text}”`;
   const bare = text.replace(ADDRESS, "").trim();
-  if (!bare && ADDRESS.test(text.trim())) { // just her name ("Computer Didi!"): she answers, then listens
+  if (!bare && ADDRESS.test(text.trim())) { // just her name ("AI Didi!"): she answers, then listens
     await P.say({ en: "Yes? Tell me, I am listening.", hi: "हाँ? बोलो, मैं सुन रही हूँ।" });
     return P.converse();
   }
   text = bare || text;
   S.answerScreen = S.screen;
   if (S.hook && (await S.hook(text))) return;
+  if (S.student && S.syllabus) { // "मैं कक्षा 9 में हूँ" changes the class; "meri class ka computer" opens its lessons
+    const said = window.PragyaSyllabus.saysClass(text);
+    if (said) { P.api.log_event(S.student.id, "voice_command", "class:" + said); return P.setClass(said); }
+    const want = window.PragyaSyllabus.wantsClass(text), cls = want === 0 ? P.myClass() : want;
+    if (want !== null && P.classLevel(cls)) { P.api.log_event(S.student.id, "voice_command", "level:K" + cls); S.run = null; return P.go("level", { id: "K" + cls }); }
+  }
   if (S.student && ENGLISH_COURSE.test(text) && P.levelOpen("L9")) {
     P.api.log_event(S.student.id, "voice_command", "level:L9"); S.run = null; return P.go("level", { id: "L9" });
   }
@@ -564,7 +610,12 @@ P.spokenHelp = async function () {
 P.suggestQuestions = async function () {
   const ids = ["make_folder", "save", "copy_paste", "screenshot", "shutdown", "safe_online"];
   const items = ids.map((id) => S.content.faq.items.find((x) => x.id === id)).filter(Boolean).sort(() => Math.random() - 0.5).slice(0, 3);
-  P.setChips(items.map((it) => ({ icon: "❓", label: it.t, fn: () => P.answerItem(it.id) })));
+  const cls = P.myClass(), mine = S.syllabus ? S.syllabus.cards.filter((c) => c.cls === cls) : [];
+  if (mine.length) { // one of the three is from the computer lessons of the child's class
+    const c = mine[Math.floor(Math.random() * mine.length)];
+    items[0] = { t: c.card.title, fn: () => P.showAnswer(window.PragyaSyllabus.answer(S.syllabus, c, cls)) };
+  }
+  P.setChips(items.map((it) => ({ icon: "❓", label: it.t, fn: it.fn || (() => P.answerItem(it.id)) })));
   await P.say({ en: "You can ask: " + items.map((x) => x.t.en).join(" Or: "), hi: "तुम पूछ सकते हो: " + items.map((x) => x.t.hi).join(" या: ") });
   return P.converse(7);
 };
@@ -573,9 +624,11 @@ P.suggestQuestions = async function () {
     and (when the question was spoken) listen once more for a follow-up question. */
 P.showAnswer = async function (res, opts = {}) {
   const chips = [], show = res.show || {};
-  if (["faq", "school", "ai", "approved"].includes(res.source)) P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
-  if (["faq", "school", "ai", "approved"].includes(res.source)) chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
+  if (REAL_ANSWER.includes(res.source)) P.setExplain({ say: res.text, simple: res.simple, example: res.example, topic: res.id || "" });
+  if (REAL_ANSWER.includes(res.source)) chips.push({ icon: "🤔", label: { en: "I didn't understand", hi: "समझ नहीं आया" }, cmd: "explain_simpler" });
   if (show.lesson && P.findLesson(show.lesson) && S.student) chips.push({ icon: "📺", label: { en: "Show me", hi: "मुझे दिखाओ" }, fn: () => { S.run = null; P.go("lesson", { id: show.lesson }); } });
+  const nt = /^(k\d+_[a-z0-9]+)_(?!test$)/.exec(show.lesson || "");
+  if (nt && S.student && P.findLesson(show.lesson)) chips.push({ icon: "📖", label: { en: "Read the notes", hi: "नोट्स पढ़ो" }, fn: () => P.go("notes", { unit: nt[1], card: show.lesson }) });
   if (show.guide && S.caps && S.caps.agent) chips.push({ icon: "🖥️", label: { en: "Show me on my laptop", hi: "लैपटॉप पर दिखाओ" }, fn: () => P.api.start_guide(show.guide) });
   for (const a of res.alts || []) chips.push({ icon: "🤔", label: a.t, fn: () => P.answerItem(a.id) });
   chips.push({ icon: "🎤", label: { en: "Ask another", hi: "और पूछो" }, fn: () => P.listen() });
@@ -585,7 +638,7 @@ P.showAnswer = async function (res, opts = {}) {
   const spoken = await P.say(res.text);
   if (opts.voice && S.caps && S.caps.stt.available && !S.busy && S.screen === S.answerScreen) {
     // a real answer: now and then she asks the child something back, so it feels like a conversation
-    const real = ["faq", "school", "ai", "approved"].includes(res.source);
+    const real = REAL_ANSWER.includes(res.source);
     if (!(real && P.askBack && (await P.askBack()))) P.listen({ seconds: 6, quiet: true, voice: true });
   }
   return spoken;
@@ -677,7 +730,7 @@ P.showSayList = function (silent) {
   ov.innerHTML = `<div class="overlay" id="ovl"><div class="sheet">
     <div class="row" style="justify-content:space-between"><h1>💬 ${S.lang === "hi" ? "तुम मुझसे ये बोल सकते हो" : "Things you can say to me"}</h1>
     <button class="btn ghost" id="ovClose">✖</button></div>
-    <p class="lead">${S.lang === "hi" ? "नीचे गोल कंप्यूटर दीदी को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।" : "First tap round Computer Didi at the bottom, then speak."}</p>
+    <p class="lead">${S.lang === "hi" ? "नीचे गोल AI दीदी को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।" : "First tap round AI Didi at the bottom, then speak."}</p>
     <div class="saylist">${list.map((i) => `<div><span class="ic">${i.icon}</span><span><b>“${P.esc(i.label[S.lang])}”</b><small>${P.esc((S.lang === "hi" ? i.roman[0] || i.hi[0] : i.en[0]) || "")}</small></span></div>`).join("")}</div>
     <p class="lead" style="margin-top:18px">${S.lang === "hi" ? "तुम कोई सवाल भी पूछ सकते हो, जैसे: “फ़ाइल कैसे सेव करें?”" : "You can also ask a question, like: “How do I save a file?”"}</p></div></div>`;
   const close = () => (ov.innerHTML = "");
@@ -709,6 +762,17 @@ P.openSchoolSetup = function () {
   if (!S.caps.school_setup_done) P.go("schoolSetup", {});
   else P.go("teacher", { next: "schoolChange" });
 };
+/* A game's play area ([data-fit]) gets exactly the room between the text above it and the Didi bar, so no game is
+   cut off on a small laptop. data-fit="340" is the least height it needs. */
+P.fit = function () {
+  document.querySelectorAll("#app [data-fit]").forEach((el) => {
+    const stage = el.closest(".stage"), nav = P.$("#app > .nav"), box = el.getBoundingClientRect();
+    const under = stage ? stage.getBoundingClientRect().bottom - box.bottom : 0; // what stands below it in the same card
+    const room = innerHeight - P.$(".dock").offsetHeight - (box.top + scrollY) - under - (nav && getComputedStyle(nav).position !== "fixed" ? nav.offsetHeight + 16 : 0) - 12;
+    const h = Math.round(Math.max(+el.dataset.fit || 200, Math.min(room, 480))) + "px";
+    if (el.style.height !== h) el.style.height = h;
+  });
+};
 P.render = function (announce) {
   document.body.classList.toggle("adult", S.screen === "schoolSetup"); // a form for grown-ups: no child helpers
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = P.L(el.dataset.t)));
@@ -717,6 +781,7 @@ P.render = function (announce) {
   else { me.classList.add("hidden"); P.$("#stats").classList.add("hidden"); }
   if (!mascot().className.includes("speaking") && !mascot().className.includes("listening")) P.setState("idle");
   P.setChips();
+  if (P.drawRail) P.drawRail();
   const main = P.$("#app"); main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter");
   const fn = P.screens[S.screen]; if (fn) fn(announce, S.params);
 };
@@ -732,8 +797,8 @@ P.frontier = function () {
   return Math.max(firstUndone < 0 ? all.length - 1 : firstUndone, Math.min(lastDone + 1, all.length - 1));
 };
 /* All stages and lessons are open for every child, while nextLessonId still guides them forward. */
-P.lessonOpen = (id) => P.allLessons().some((l) => l.id === id);
-P.levelOpen = (lvId) => !!(S.content.curriculum.levels || []).some((l) => l.id === lvId);
+P.lessonOpen = (id) => !!P.findLesson(id);
+P.levelOpen = (lvId) => !!P.findLevel(lvId);
 P.nextLessonId = function () {
   // Keep moving forward: the first unfinished lesson after the furthest one done, else any unfinished one.
   const prog = S.progress || {}, all = P.allLessons();
@@ -757,8 +822,10 @@ P.start = async function () {
   // exactly that much room at the bottom (app.css --dock-h), so nothing hides behind it on any laptop.
   const dockEl = document.querySelector(".dock");
   if (dockEl && "ResizeObserver" in window) {
-    new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", dockEl.offsetHeight + "px")).observe(dockEl);
+    new ResizeObserver(() => { document.documentElement.style.setProperty("--dock-h", dockEl.offsetHeight + "px"); requestAnimationFrame(P.fit); }).observe(dockEl);
   }
+  addEventListener("resize", P.fit);
+  new MutationObserver(P.fit).observe(P.$("#app"), { childList: true, subtree: true });
   try {
     const [curriculum, intents, faq, safety] = await Promise.all(["content/curriculum.json", "content/intents.json", "content/faq.json", "content/safety.json"].map(loadJson));
     Object.assign(S.content, { curriculum, intents, faq, safety });
@@ -773,6 +840,7 @@ P.start = async function () {
   S.school = S.content.school ? window.PragyaQA.build(window.PragyaQA.foldKb(S.content.school)) : null;
   S.chat = S.content.chat && window.PragyaChat ? window.PragyaChat.build(S.content.chat) : null;
   S.caps = await P.api.boot();
+  await P.loadSyllabus(); // computer studies for classes 5-12 (optional)
   if (S.caps && S.caps.agent && P.$("#exitToOrb")) {
     P.$("#exitToOrb").classList.remove("hidden");
     P.$("#exitToOrb").addEventListener("click", () => { P.stopTalking(); P.api.exit_to_orb && P.api.exit_to_orb(); });

@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
 
 class OpenAnswerTests(unittest.TestCase):
-    """New questions ("what is Bluetooth?") get an AI answer, saved for next time and for the teacher."""
+    """New questions ("what is Hologram?") get an AI answer, saved for next time and for the teacher."""
 
     def setUp(self):
         from pragya import paths
@@ -139,7 +139,7 @@ class OpenAnswerTests(unittest.TestCase):
 
         def chat(q, *a, **k):
             self.calls += 1
-            return "Bluetooth connects two devices without wires. We use it for earphones. Your phone can send a song to a friend's phone."
+            return "Hologram connects two devices without wires. We use it for earphones. Your phone can send a song to a friend's phone."
         self.h._chat = chat
 
     def tearDown(self):
@@ -147,11 +147,11 @@ class OpenAnswerTests(unittest.TestCase):
 
     def test_new_question_gets_ai_answer_then_saved_answer(self):
         thought = []
-        r = self.h.ask("what is Bluetooth", "en", None, "", on_think=lambda: thought.append(1))
+        r = self.h.ask("what is Hologram", "en", None, "", on_think=lambda: thought.append(1))
         self.assertEqual(r["source"], "ai")
         self.assertIn("without wires", r["text"])
         self.assertEqual(thought, [1])
-        r2 = self.h.ask("Bluetooth what is?", "en", None, "")
+        r2 = self.h.ask("Hologram what is?", "en", None, "")
         self.assertTrue(r2.get("saved"))
         self.assertEqual(self.calls, 1)
 
@@ -161,22 +161,22 @@ class OpenAnswerTests(unittest.TestCase):
         self.assertEqual(self.calls, 0)
 
     def test_teacher_removes_answer(self):
-        self.h.ask("what is Bluetooth", "en", None, "")
+        self.h.ask("what is Hologram", "en", None, "")
         item = self.h.memory.to_check()[0]
         self.h.memory.review(item["id"], False)
-        r = self.h.ask("what is Bluetooth", "en", None, "")
+        r = self.h.ask("what is Hologram", "en", None, "")
         self.assertEqual(r["source"], "none")
         self.assertEqual(self.calls, 1)
 
     def test_bad_or_refused_output_not_used(self):
-        self.h._chat = lambda *a, **k: "**Bluetooth**:\n1. wireless"
-        self.assertEqual(self.h.ask("what is bluetooth", "en", None, "")["source"], "none")
+        self.h._chat = lambda *a, **k: "**Hologram**:\n1. wireless"
+        self.assertEqual(self.h.ask("what is hologram", "en", None, "")["source"], "none")
         self.h._chat = lambda *a, **k: self.h.safety.messages["unknown"]["en"]
         self.assertEqual(self.h.ask("who won the cricket world cup", "en", None, "")["source"], "none")
 
     def test_small_model_no_hindi_and_switch_off(self):
         self.h.model = Path("qwen2.5-1.5b-instruct-q4_k_m.gguf")
-        self.assertEqual(self.h.ask("ब्लूटूथ क्या है", "hi", None, "")["source"], "none")
-        self.assertEqual(self.h.ask("what is bluetooth", "en", None, "")["source"], "ai")
+        self.assertEqual(self.h.ask("होलोग्राम क्या है", "hi", None, "")["source"], "none")
+        self.assertEqual(self.h.ask("what is hologram", "en", None, "")["source"], "ai")
         self.h.may_answer = False
         self.assertEqual(self.h.ask("what is a hotspot", "en", None, "")["source"], "none")

@@ -1,4 +1,4 @@
-/* Computer Didi: friendly older-sister character used in the lessons app and floating orb.
+/* AI Didi: friendly older-sister character used in the lessons app and floating orb.
    Plain SVG with clip-path portrait + everyday kurta + expressive states:
      class:     idle | listening | thinking | speaking
      data-mood: happy | oops | think | nod | clap | ""

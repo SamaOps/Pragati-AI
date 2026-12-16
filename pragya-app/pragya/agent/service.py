@@ -71,7 +71,8 @@ class OrbApi:
     def _ask(self, question, lang, context, on_think=None):
         s = self._main._current_student()
         scope = f"{s['id'] if s else 'guest'}:desktop"
-        return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think, scope=scope)
+        return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think, scope=scope,
+                                      cls=int((s or {}).get("cls") or 0))
 
     def _lessons(self):
         threading.Thread(target=self._open_lessons, daemon=True).start()
@@ -81,8 +82,8 @@ class OrbApi:
         """Ctrl+Space or the wake word: talk to the lessons screen if it is in front, else to the orb."""
         fg = self._os.foreground()
         lw = self._main._window
-        # The lessons window's title ("Computer Didi"; "Pragati AI" before 0.1.16).
-        if lw and fg.get("title") in ("Computer Didi", "Pragati AI") and fg.get("process") and self._os.real:
+        # The lessons window's title ("AI Didi"; "Pragati AI" before 0.1.16).
+        if lw and fg.get("title") in ("AI Didi", "Computer Didi", "Pragati AI") and fg.get("process") and self._os.real:
             self._main._js("window.Pragya && Pragya.listen()")
         else:
             self._js("Orb.listen()")

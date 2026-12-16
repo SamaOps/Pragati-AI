@@ -1180,12 +1180,12 @@
     "hello"
    ],
    "a": {
-    "en": "Hello! I am Computer Didi. Ask me anything about your laptop. Or say: start the lesson.",
-    "hi": "नमस्ते! मैं कंप्यूटर दीदी हूँ। लैपटॉप के बारे में कुछ भी पूछो। या बोलो: पाठ शुरू करो।"
+    "en": "Hello! I am AI Didi. Ask me anything about your laptop. Or say: start the lesson.",
+    "hi": "नमस्ते! मैं AI दीदी हूँ। लैपटॉप के बारे में कुछ भी पूछो। या बोलो: पाठ शुरू करो।"
    },
    "simple": {
-    "en": "Hello! I am Computer Didi. I am here to help you with the laptop.",
-    "hi": "नमस्ते! मैं कंप्यूटर दीदी हूँ। मैं लैपटॉप में तुम्हारी मदद करूँगी।"
+    "en": "Hello! I am AI Didi. I am here to help you with the laptop.",
+    "hi": "नमस्ते! मैं AI दीदी हूँ। मैं लैपटॉप में तुम्हारी मदद करूँगी।"
    },
    "example": {
     "en": "Just like you say namaste to your teacher in class, you can say hello to me any time.",
@@ -1273,12 +1273,12 @@
     "who"
    ],
    "a": {
-    "en": "I am Computer Didi. I help you learn the laptop, step by step.",
-    "hi": "मैं कंप्यूटर दीदी हूँ। मैं तुम्हें लैपटॉप चलाना सिखाती हूँ। एक-एक कदम करके।"
+    "en": "I am AI Didi. I help you learn the laptop, step by step.",
+    "hi": "मैं AI दीदी हूँ। मैं तुम्हें लैपटॉप चलाना सिखाती हूँ। एक-एक कदम करके।"
    },
    "simple": {
-    "en": "I am Computer Didi. I teach you the laptop, slowly.",
-    "hi": "मैं कंप्यूटर दीदी हूँ। मैं तुम्हें धीरे-धीरे लैपटॉप सिखाती हूँ।"
+    "en": "I am AI Didi. I teach you the laptop, slowly.",
+    "hi": "मैं AI दीदी हूँ। मैं तुम्हें धीरे-धीरे लैपटॉप सिखाती हूँ।"
    },
    "example": {
     "en": "Like a didi teaches you to ride a cycle step by step, I teach you the laptop step by step.",
@@ -1300,16 +1300,16 @@
     "name"
    ],
    "a": {
-    "en": "My name is Computer Didi!",
-    "hi": "मेरा नाम कंप्यूटर दीदी है!"
+    "en": "My name is AI Didi!",
+    "hi": "मेरा नाम AI दीदी है!"
    },
    "simple": {
-    "en": "My name is Computer Didi. Call me Computer Didi.",
-    "hi": "मेरा नाम कंप्यूटर दीदी है। मुझे कंप्यूटर दीदी बोलो।"
+    "en": "My name is AI Didi. Call me AI Didi.",
+    "hi": "मेरा नाम AI दीदी है। मुझे AI दीदी बोलो।"
    },
    "example": {
-    "en": "Like you have a name in the class register, my name is Computer Didi.",
-    "hi": "जैसे हाज़िरी रजिस्टर में तुम्हारा नाम है। वैसे ही मेरा नाम कंप्यूटर दीदी है।"
+    "en": "Like you have a name in the class register, my name is AI Didi.",
+    "hi": "जैसे हाज़िरी रजिस्टर में तुम्हारा नाम है। वैसे ही मेरा नाम AI दीदी है।"
    }
   },
   {

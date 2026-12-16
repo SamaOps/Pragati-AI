@@ -98,6 +98,7 @@ class SchoolKnowledge(unittest.TestCase):
 class NeverSilent(unittest.TestCase):
     def test_a_slow_ai_gets_an_honest_reply_in_time_and_its_answer_is_kept(self):
         h = helper()
+        h.syllabus.warm_up()  # as the app does when it starts
         saved = []
         h.memory = type("M", (), {"find": lambda self, q, l: None, "add": lambda self, *a: saved.append(a)})()
         h.may_answer, h.ready, h._ask_url = True, True, "http://x"

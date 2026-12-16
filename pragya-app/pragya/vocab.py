@@ -22,7 +22,9 @@ EXTRA_WORDS = [
 ]
 
 # Everyday words that sound close to a tech word but are not one: never changed ("तुम बेस्ट हो" is not पेस्ट).
-KEEP_WORDS = ["बेस्ट", "यूट्यूबर", "टेस्ट", "पोस्ट", "बस्ता", "पास्ता", "पॉइंट", "पॉइंट्स"]
+KEEP_WORDS = ["बेस्ट", "यूट्यूबर", "टेस्ट", "पोस्ट", "बस्ता", "पास्ता", "पॉइंट", "पॉइंट्स",
+              # words of the class syllabus
+              "प्रोसेस", "प्रोग्रामों", "सॉर्टेड", "शेडिंग", "टाइमिंग", "कॉफ़ी", "काफ़ी", "बजाना"]
 
 # Sound classes: letters that Whisper swaps for each other share one key letter.
 _CLASSES = {

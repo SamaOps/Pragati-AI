@@ -17,7 +17,7 @@ const VOICE_MODELS = {
 // Same sentence ends the chatbot uses: . ! ? । and a new line.
 const SENTENCE_PATTERN = /[^.!?।\n]+[.!?।]*/g;
 const SENTENCE_PAUSE_MS = 340;
-// Computer Didi speaks "one idea at a time, with a pause after each instruction":
+// AI Didi speaks "one idea at a time, with a pause after each instruction":
 // after a line that tells the child to do something, she waits longer so they can do it.
 const INSTRUCTION_PAUSE_MS = 750;
 const HINDI_DO = /(ओ|ो|िए|िये|इए|इये|ें|ना)\s*[।.!]?\s*$/;

@@ -1,5 +1,5 @@
 {
- "_comment": "Class 5-12 school knowledge for Computer Didi (edit this file directly to add facts). Same format as faq.json. Matched after the laptop answer bank, before the AI, with sound-alike spelling folded (बाहरत = भारत, राज्दानी = राजधानी). Each item needs all its ideas, so a question about one state never gets another state's answer. Add items freely; keep answers short and true.",
+ "_comment": "Class 5-12 school knowledge for AI Didi (edit this file directly to add facts). Same format as faq.json. Matched after the laptop answer bank, before the AI, with sound-alike spelling folded (बाहरत = भारत, राज्दानी = राजधानी). Each item needs all its ideas, so a question about one state never gets another state's answer. Add items freely; keep answers short and true.",
  "syn": {
   "capital": [
    "capital",
