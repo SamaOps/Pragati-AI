@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS students(
@@ -76,6 +77,8 @@ CREATE INDEX IF NOT EXISTS ix_turns_student ON turns(student_id);
 """
 
 DEFAULT_TEACHER_PIN = "123456"
+IDLE_END_S = 15 * 60  # a session with no activity for this long is over (idle time is not learning time)
+_ACTIVE_KINDS = {"skill", "help", "typing", "badge", "survey", "day"}  # records that show a child is busy
 
 
 def _num(v):
@@ -96,6 +99,7 @@ class Store:
         self._lock = threading.Lock()
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        restored = False
         try:
             ok = self.db.execute("PRAGMA quick_check").fetchone()
             if ok and ok[0] != "ok":
@@ -105,12 +109,20 @@ class Store:
             bak = Path(path).with_suffix(".db.bak")
             if bak.is_file():
                 import shutil
+                for extra in ("-wal", "-shm"):  # the broken file's journal must not be replayed onto the backup
+                    try:
+                        os.remove(str(path) + extra)
+                    except OSError:
+                        pass
                 shutil.copy2(str(bak), str(path))
+                restored = True
             self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
             self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(SCHEMA)
+        if restored:
+            self._after_restore()
         self._migrate()
         self._daily_backup(path)
         if self.get_setting("teacher_pin_hash") is None:
@@ -122,6 +134,16 @@ class Store:
         self.close_open_sessions()  # the app was closed or crashed while a child was learning
         self.queue_history()        # once per laptop: everything learned so far, in today's upload format
         self._prune()
+
+    def _after_restore(self) -> None:
+        """The backup is up to a day old, so its counters are behind what the server already has. New records
+        must not reuse those numbers: the server keeps one record per number and would drop (or overwrite) them."""
+        self.db.execute("UPDATE sqlite_sequence SET seq = seq + 1000000")
+        tables = [r[0] for r in self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND sql LIKE '%AUTOINCREMENT%'").fetchall()]
+        for t in tables:  # a table still empty in the backup has no counter yet
+            self.db.execute("INSERT INTO sqlite_sequence(name, seq) SELECT ?, 1000000 "
+                            "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name=?)", (t, t))
 
     def close(self) -> None:
         try:
@@ -295,7 +317,14 @@ class Store:
         if not rows:
             return
         r = rows[0]
-        ended = ended or now()
+        if not ended:
+            ended = now()
+            last = self._last_activity(r)
+            try:  # left open with nobody using it: the session ended at the last thing the child did
+                if (datetime.fromisoformat(ended) - datetime.fromisoformat(last)).total_seconds() > IDLE_END_S:
+                    ended = last
+            except (TypeError, ValueError):
+                pass
         self._exec("UPDATE sessions SET ended_at=? WHERE id=?", (ended, session_id))
         # one event per finished session: when, how long, whose
         self.enqueue_sync("session", self._session_payload(dict(r, ended_at=ended)))
@@ -375,6 +404,7 @@ class Store:
     def log(self, sid: str | None, kind: str, detail: dict | str | None = None) -> None:
         d = detail if isinstance(detail, str) else json.dumps(detail or {}, ensure_ascii=False)
         self._exec("INSERT INTO events(student_id,kind,detail,created_at) VALUES(?,?,?,?)", (sid, kind, d[:500], now()))
+        self.touch(sid)
 
     def log_turn(
         self,
@@ -635,6 +665,8 @@ class Store:
         """Queue an event for upload. Every event carries the school it belongs to: the student's
         school for student events, else the laptop's current school ('' if it has none yet)."""
         payload = dict(payload or {})
+        if kind in _ACTIVE_KINDS:
+            self.touch(payload.get("student_id"))  # typing, help, badges...: the session is still going
         if "udise" not in payload:
             sid = payload.get("student_id")
             row = self._all("SELECT school_udise FROM students WHERE id=?", (sid,)) if sid else []

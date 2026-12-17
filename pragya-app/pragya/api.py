@@ -102,10 +102,19 @@ class Api:
             self._store.close_open_sessions()
         except Exception:  # noqa: BLE001
             pass
+        try:
+            self._sync.flush()  # a laptop set up and closed within minutes still reaches the dashboard
+        except Exception:  # noqa: BLE001  never block closing
+            pass
         self._sync.stop()
         self._updater.stop()
         self._updater.launch_staged(delay_s=2.0)
         self._helper.stop()
+
+    def _kick_sync(self) -> None:
+        sync = getattr(self, "_sync", None)
+        if sync is not None:
+            sync.kick()
 
     def _current_student(self):
         """{"id", "name", "lang", "dir"} of the student logged in on the lessons screen, or None."""
@@ -183,6 +192,7 @@ class Api:
                                        data.get("avatar", ""), data.get("experience", "never"))
         paths.student_folder(s["name"], s["id"])
         self._store.log(s["id"], "profile_created")
+        self._kick_sync()
         return s
 
     def update_student(self, sid: str, data: dict) -> dict:
@@ -732,6 +742,7 @@ class Api:
         if not self._store.device():
             self.get_device()
         details = self._store.assign_school(school, by)
+        self._kick_sync()  # the laptop shows on the dashboard now, not 5 minutes later
         return {"ok": True, "school": details["name"], "udise": details["udise"], "details": details}
 
     def teacher_school_history(self) -> list:

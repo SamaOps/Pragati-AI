@@ -146,6 +146,12 @@ begin
     Result := MsgBox('This laptop has less than 6 GB free. Computer Didi and its models need about 6 GB.' + #13#10 +
       'Delete some files (or empty the Recycle Bin) first, or the copy may stop half way.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
+  // Without pragya.config.json the laptop works offline but never sends anything to the dashboard.
+  if Result and not FileExists(ExpandConstant('{src}\pragya.config.json'))
+     and not FileExists(ExpandConstant('{localappdata}\Programs\Pragati\pragya.config.json')) then
+    Result := MsgBox('No "pragya.config.json" next to the installer. Computer Didi will work, but this laptop will NOT send' + #13#10 +
+      'children''s progress to the dashboard until that file is added.' + #13#10#13#10 +
+      'Put pragya.config.json next to ComputerDidiSetup.exe and run it again. Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;
   if Result and not DirExists(ExpandConstant('{src}\models')) and not DirExists(ExpandConstant('{localappdata}\Programs\Pragati\models')) then
     Result := MsgBox('No "models" folder next to the installer. Computer Didi will install, but without her voice, listening and AI.' + #13#10#13#10 +
       'Continue anyway?', mbConfirmation, MB_YESNO) = IDYES;

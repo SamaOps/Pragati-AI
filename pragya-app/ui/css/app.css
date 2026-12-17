@@ -518,6 +518,7 @@ body.adult .dock,body.adult .chips{display:none!important}
 .td-switch input:checked + i::after{transform:translateX(16px)}
 .td-switch input:focus-visible + i{box-shadow:0 0 0 3px var(--brand-soft)}
 .td-note{margin:0 0 10px;font-size:14px;color:#166534}
+.td-note.td-syncwarn{color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 12px}
 .td-csv{width:100%;min-height:120px;font:13px Consolas,monospace;border:1.5px solid var(--line);border-radius:10px;padding:8px;margin-bottom:10px}
 .td-foot{display:flex;justify-content:flex-end;margin-top:16px}
 /* footer for the Sama team: laptop id, version, status dots (V voice, L listening, A AI, S sync) */

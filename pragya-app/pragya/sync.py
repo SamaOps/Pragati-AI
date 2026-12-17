@@ -18,7 +18,7 @@ import urllib.request
 from typing import Callable
 
 from . import __version__
-from .store import Store
+from .store import Store, now
 
 
 UPLOAD_TIMEOUT_S = 60.0
@@ -41,6 +41,7 @@ class SyncManager:
         self.url = (os.environ.get("PRAGYA_SYNC_URL") or self.cfg.get("sync_url") or "").strip()
         self.token = (os.environ.get("PRAGYA_SYNC_TOKEN") or self.cfg.get("sync_token") or "").strip()
         self._stop = threading.Event()
+        self._wake = threading.Event()  # kick(): send now instead of at the next 5-minute round
         self._lock = threading.Lock()
         self._last_error = ""
 
@@ -51,23 +52,38 @@ class SyncManager:
 
         def loop():
             # Initial gentle wait so startup stays fast
-            if self._stop.wait(10.0):
-                return
+            self._wake.wait(10.0)
             while not self._stop.is_set():
+                self._wake.clear()
                 self.sync_all()
                 self.fetch_answers()
                 self.fetch_syllabus()
-                if self._stop.wait(interval_seconds):
-                    break
+                self._wake.wait(interval_seconds)
 
         threading.Thread(target=loop, name="sync", daemon=True).start()
 
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
+
+    def kick(self) -> None:
+        """Send what is waiting now. Used right after the school is chosen and a child is added: at a setup
+        day the team often closes the laptop within minutes, before the 5-minute round comes."""
+        self._wake.set()
+
+    def flush(self, wait_s: float = 8.0) -> None:
+        """At close: one last try to send what is waiting, for at most `wait_s` seconds. Offline this ends at once;
+        a cut-off upload is sent again next time (the server keeps each record once)."""
+        if not self.url or self.store.get_setting("school_setup_done") != "1" or not self.store.sync_stats().get("pending"):
+            return
+        t = threading.Thread(target=self.sync_all, kwargs={"max_batches": 20}, name="sync-flush", daemon=True)
+        t.start()
+        t.join(wait_s)
 
     def status(self) -> dict:
         st = self.store.sync_stats()
         st["configured"] = bool(self.url)
+        st["school_registered"] = self.store.get_setting("school_setup_done") == "1"  # nothing is sent before this
         st["last_error"] = self._last_error
         return st
 
@@ -154,6 +170,7 @@ class SyncManager:
                 "school_details": {k: school.get(k) for k in self.store.SCHOOL_COLS if k in school},
                 "device": {k: device.get(k) for k in ("serial_number", "mac_address", "manufacturer", "model", "ram_gb")},
                 "app_version": __version__,
+                "sent_at": now(),  # the laptop's clock: lets the server spot a laptop whose date is wrong
                 "update_status": self._update_state() if self._update_state else {},
                 "events": batch,
             }

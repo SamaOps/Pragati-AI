@@ -397,6 +397,58 @@ class SchoolRegistrationTests(unittest.TestCase):
         self.assertEqual(sent["school_details"]["ngo_id"], "SAM-130")
         self.assertEqual(sent["device"]["mac_address"], "AA:BB:CC:DD:EE:01")
 
+    def _fake_server(self, got):
+        def fake(req, timeout):
+            got.extend(e["kind"] for e in json.loads(req.data)["events"])
+            r = _Resp({"ok": True})
+            r.status = 200
+            return r
+        return fake
+
+    def test_setup_day_school_and_child_are_sent_at_once_not_after_5_minutes(self):
+        """Setup day: the first try (10 s after start) finds no school yet. Choosing the school and adding the
+        child must send straight away, because the team often closes the laptop within minutes."""
+        import time
+        from pragya.sync import SyncManager
+
+        got = []
+        m = SyncManager(self.store, {"sync_url": "https://example.invalid/sync"}, log=lambda *_: None)
+        self.api._sync = m
+        with patch("urllib.request.urlopen", side_effect=self._fake_server(got)):
+            m.start(interval_seconds=3600)  # the next normal round is an hour away
+            self.addCleanup(m.stop)
+            self.api.save_school_setup({"udise": "03170513903"})
+            self.api.create_student({"name": "Asha", "cls": 6, "lang": "hi"})
+            end = time.monotonic() + 5
+            while "student_profile" not in got and time.monotonic() < end:
+                time.sleep(0.05)
+        self.assertIn("school_setup", got)
+        self.assertIn("student_profile", got)
+
+    def test_closing_the_app_sends_what_is_waiting(self):
+        from pragya.sync import SyncManager
+
+        got = []
+        m = SyncManager(self.store, {"sync_url": "https://example.invalid/sync"}, log=lambda *_: None)
+        self.api.save_school_setup({"udise": "03170513903"})
+        self.store.create_student("Asha", 6, "hi", "🦁", "never")
+        with patch("urllib.request.urlopen", side_effect=self._fake_server(got)):
+            m.flush(wait_s=5)
+        self.assertIn("student_profile", got)
+        self.assertEqual(self.store.sync_stats()["pending"], 0)
+
+    def test_closing_without_a_school_or_offline_does_not_wait(self):
+        import time
+        from pragya.sync import SyncManager
+
+        self.store.create_student("Asha", 6, "hi", "🦁", "never")
+        m = SyncManager(self.store, {"sync_url": "https://example.invalid/sync"}, log=lambda *_: None)
+        with patch("urllib.request.urlopen") as upload:
+            t = time.monotonic()
+            m.flush(wait_s=5)
+        upload.assert_not_called()  # no school yet: nothing may be sent
+        self.assertLess(time.monotonic() - t, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

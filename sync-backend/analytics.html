@@ -317,6 +317,8 @@
               <option value="lessons_passed">Lessons Passed</option>
               <option value="students_active">Active Students</option>
               <option value="sessions">Sessions</option>
+              <option value="new_students">New Students</option>
+              <option value="laptops_setup">Laptops Set Up</option>
             </select>
           </div>
           <div class="chart-wrap">
@@ -340,6 +342,8 @@
                   <th class="num">Sessions</th>
                   <th class="num">Time Used</th>
                   <th class="num">Lessons</th>
+                  <th class="num" title="Student profiles made that day">New Students</th>
+                  <th class="num" title="Laptops given to a school that day">Laptops Set Up</th>
                 </tr>
               </thead>
               <tbody id="dailyTableBody"></tbody>
@@ -779,12 +783,14 @@
       const byDay = {};
       for (const sc of scList) {
         for (const d of (sc.daily || [])) {
-          const cur = byDay[d.day] || (byDay[d.day] = { day: d.day, schools_active: 0, students_active: 0, sessions: 0, minutes: 0, lessons_passed: 0 });
+          const cur = byDay[d.day] || (byDay[d.day] = { day: d.day, schools_active: 0, students_active: 0, sessions: 0, minutes: 0, lessons_passed: 0, new_students: 0, laptops_setup: 0 });
           cur.schools_active += 1;
           cur.students_active += Number(d.students_active || 0);
           cur.sessions += Number(d.sessions || 0);
           cur.minutes = Math.round((cur.minutes + Number(d.minutes || 0)) * 10) / 10;
           cur.lessons_passed += Number(d.lessons_passed || 0);
+          cur.new_students += Number(d.new_students || 0);
+          cur.laptops_setup += Number(d.laptops_setup || 0);
         }
       }
       const daily = Object.values(byDay).sort((a, b) => b.day.localeCompare(a.day));
@@ -816,8 +822,10 @@
           <td class="num">${esc(d.sessions)}</td>
           <td class="num">${esc(fmtDur(d.minutes))}</td>
           <td class="num"><span class="pill good">${esc(d.lessons_passed)}</span></td>
+          <td class="num">${esc(d.new_students)}</td>
+          <td class="num">${esc(d.laptops_setup)}</td>
         </tr>
-      `).join("") : `<tr><td colspan="6" class="muted">No records in this date range</td></tr>`;
+      `).join("") : `<tr><td colspan="8" class="muted">No records in this date range</td></tr>`;
 
       const toggleDay = (day) => {
         selectedDay = selectedDay === day ? "" : day;

@@ -681,6 +681,14 @@
     const when = st.last_synced_at ? String(st.last_synced_at).slice(0, 16).replace("T", " ") : "never";
     el.className = "td " + (!st.configured ? "off" : st.last_error || !st.last_synced_at ? "wait" : "on");
     el.title = !st.configured ? "Sync: not set up" : `Sync: last ${when} · waiting ${st.pending}${st.last_error ? " · offline, will retry" : ""}`;
+    // Said out loud for the team: a laptop that cannot send its data never shows on the dashboard.
+    const warn = !st.configured
+      ? "⚠️ Not sending data to the dashboard: pragya.config.json is missing. Run ComputerDidiSetup.exe again from a pendrive that has pragya.config.json next to it (children's work is kept and sent later)."
+      : st.school_registered === false
+      ? "⚠️ Not sending data to the dashboard: choose this laptop's school first (Register school)."
+      : "";
+    const foot = el.closest(".td-foot");
+    if (warn && foot && !foot.querySelector(".td-syncwarn")) foot.insertAdjacentHTML("afterbegin", `<p class="td-note td-syncwarn">${esc(warn)}</p>`);
   }
   async function teacherDash() {
     const ov = await P.api.teacher_overview();

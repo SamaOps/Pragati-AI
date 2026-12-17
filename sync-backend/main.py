@@ -26,6 +26,9 @@ SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
 # Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
 # set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
 REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
+# Dates from a laptop whose clock is wrong (flat CMOS battery: 2009; or set far ahead) would put a day's learning
+# on the wrong day. Anything before this or in the future is corrected (see _clean_ts).
+EARLIEST = datetime.fromisoformat(os.environ.get("EARLIEST_DATE", "2025-06-01")).replace(tzinfo=timezone.utc)
 NEEDS_HELP_MIN = 2  # "call your teacher" this many times in the last 7 days -> Needs help on the dashboard
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -55,6 +58,7 @@ class SyncBatchIn(BaseModel):
     app_version: str = Field(default="", max_length=40)
     update_status: dict[str, Any] | str = Field(default_factory=dict)
     events: list[SyncEventIn] = Field(default_factory=list, max_length=200)
+    sent_at: str = Field(default="", max_length=40)  # the laptop's clock when it sent this (newer laptops)
 
 
 def _token_ok(authorization: str | None, token: str) -> bool:
@@ -715,6 +719,40 @@ def _link_unschooled(cur, laptop_id: str) -> None:
             "AND st.laptop_id = t.laptop_id AND st.student_id = t.student_id AND st.udise IS NOT NULL", (laptop_id,))
 
 
+def _clock_skew(batch: SyncBatchIn) -> timedelta | None:
+    """How far the laptop's clock is behind the server's (None when it is right or unknown)."""
+    try:
+        sent = datetime.fromisoformat(batch.sent_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if sent.tzinfo is None:
+        sent = sent.replace(tzinfo=timezone.utc)
+    skew = datetime.now(timezone.utc) - sent
+    return skew if abs(skew) > timedelta(minutes=5) else None
+
+
+def _clean_ts(value: Any, skew: timedelta | None) -> str:
+    """A laptop time that is real: as sent; else moved by the laptop's clock error; else '' (the caller then
+    uses the time it was queued, or the time it arrived). Text that is not a date also gives ''."""
+    text = _txt(value, 40)
+    if not text:
+        return ""
+    try:
+        t = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    latest = datetime.now(timezone.utc) + timedelta(minutes=10)
+    for cand in (t, t + skew if skew else None):
+        if cand is not None and EARLIEST <= cand <= latest:
+            return cand.isoformat()
+    return ""
+
+
+TIME_KEYS = ("at", "started_at", "ended_at", "created_at")
+
+
 def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
     """One record from a laptop, applied once (received_events remembers it)."""
     cur.execute(
@@ -722,10 +760,12 @@ def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
         "ON CONFLICT DO NOTHING RETURNING received_at", (batch.laptop_id, int(ev.id)))
     if cur.fetchone() is None:
         return  # already applied from an earlier upload
-    p = ev.payload or {}
-    at = _txt(ev.created_at, 40)
-    cur.execute("SELECT COALESCE(NULLIF(%s, '')::timestamptz, now())", (at,))
-    at = cur.fetchone()[0].isoformat()
+    p = dict(ev.payload or {})
+    skew = _clock_skew(batch)
+    for k in TIME_KEYS:
+        if k in p:
+            p[k] = _clean_ts(p[k], skew)
+    at = _clean_ts(ev.created_at, skew) or datetime.now(timezone.utc).isoformat()
     student_id = _txt(p.get("student_id"), 40)
     if ev.kind == "school_setup":
         snap = p.get("school") if isinstance(p.get("school"), dict) else p
@@ -927,6 +967,20 @@ def _parse_day(value: str, label: str) -> date | None:
         raise HTTPException(status_code=400, detail=f"{label} must look like YYYY-MM-DD")
 
 
+def _merge_daily(daily: list[dict[str, Any]], *extra: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add new students / laptops set up to each school's day; a day with only those gets its own row."""
+    rows = {(d["day"], d["udise"]): dict(d, new_students=0, laptops_setup=0) for d in daily}
+    blank = {"laptops_used": 0, "students_active": 0, "sessions": 0, "minutes": 0, "attempts": 0, "lessons_passed": 0}
+    for table in extra:
+        for r in table:
+            row = rows.setdefault((r["day"], r["udise"]),
+                                  {"day": r["day"], "udise": r["udise"], **blank, "new_students": 0, "laptops_setup": 0})
+            for k in ("new_students", "laptops_setup"):
+                if k in r:
+                    row[k] = r[k]
+    return sorted(rows.values(), key=lambda d: d["day"], reverse=True)
+
+
 @app.get("/report")
 def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = "",
            since: str = "", format: str = "json",
@@ -989,6 +1043,16 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             FROM daily_school_usage
             WHERE {school_filter}{day_cond}
             ORDER BY day DESC""", [wanted, include_unassigned, *day_args])
+        # Setup days count too: children whose profile was made, laptops given to a school (India time).
+        new_kids = _rows(cur, f"""
+            SELECT day, udise, COUNT(*) AS new_students FROM (
+              SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day, udise FROM students WHERE NOT archived) x
+            WHERE {school_filter}{day_cond} GROUP BY 1, 2""", [wanted, include_unassigned, *day_args])
+        setups = _rows(cur, f"""
+            SELECT day, udise, COUNT(DISTINCT laptop_id) AS laptops_setup FROM (
+              SELECT (assigned_at AT TIME ZONE 'Asia/Kolkata')::date AS day, udise, laptop_id FROM laptop_assignments) x
+            WHERE {school_filter}{day_cond} GROUP BY 1, 2""", [wanted, include_unassigned, *day_args])
+        daily = _merge_daily(daily, new_kids, setups)
         students = _rows(cur, f"""
             SELECT ss.udise, ss.laptop_id, ss.student_id, ss.name, ss.avatar, ss.cls, ss.lang, ss.experience,
                    ss.created_at, ss.sessions, ss.minutes, ss.last_session_at, ss.lessons_done,
@@ -1185,9 +1249,10 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
     total_days: dict[str, dict[str, Any]] = {}
     for d in daily:
         t = total_days.setdefault(d["day"], {"day": d["day"], "schools_active": 0, "students_active": 0,
-                                             "sessions": 0, "minutes": 0, "lessons_passed": 0})
+                                             "sessions": 0, "minutes": 0, "lessons_passed": 0,
+                                             "new_students": 0, "laptops_setup": 0})
         t["schools_active"] += 1
-        for k in ("students_active", "sessions", "minutes", "lessons_passed"):
+        for k in ("students_active", "sessions", "minutes", "lessons_passed", "new_students", "laptops_setup"):
             t[k] = round(t[k] + (d[k] or 0), 1)
     summary = {
         "schools": len([s for s in schools if s["udise"] != "__unassigned__"]),

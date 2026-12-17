@@ -101,6 +101,10 @@ def run(quick: bool = False) -> Report:
     r.add(True if (os.cpu_count() or 1) >= 4 else None, "CPU cores", os.cpu_count())
     free = shutil.disk_usage(paths.data_dir()).free / 1e9
     r.add(True if free >= 5 else None if free >= 2 else False, "Free disk", f"{free:.1f} GB")
+    sync_ok = bool(str(cfg.get("sync_url") or "").strip() and str(cfg.get("sync_token") or "").strip())
+    r.add(sync_ok, "Sends data to the dashboard",
+          "sync settings found" if sync_ok else "pragya.config.json missing or has no sync_url/sync_token: this laptop will "
+          "never appear on the dashboard. Run ComputerDidiSetup.exe again with pragya.config.json next to it")
     if os.name == "nt":
         v = _webview2()
         major = int(v.split(".")[0]) if v and v.split(".")[0].isdigit() else 0
