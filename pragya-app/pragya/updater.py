@@ -47,7 +47,7 @@ SETUP_NAMES = ("ComputerDidiSetup", "PragatiSetup")
 PATCH_NAMES = ("ComputerDidiUpdate", "PragatiPatch")
 # After a failed check, try again after 5, 15, 30, then every 60 minutes (school wifi comes and goes).
 RETRY_S = (300, 900, 1800, 3600)
-RECHECK_S = 6 * 3600  # up to date: look again every 6 hours while the app stays open
+RECHECK_S = 3600  # up to date: look again every hour while the app stays open (a new release reaches laptops the same day)
 
 
 def _sha256_file(path: Path) -> str:

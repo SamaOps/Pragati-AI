@@ -26,6 +26,7 @@ SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
 # Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
 # set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
 REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
+NEEDS_HELP_MIN = 2  # "call your teacher" this many times in the last 7 days -> Needs help on the dashboard
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "").strip()
@@ -612,7 +613,7 @@ def _learning_measures(students: list[dict[str, Any]]) -> dict[str, Any]:
         "retention_8w_pct": pct(sum(1 for st in old8 if active_after(st, 8)), len(old8)),
         "confidence_start_avg": round(sum(c["start"] for c in conf if "start" in c) / max(1, sum(1 for c in conf if "start" in c)), 2) if conf else None,
         "confidence_gain_avg": round(sum((c.get("week8") or c.get("week4")) - c["start"] for c in both) / len(both), 2) if both else None,
-        "children_needing_teacher": sum(1 for st in students if st.get("needs_teacher")),
+        "children_needing_teacher": sum(1 for st in students if st.get("needs_help")),
     }
 
 
@@ -1020,8 +1021,10 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
         helps = _rows(cur, f"""
             SELECT h.laptop_id, h.student_id, COUNT(*) AS hints,
-                   COUNT(*) FILTER (WHERE h.kind = 'mentor') AS needs_teacher,
-                   (array_agg(h.lesson_id ORDER BY h.happened_at DESC) FILTER (WHERE h.kind = 'mentor'))[1] AS stuck_on
+                   COUNT(*) FILTER (WHERE h.kind = 'mentor') AS mentor_total,
+                   COUNT(*) FILTER (WHERE h.kind = 'mentor' AND h.happened_at > now() - interval '7 days') AS needs_teacher,
+                   (array_agg(h.lesson_id ORDER BY h.happened_at DESC) FILTER (WHERE h.kind = 'mentor'
+                        AND h.happened_at > now() - interval '7 days'))[1] AS stuck_on
             FROM help_events h JOIN students s ON s.laptop_id = h.laptop_id AND s.student_id = h.student_id
             WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
         alone = _rows(cur, f"""
@@ -1091,7 +1094,10 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
         }
         st["badges"] = x.get("badges") or []
         st["hints"] = x.get("hints") or 0
+        # "Needs help": told to call the teacher 2+ times in the last 7 days (one long pause is not a problem).
         st["needs_teacher"] = x.get("needs_teacher") or 0
+        st["needs_help"] = st["needs_teacher"] >= NEEDS_HELP_MIN
+        st["mentor_total"] = x.get("mentor_total") or 0
         st["stuck_on"] = x.get("stuck_on")
         st["confidence"] = x.get("confidence") or {}
         st["lessons_alone"] = x.get("lessons_alone") or 0

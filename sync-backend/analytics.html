@@ -532,6 +532,30 @@
 
     const $ = (id) => document.getElementById(id);
 
+    /** "Needs help": the server decides (2+ calls for the teacher in 7 days); older servers sent only the count. */
+    function needsHelp(st) { return st.needs_help ?? ((st.needs_teacher ?? 0) > 0); }
+    /** Why a laptop could not update, in plain words (the full error is in the tooltip). */
+    function updateWhy(err) {
+      const e = String(err || "").toLowerCase();
+      if (!e) return "Update check failed: no details";
+      if (/getaddrinfo|name or service|nodename|11001|11004|no address/.test(e)) return "No internet when it checked";
+      if (/timed out|timeout/.test(e)) return "Internet too slow (timed out)";
+      if (/incomplete download|connection reset|10054|remote end closed|broken pipe/.test(e)) return "Download cut off: will continue next time";
+      if (/ssl|certificate/.test(e)) return "School network blocks GitHub (SSL)";
+      if (/http error 429|rate limit/.test(e)) return "GitHub busy (rate limit): tries again later";
+      if (/http error 401|http error 403|bad credentials/.test(e)) return "GitHub refused: check update_token";
+      if (/http error 404/.test(e)) return "Release not found: check update_github_repo";
+      if (/checksum|sha256|does not match/.test(e)) return "Download damaged: will download again";
+      if (/no space|disk full|errno 28/.test(e)) return "Laptop disk is full";
+      if (/refused|unreachable|10061|10060|10051|10065|proxy/.test(e)) return "Network blocks GitHub";
+      return "Update failed: " + String(err).slice(0, 60);
+    }
+    /** "HP" + "HP EliteBook 840" -> "HP EliteBook 840" (Windows often repeats the maker in the model). */
+    function modelName(l) {
+      const mk = String(l.manufacturer || "").trim(), md = String(l.model || "").trim();
+      if (!mk) return md || "—";
+      return md.toLowerCase().startsWith(mk.toLowerCase()) ? md : [mk, md].filter(Boolean).join(" ");
+    }
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -730,7 +754,7 @@
         </div>
       `).join("");
 
-      const needCount = stList.filter((st) => st.needs_teacher > 0).length;
+      const needCount = stList.filter(needsHelp).length;
       $("insightsStrip").innerHTML = `
         <div class="row-flex">
           <strong>📊 Learning Outcomes</strong>
@@ -851,7 +875,7 @@
       const confSummary = Object.keys(conf).length ? Object.entries(conf).map(([k, v]) => `${k}: ${v}/3`).join(" · ") : "Not taken yet";
       const metaParts = [`<span>⌨️ <strong>Typing:</strong> ${esc(wpmSummary)}</span>`, `<span>💬 <strong>Confidence:</strong> ${esc(confSummary)}</span>`];
       if ((st.hints ?? 0) > 0) metaParts.push(`<span>💡 <strong>Hints:</strong> ${esc(st.hints)}</span>`);
-      if ((st.needs_teacher ?? 0) > 0) metaParts.push(`<span class="pill amber">⚠️ Stuck on ${esc(lessonLabel(st.stuck_on || "lesson"))}</span>`);
+      if (needsHelp(st)) metaParts.push(`<span class="pill amber">⚠️ Stuck on ${esc(lessonLabel(st.stuck_on || "lesson"))}</span>`);
 
       $("studentDrawer").innerHTML = `
         <div class="section-head">
@@ -955,7 +979,7 @@
         if (clsF && String(st.cls ?? "") !== clsF) return false;
         if (langF && String(st.lang || "") !== langF) return false;
         if (stageF && String(st.stage ?? 1) !== stageF) return false;
-        if (helpF === "help" && !(st.needs_teacher > 0)) return false;
+        if (helpF === "help" && !needsHelp(st)) return false;
         if (helpF === "alone" && !st.stage1_alone) return false;
         if (!q) return true;
         return [who(st), st.student_id, st.school, st.cls, st.lang].some((v) => String(v || "").toLowerCase().includes(q));
@@ -977,7 +1001,7 @@
         const mins = st._dayRow ? st._dayRow.minutes : (st.minutes ?? 0);
         const less = st._dayRow ? st._dayRow.lessons_passed : (st.lessons_done ?? 0);
         const stars = st._dayRow ? st._dayRow.stars : (st.stars ?? 0);
-        const badge = st.needs_teacher > 0 ? `<span class="pill amber">⚠️ Needs help</span>` : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>` : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
+        const badge = needsHelp(st) ? `<span class="pill amber" title="${esc(`Asked to call the teacher ${st.needs_teacher} times in the last 7 days`)}">⚠️ Needs help</span>` : (st.stage1_alone ? `<span class="pill good">🏆 Independent</span>` : (st.stage1_done ? `<span class="pill good">✅ Stage 1</span>` : `<span class="pill">Learning</span>`));
         return `
           <tr class="clickable" data-sidx="${idx}">
             <td><strong>${esc(who(st))}</strong></td>
@@ -1017,15 +1041,16 @@
         const u = l.update_status || {}; const st = u.status || "—";
         const latest = u.latest && u.latest !== l.app_version ? ` → ${u.latest}` : "";
         const pillCls = st === "up_to_date" ? "good" : (u.error ? "bad" : "");
+        const why = st === "offline_or_error" ? updateWhy(u.error) : "";
         return `
           <tr>
             <td class="wrap-cell">${esc(l.school)}</td>
             <td><code>${esc(l.laptop_id)}</code></td>
             <td>${esc(l.serial_number || "—")}</td>
-            <td class="wrap-cell">${esc([l.manufacturer, l.model].filter(Boolean).join(" ") || "—")}</td>
+            <td class="wrap-cell">${esc(modelName(l))}</td>
             <td class="num">${esc(l.ram_gb ?? "—")}</td>
             <td><span class="pill">v${esc(l.app_version || "—")}</span></td>
-            <td><span class="pill ${pillCls}" title="${esc(u.error || "")}">${esc(st + latest)}</span></td>
+            <td><span class="pill ${pillCls}" title="${esc(u.error || "")}">${esc(st + latest)}</span>${why ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(why)}</div>` : ""}</td>
             <td style="white-space:nowrap;">${esc(fmtTime(l.last_sync_at))}</td>
           </tr>`;
       }).join("") : `<tr><td colspan="8" class="muted">No matching laptops found.</td></tr>`;

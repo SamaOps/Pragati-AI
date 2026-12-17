@@ -158,6 +158,8 @@
     const timer = setInterval(() => {
       if (gone) return;
       if (!document.body.contains(o.body)) return stop();
+      // Window minimised or behind another app: the child is not stuck here, so the wait does not count.
+      if (document.hidden) { last = Date.now(); return; }
       const speaking = P.$("#mascot").classList.contains("speaking");
       const gap = (LADDER[level] || 99) - (LADDER[level - 1] || 0);
       if (speaking || S.busy) { last = Math.max(last, Date.now() - 1000 * gap + 3000); return; } // never talk over didi

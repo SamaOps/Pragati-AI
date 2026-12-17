@@ -716,7 +716,11 @@ class Phase1SecurityAndIsolationTests(unittest.TestCase):
         g.g = {"id": "open_app", "title": {"en": "Open"}, "steps": [{"say": {"en": "Click"}}]}
         g.i = 0
         g.active = True
-        g.advance(silent=True)
+        ag.guide = g
+        # The task is not done yet (Notepad not open). Off Windows the real check always says "open".
+        from unittest import mock
+        with mock.patch("pragya.actions.check", return_value={"ok": False}):
+            g.advance(silent=True)
 
         self.assertTrue(any(e.get("mode") == "task" for e in events))
         self.assertFalse(any(e.get("mode") == "done" for e in events))
