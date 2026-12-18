@@ -101,6 +101,10 @@ class DevOS:
     def foreground(self):
         return dict(self._fg)
 
+    def fullscreen_app(self) -> bool:
+        """Is another app (a game, a video) filling the whole screen in front? Then Didi must not pop up."""
+        return False
+
     def last_user_window(self):
         return dict(self._fg)
 
@@ -312,6 +316,34 @@ class WinOS(DevOS):
     # ------------------------------------------------------------ eyes
     def foreground(self):
         return self._info(self.u32.GetForegroundWindow())
+
+    def fullscreen_app(self) -> bool:
+        """Another app's window in front that covers its whole monitor (full-screen game or video).
+        The desktop itself and our own windows do not count."""
+        import ctypes
+        from ctypes import wintypes
+
+        try:
+            h = self.u32.GetForegroundWindow()
+            if not h or self._pid(h) == self.my_pid or self._cls(h) in ("Progman", "WorkerW", "Shell_TrayWnd"):
+                return False
+            r = wintypes.RECT()
+            if not self.u32.GetWindowRect(h, ctypes.byref(r)):
+                return False
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                            ("dwFlags", wintypes.DWORD)]
+
+            self.u32.MonitorFromWindow.restype = ctypes.c_void_p
+            mon = ctypes.c_void_p(self.u32.MonitorFromWindow(h, 2))  # 2: the nearest monitor
+            mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if not self.u32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                return False
+            m = mi.rcMonitor
+            return r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
+        except Exception:  # noqa: BLE001
+            return False
 
     def last_user_window(self):
         if self._last and self.u32.IsWindow(self._last):

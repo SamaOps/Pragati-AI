@@ -21,6 +21,7 @@ import json
 import math
 import queue
 import re
+import unicodedata
 import struct
 import subprocess
 import tempfile
@@ -64,8 +65,36 @@ def skeleton(text: str) -> str:
     return "".join(c for c in t if "\u0915" <= c <= "\u0939" or "\u0958" <= c <= "\u095f" or c in "bcdfghjklmnpqrstvwxyz")
 
 
+_NUKTA = str.maketrans({"\u0958": "क", "\u0959": "ख", "\u095a": "ग", "\u095b": "ज", "\u095c": "ड", "\u095d": "ढ",
+                        "\u095e": "फ", "\u095f": "य"})
+
+
+def _hint_key(word: str) -> str:
+    return skeleton(unicodedata.normalize("NFC", word)).translate(_NUKTA)
+
+
+_HINT_KEYS = {k for k in (_hint_key(w) for w in re.split(r"[,।.\s]+", HINDI_PROMPT + " " + ENGLISH_PROMPT)) if len(k) >= 3}
+
+
+def _garbled_hint(word: str) -> bool:
+    """A broken copy of a hint word ("आप्यूटर", "प्यूटर" for कंप्यूटर; "फ़ोल्ड" for फ़ोल्डर; "ब्राउगे" for ब्राउज़र).
+    Clear speech gives the whole word; a broken one is Whisper guessing its hints in noise."""
+    k = _hint_key(word)
+    if len(k) < 3 or k in _HINT_KEYS:
+        return False
+    return any(k in h or h[-3:] in k or k[:3] == h[:3] for h in _HINT_KEYS)
+
+
+def garbled_hints(text: str) -> bool:
+    """Two or more broken hint words: noise, not a child (seen 64 times in a week of real classrooms, Dec 2026,
+    e.g. "अप्यूटर, सबसे नीचे लाइन में, आप्यूटर" or "आप्यूटर, फ़ोल्ड, किसने बचार")."""
+    return sum(_garbled_hint(w) for w in re.split(r"[,।.?!\s]+", text or "") if w) >= 2
+
+
 def prompt_echo(text: str, conf: float) -> bool:
     """With nothing clear to hear, Whisper repeats its own hint list ("ब्राउज़र, नोटप्यूटर, माउस")."""
+    if garbled_hints(text):
+        return True
     if conf >= 0.45:
         # A noisy room can also give a "sure" echo: only hint words (or pieces of them), said over and over
         # ("ब्राउज़र, वाई-फ़ाई, वाई-फ़ाई, ब्राउज़र, वाईटर, वाईटर"). A real answer has other words or no repeats.
@@ -480,7 +509,7 @@ class STT:
         on_wake: Callable[[], None] | None = None,
     ) -> None:
         self._wake_cfg = (
-            {"lang": lang, "words": words or ["एआई दीदी", "ai didi", "कंप्यूटर दीदी", "computer didi", "प्रगति", "pragati", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
+            {"lang": lang, "words": words or ["एआई दीदी", "ai didi", "कंप्यूटर दीदी", "computer didi", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
             if enabled
             else None
         )

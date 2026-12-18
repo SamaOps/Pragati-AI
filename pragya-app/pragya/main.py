@@ -183,6 +183,7 @@ def main() -> None:
 
     store = open_store(str(data))
     api = Api(store, log=log)
+    api._quiet_start = "--startup" in sys.argv  # Windows started her at login: small and silent at first
     agent_on = "--lessons-only" not in sys.argv
     open_lessons_at_start = ("--lessons-only" in sys.argv) or ("--with-lessons" in sys.argv)
     lessons_lock = threading.Lock()

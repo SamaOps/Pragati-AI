@@ -656,7 +656,7 @@ class Api:
         if "autostart" in data:
             from .agent import winos
 
-            winos.set_autostart(bool(data["autostart"]), paths.launch_command("--agent"))
+            winos.set_autostart(bool(data["autostart"]), paths.launch_command("--agent", "--startup"))
         if "wake_word" in data:
             self.set_wake(bool(data["wake_word"]), str(data.get("lang", "hi")))
         return {"ok": True}

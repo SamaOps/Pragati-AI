@@ -24,6 +24,24 @@
   let VOICES = [];
   const VOICE = { rate: 0.92, pitch: 1.12, prefer: { hi: ["Swara", "Kalpana", "hi-IN"], en: ["Neerja", "Heera", "en-IN"] } };
   let audioEl = null, token = 0, manifest = null, capWords = [];
+  /* Voice off (a classroom, a bus, a quiet place): Didi only shows her words. One switch for both windows
+     (same localStorage), kept after a restart. */
+  const MUTE_KEY = "pragati.mute";
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
+  const muteListeners = [];
+  function setMuted(on) {
+    muted = !!on;
+    try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
+    if (muted) stop();
+    muteListeners.forEach((f) => { try { f(muted); } catch (e) {} });
+  }
+  if (window.addEventListener) window.addEventListener("storage", (e) => {
+    if (e.key !== MUTE_KEY) return;
+    muted = e.newValue === "1";
+    if (muted) stop();
+    muteListeners.forEach((f) => { try { f(muted); } catch (x) {} });
+  });
   let swara = null;
   // Swara's state on this laptop: "loading" -> "ok" (has spoken) or "failed" (could not start).
   let swaraState = "loading";
@@ -233,6 +251,12 @@
     stop(); setCaption(text);
     const tk = token, t = clean(text);
     if (!t) return karaoke(1);
+    if (muted) {
+      // No sound: the whole line shows at once, with a moment to read it before what comes next.
+      karaoke(1);
+      await new Promise((r) => setTimeout(r, Math.min(1800, 250 + t.length * 18)));
+      return;
+    }
     speaking = true; O.state("speaking");
     try { O.claim(); } catch (e) {}
     try { const a = O.api(); if (a && a.voice_said) Promise.resolve(a.voice_said(t.replace(/[«»]/g, ""))).catch(() => {}); } catch (e) {} // so the mic never takes her voice for the child's
@@ -269,6 +293,6 @@
     }
     for (const pl of ["hi", "en"]) if (byLang[pl].length) { try { await swara.prewarm(byLang[pl], pl); } catch (e) {} }
   }
-  window.PragyaVoice = { init, say, stop, prewarm, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
+  window.PragyaVoice = { init, say, stop, isMuted: () => muted, setMuted, onMute: (f) => muteListeners.push(f), prewarm, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
     forVoice, voiceParts, nameToDevanagari, engine: () => (swara ? swaraState : "failed") };
 })();

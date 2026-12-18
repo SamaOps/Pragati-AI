@@ -38,6 +38,22 @@ class EchoTest(unittest.TestCase):
                      "What is a folder and how do I make a new folder", "my name is Asha my name is Asha", "नहीं नहीं नहीं नहीं"):
             self.assertFalse(prompt_echo(said, 0.65), said)
 
+    def test_broken_hint_words_from_real_classrooms_are_dropped(self):  # from the server's question list, Dec 2026
+        for heard in ("अप्यूटर, सबसे नीचे लाइन में, आप्यूटर, सबसे नीचे लाइन में, आप्यूटर, सबस",
+                      "आप्यूटर, फ़ोल्ड, किसने बचार, जब मीद्यूटर है, जब मीद्यूटर नहीं तो.",
+                      "बप्यूटर, बप्यूटर, बप्यूटर,", "अप्यूटर, ब्राउगे, आप्यूटर, ब्राउगे, आप्य",
+                      "पारभुटर, ब्रोल्ड, किले, साओद, किले, फ़ोल्ड, नहीं, पासवर, नहीं"):
+            self.assertTrue(prompt_echo(heard, 0.7), heard)
+
+    def test_real_questions_about_hint_words_are_kept(self):
+        for said in ("कम्प्यूटर में फोल्डर कैसे बनाएं", "फ़ोल्डर और फ़ाइल में क्या अंतर है", "इंटरनेट से पासवर्ड कैसे बदलें",
+                     "पाइथन में प्रोग्राम कैसे लिखें", "कंप्यूटर्स और लैपटॉप में क्या फ़र्क है", "माउस का बायाँ बटन दबाओ",
+                     "मेरे कंप्यूटर में इंटरनेट नहीं चल रहा", "ब्राउज़र में वेबसाइट कैसे खोलें", "फोल्डरों में फाइलें कैसे रखें",
+                     "कंप्यूटरों की पीढ़ियाँ कितनी हैं", "इंटरनेट और ब्राउज़र में क्या अंतर है", "computer mein folder kaise banaye",
+                     "मैं पाइथन सीखना चाहता हूँ और कंप्यूटर इंजीनियर बनना है", "वाईफाई से कैसे जोड़ें"):
+            self.assertFalse(prompt_echo(said, 0.7), said)
+            self.assertFalse(prompt_echo(said, 0.3), said)
+
 
 if __name__ == "__main__":
     unittest.main()

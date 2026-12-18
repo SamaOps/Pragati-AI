@@ -79,7 +79,12 @@ class OrbApi:
 
     # ------------------------------------------------------------ hotkey / wake word
     def _activate(self):
-        """Ctrl+Space or the wake word: talk to the lessons screen if it is in front, else to the orb."""
+        """Ctrl+Space or the wake word: talk to the lessons screen if it is in front, else to the orb.
+        Not over a full-screen game or video: children press Ctrl+Space while playing, and Didi popping up
+        then was one of the first complaints from the field (Dec 2026)."""
+        if self._os.fullscreen_app():
+            self._log("agent: hotkey/wake ignored, a full-screen app is in front")
+            return
         fg = self._os.foreground()
         lw = self._main._window
         # The lessons window's title ("AI Didi"; "Pragati AI" before 0.1.16).
@@ -96,7 +101,10 @@ class OrbApi:
         if s:
             self._agent.lang = s.get("lang") or "hi"
         intro = self._agent.intro_message(first)
-        return {"lang": self._agent.lang, "hotkey": self._main._cfg.get("hotkey", "ctrl+space"),
+        # Started by Windows at login: stay small and silent until the child taps her (no surprise talking).
+        quiet = bool(getattr(self._main, "_quiet_start", False))
+        self._main._quiet_start = False
+        return {"lang": self._agent.lang, "quiet": quiet, "hotkey": self._main._cfg.get("hotkey", "ctrl+space"),
                 "stt": self._main._stt.capabilities(), "tts": self._main._tts.capabilities(),
                 "pointer": self._pointer.ok, "real_os": self._os.real, "intro": intro,
                 "setup_problems": list(getattr(self._main, "_setup_problems", []) or [])}

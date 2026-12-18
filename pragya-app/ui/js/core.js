@@ -264,6 +264,7 @@ let actx;
 P.sound = function (kind) {
   if (kind === "ok") { P.mood("happy"); S.combo = (S.combo || 0) + 1; if ([3, 5, 7, 10, 15].includes(S.combo)) P.comboToast(S.combo); }
   if (kind === "bad") { P.mood("oops"); S.combo = 0; }
+  if (V.isMuted()) return; // voice off means no beeps either
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const notes = { pop: [[660, 0.06]], ok: [[523, 0.1], [659, 0.1], [784, 0.18]], bad: [[220, 0.18]], tap: [[880, 0.04]], listen: [[740, 0.08], [988, 0.1]], star: [[988, 0.08], [1319, 0.16]] }[kind] || [];
@@ -694,7 +695,17 @@ P.listen = async function (opts = {}) {
       }
       return null;
     }
-    if (!r.text) { if (!opts.quiet) P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" }); return null; }
+    if (!r.text) {
+      if (opts.quiet) return null;
+      // Twice in a row not heard (a noisy room): offer the typing box too, so the child is not stuck.
+      S.missed = (S.missed || 0) + 1;
+      if (S.missed >= 2) {
+        P.openAsk(true);
+        P.say({ en: "It is noisy here, I could not hear you. You can type your question in the box, or tap me and speak close to the laptop.", hi: "यहाँ शोर है, मुझे सुनाई नहीं दिया। डिब्बे में लिखकर पूछ सकते हो, या मुझे दबाकर लैपटॉप के पास बोलो।" });
+      } else P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" });
+      return null;
+    }
+    S.missed = 0;
     if (P.isEcho(r.text) || (r.first && P.isEcho(r.first))) { // her own voice from the speakers
       if (!opts.quiet) P.say({ en: "Now it is your turn. Tap me and speak.", hi: "अब तुम्हारी बारी। मुझे दबाओ और बोलो।" }, { remember: false });
       return opts.raw ? { ok: true, text: "" } : null;
@@ -848,6 +859,17 @@ P.start = async function () {
   P.$("#mascot").addEventListener("click", () => { P.sound("tap"); if (mascot().classList.contains("speaking")) return P.stopTalking(); P.listen(); });
   P.$("#lang-hi").addEventListener("click", () => P.setLang("hi", true));
   P.$("#lang-en").addEventListener("click", () => P.setLang("en", true));
+  // Voice off / on: Didi then only shows her words (classroom, bus, quiet places). Shared with the floating Didi.
+  const muteBtn = P.$("#muteBtn");
+  const showMute = (m) => { muteBtn.textContent = m ? "🔇" : "🔊"; muteBtn.setAttribute("aria-pressed", m); muteBtn.title = P.tx(m ? { en: "Voice is off: tap to hear Didi", hi: "आवाज़ बंद है: सुनने के लिए दबाओ" } : { en: "Voice is on: tap to turn it off", hi: "आवाज़ चालू है: बंद करने के लिए दबाओ" }); };
+  showMute(V.isMuted());
+  V.onMute(showMute);
+  muteBtn.addEventListener("click", () => {
+    const m = !V.isMuted();
+    V.setMuted(m);
+    if (m) P.toast(P.tx({ en: "Voice off. Read Didi's words below.", hi: "आवाज़ बंद। दीदी की बातें नीचे पढ़ो।" }));
+    else P.say({ en: "Voice is on again.", hi: "आवाज़ फिर से चालू है।" }, { remember: false });
+  });
   document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => { P.sound("tap"); P.runCommand(b.dataset.cmd); }));
   P.$("#askSend").addEventListener("click", sendAsk);
   P.$("#askInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendAsk(); });

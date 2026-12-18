@@ -483,6 +483,11 @@
     });
     $("#micBtn").addEventListener("click", () => Orb.listen());
     $("#more").addEventListener("click", () => expand(!S.expanded));
+    // Voice off / on, shared with the lessons window: captions still show everything she says.
+    const showMute = (m) => { $("#mute").textContent = m ? "🔇" : "🔊"; $("#mute").setAttribute("aria-pressed", m); };
+    showMute(V.isMuted());
+    V.onMute(showMute);
+    $("#mute").addEventListener("click", () => { V.setMuted(!V.isMuted()); if (!V.isMuted()) speak(tx({ en: "Voice is on again.", hi: "आवाज़ फिर से चालू है।" }), S.lang); });
     $("#lang").addEventListener("click", () => {
       S.lang = S.lang === "hi" ? "en" : "hi";
       labels();
@@ -545,6 +550,12 @@
       }
       S.lang = (S.caps && S.caps.lang) || S.lang;
       labels();
+      if (S.caps && S.caps.quiet) {
+        // Windows started her at login: a small quiet circle until the child taps her.
+        expand(false);
+        $("#cap").textContent = S.lang === "hi" ? "ज़रूरत हो तो मुझे दबाओ" : "Tap me when you need me";
+        return;
+      }
       expand(true);
       if (S.api.demo) {
         $("#cap").textContent = "Bridge not connected (demo mode)";

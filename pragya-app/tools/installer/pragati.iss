@@ -75,7 +75,7 @@ Type: filesandordirs; Name: "{userprograms}\Pragati AI"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PragyaAI"; \
-  ValueData: """{app}\Pragati.exe"""; Tasks: autostart; Flags: uninsdeletevalue
+  ValueData: """{app}\Pragati.exe"" --startup"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{src}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/silent /install"; \

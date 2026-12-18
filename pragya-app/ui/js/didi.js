@@ -459,8 +459,22 @@
     scroll: L2("Scroll", "स्क्रॉल"), hover: L2("Hover", "होवर"), keyfind: L2("Find the key", "बटन ढूँढो"), specialkeys: L2("Special keys", "खास बटन"),
     match: L2("Match", "जोड़ी मिलाओ"), sort: L2("Sort", "छाँटो"), order: L2("In order", "सही क्रम") };
   const bestKey = (k) => `pragati.best.${S.student.id}.${k}`;
+  /** Games are the reward: they open each day after one lesson (learning first, then play). */
+  P.gamesOpen = () => ((S.summary || {}).lessons_today || 0) > 0;
   P.screens.games = function (announce, params) {
     const s = S.student; if (!s) return P.go("profiles");
+    if (!P.gamesOpen()) {
+      app().innerHTML = `<div class="stage center"><p class="say-big">🔒🎮</p>
+        <h1>${esc(tx(L2("Games open after today's lesson", "आज का पाठ पूरा करो, फिर खेल खुलेंगे")))}</h1>
+        <p class="muted">${esc(tx(L2("Learn one new thing first. Then all the games are yours for the rest of the day.", "पहले एक नई चीज़ सीखो। फिर पूरे दिन सारे खेल तुम्हारे।")))}</p>
+        <div class="row center"><button class="btn big pulse" id="toLesson">▶ ${esc(tx(L2("Today's lesson", "आज का पाठ")))}</button>
+        <button class="btn ghost" id="toHome">🏠 ${esc(tx(L2("Home", "होम")))}</button></div></div>`;
+      P.$("#toLesson").onclick = () => { S.run = null; P.go("lesson", { id: P.nextLessonId() }); };
+      P.$("#toHome").onclick = () => P.go("home");
+      // A lesson finished a moment ago may not be counted yet: look once more, and open the games if it is.
+      P.refreshStats().then(() => { if (P.gamesOpen() && S.screen === "games") P.go("games", params); else if (announce) P.say(L2("Games open after today's lesson. Let's learn one new thing first!", "खेल आज का पाठ पूरा करने के बाद खुलेंगे। चलो, पहले एक नई चीज़ सीखते हैं!")); });
+      return;
+    }
     const all = gameSteps("all"); // every game is open for every child
     const playsKey = `pragati.plays.${s.id}`, plays = (() => { try { return JSON.parse(localStorage.getItem(playsKey) || "{}"); } catch (e) { return {}; } })();
     if (params && params.play != null) {
@@ -601,7 +615,9 @@
       return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, let's do a quick warm-up to get ready, then we will continue with ${next.title.en}.`,
         `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले छोटा-सा वार्म-अप कर लें ताकि दिमाग़ और उंगलियाँ तैयार हो जाएँ, फिर ${next.title.hi} आगे सीखेंगे।`);
     }
-    return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can explore new words, play games, or continue with ${next.title.en}.`,
-      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज तुम नए शब्द सीख सकते हो, खेल खेल सकते हो, या ${next.title.hi} आगे बढ़ा सकते हो।`);
+    if (P.gamesOpen()) return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can continue with ${next.title.en}, learn new words, or play games.`,
+      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} तुम ${next.title.hi} आगे सीख सकते हो, नए शब्द सीख सकते हो, या खेल खेल सकते हो।`);
+    return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} Today we continue with ${next.title.en}. Tap the big blue button. Games open after the lesson.`,
+      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज ${next.title.hi} से आगे बढ़ते हैं। बड़ा नीला बटन दबाओ। पाठ के बाद खेल भी खुल जाएँगे।`);
   };
 })();

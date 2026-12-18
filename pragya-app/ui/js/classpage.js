@@ -25,7 +25,7 @@
     return `<section class="nowc" style="--c:${lv.color}"><button class="k" id="myClass" data-k="${lv.id}">${esc(tx(mine ? lv.title : L2("Computer syllabus", "कंप्यूटर सिलेबस")))}</button>${mine ? source(lv.cls) : ""}
       <span class="t">${esc(tx(mine && next ? next.title : mine ? L2("All topics done", "सारे विषय पूरे") : L2("Choose your class", "अपनी कक्षा चुनो")))}</span>
       ${bar(d, all.length)}
-      <span class="f"><span>${esc(tx(L2(`${d} of ${all.length} topics`, `${all.length} में से ${d} विषय`)))}</span><button class="btn small mc-next" ${go}>${esc(tx(!mine || !next ? L2("Open", "खोलो") : d ? L2("Continue", "आगे सीखो") : L2("Start", "शुरू करो")))}</button></span></section>`;
+      <span class="f"><span>${esc(tx(L2(`${d} of ${all.length} topics`, `${all.length} में से ${d} विषय`)))}</span><button class="btn small mc-next" ${go}>${esc(tx(!mine || !next ? L2("Open", "खोलो") : d ? L2("Continue", "आगे सीखो") : L2("Open class", "कक्षा खोलो")))}</button></span></section>`;
   };
   P.bindClassHome = function () {
     const b = P.$("#myClass"); if (!b) return;
