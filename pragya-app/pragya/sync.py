@@ -28,12 +28,13 @@ SYLLABUS_EVERY_S = 6 * 3600.0  # the syllabus changes rarely
 class SyncManager:
     def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print,
                  update_state: Callable[[], dict] | None = None, answers=None, syllabus=None,
-                 on_syllabus: Callable[[], None] | None = None):
+                 on_syllabus: Callable[[], None] | None = None, on_online: Callable[[dict], None] | None = None):
         self.store = store
         self.answers = answers  # answers.ApprovedAnswers: the team's approved answers, downloaded here
         self._answers_at = 0.0
         self.syllabus = syllabus  # syllabus.Syllabus: a newer computer syllabus is downloaded here
         self._on_syllabus = on_syllabus
+        self._on_online = on_online
         self._syllabus_at = 0.0
         self.cfg = config or {}
         self.log = log
@@ -188,11 +189,18 @@ class SyncManager:
                 # 60 s: the free Render server sleeps when unused and takes 30-50 s to wake up.
                 with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
                     if 200 <= resp.status < 300:
+                        raw = resp.read().decode("utf-8", "replace") if hasattr(resp, "read") else ""
                         self.store.mark_synced([int(item["id"]) for item in batch])
                         if self._last_error:
                             self.log("sync: working again")
                         self._last_error = ""
                         self.log(f"sync: uploaded {len(batch)} events")
+                        if self._on_online:
+                            try:
+                                info = json.loads(raw) if raw.strip() else {}
+                            except ValueError:
+                                info = {}
+                            self._on_online(info if isinstance(info, dict) else {})
                         return {"ok": True, "uploaded": len(batch), **self.store.sync_stats()}
                     error = f"HTTP {resp.status}"
             except Exception as e:  # noqa: BLE001 - expected when laptop is offline

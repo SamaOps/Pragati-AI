@@ -20,7 +20,7 @@ from .store import Store
 from .stt import STT
 from .sync import SyncManager
 from .tts import TTS, load_config, load_voice
-from .updater import AutoUpdater
+from .updater import AutoUpdater, _ver_tuple
 
 
 class Api:
@@ -68,7 +68,8 @@ class Api:
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
         self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state),
                                  answers=self._helper.approved, syllabus=self._syllabus,
-                                 on_syllabus=lambda: self._js("window.Pragya && Pragya.loadSyllabus && Pragya.loadSyllabus()"))
+                                 on_syllabus=lambda: self._js("window.Pragya && Pragya.loadSyllabus && Pragya.loadSyllabus()"),
+                                 on_online=self._on_sync_online)
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
         self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
 
@@ -112,6 +113,12 @@ class Api:
         self._updater.stop()
         self._updater.launch_staged(delay_s=2.0)
         self._helper.stop()
+
+    def _on_sync_online(self, info: dict) -> None:
+        from . import __version__
+        latest = str((info or {}).get("latest_version") or "").strip().lstrip("vV")
+        force = bool(latest and _ver_tuple(latest) > _ver_tuple(__version__))
+        self._updater.wake(force=force)
 
     def _kick_sync(self) -> None:
         sync = getattr(self, "_sync", None)

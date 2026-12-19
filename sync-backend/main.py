@@ -860,7 +860,33 @@ def ingest_sync(
                     _assign(cur, batch.laptop_id, current, None, "sync")
             _link_unschooled(cur, batch.laptop_id)
         conn.commit()
-    return {"ok": True, "received": accepted, "skipped": skipped}
+    return {"ok": True, "received": accepted, "skipped": skipped, "latest_version": _latest_release_version()}
+
+
+_LATEST_CACHE: dict[str, Any] = {"ver": "", "at": 0.0}
+
+
+def _latest_release_version() -> str:
+    """Cached latest GitHub release tag (5-minute TTL) so laptops learn of updates right when syncing."""
+    import time as _time
+    import urllib.request as _req
+
+    now_ts = _time.monotonic()
+    if now_ts - _LATEST_CACHE["at"] < 300.0:
+        return str(_LATEST_CACHE["ver"])
+    repo = os.environ.get("GITHUB_RELEASE_REPO", "SamaOps/Pragati-AI").strip()
+    if not repo:
+        return ""
+    try:
+        r = _req.Request(f"https://api.github.com/repos/{repo}/releases/latest",
+                         headers={"Accept": "application/vnd.github+json", "User-Agent": "PragatiSync/1.0"})
+        with _req.urlopen(r, timeout=2.0) as resp:
+            tag = str(json.loads(resp.read().decode("utf-8")).get("tag_name") or "").lstrip("vV")
+            _LATEST_CACHE["ver"] = tag
+            _LATEST_CACHE["at"] = now_ts
+    except Exception:
+        _LATEST_CACHE["at"] = now_ts - 240.0  # retry in ~60s on failure without blocking /sync
+    return str(_LATEST_CACHE["ver"])
 
 
 @app.get("/stats")

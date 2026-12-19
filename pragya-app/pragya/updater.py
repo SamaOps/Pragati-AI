@@ -168,6 +168,7 @@ class AutoUpdater:
         self.github_api = (os.environ.get("PRAGYA_GITHUB_API") or GITHUB_API).rstrip("/")  # tests point this elsewhere
         self.token = (os.environ.get("PRAGYA_UPDATE_TOKEN") or self.cfg.get("update_token") or "").strip()
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self.state = {
             "configured": bool(self.manifest_url or self.github_repo),
             "source": f"github:{self.github_repo}" if self.github_repo else self.manifest_url,
@@ -192,7 +193,13 @@ class AutoUpdater:
 
         def run():
             wait, fails = 15.0, 0
-            while not self._stop.wait(wait):
+            while not self._stop.is_set():
+                woken = self._wake.wait(wait)
+                self._wake.clear()
+                if self._stop.is_set():
+                    return
+                if woken:
+                    fails = 0
                 st = self.check_and_apply()["status"]
                 if st in ("installer_ready", "installer_launched", "updated", "available_manual"):
                     return  # done until the next start
@@ -204,8 +211,15 @@ class AutoUpdater:
 
         threading.Thread(target=run, name="updater", daemon=True).start()
 
+    def wake(self, force: bool = False) -> None:
+        """Check now (e.g., when SyncManager proves internet is available or reports a newer version)."""
+        st = self.state.get("status")
+        if st in ("idle", "offline_or_error") or (force and st == "up_to_date"):
+            self._wake.set()
+
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
 
     def launch_staged(self, delay_s: float = 2.0) -> bool:
         """Launch a verified staged Windows installer silently (called on app exit or teacher trigger)."""
