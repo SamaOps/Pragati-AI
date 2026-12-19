@@ -65,7 +65,11 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;background:none}
 body:not(.speaking) .cap .w{opacity:1;color:inherit}
 .you{font-size:12px;color:#E6DDB4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;opacity:.9}
 
-.side{display:flex;flex-direction:column;gap:5px;flex:none}
+.side{display:flex;flex-direction:column;gap:5px;flex:none;align-items:flex-end}
+.side-pair{display:flex;gap:4px}
+.side-pair .mini{width:30px;height:29px;font-size:12px;border-radius:9px}
+.mini:disabled{opacity:.38;cursor:default}
+.mini[aria-pressed=true]{background:#7FA37B;color:#2C2316;border-color:#E6DDB4}
 .mini{
   width:46px;height:31px;border-radius:11px;
   border:1px solid rgba(169,191,167,.45);

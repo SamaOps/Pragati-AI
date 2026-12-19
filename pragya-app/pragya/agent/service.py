@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 
 from .. import paths
 from . import winos
@@ -72,10 +73,44 @@ class OrbApi:
         s = self._main._current_student()
         scope = f"{s['id'] if s else 'guest'}:desktop"
         return self._main._helper.ask(question, lang, None, f"Windows desktop: {context}"[:80], on_think=on_think, scope=scope,
-                                      cls=int((s or {}).get("cls") or 0))
+                                      name=(s or {}).get("name") or "", cls=int((s or {}).get("cls") or 0))
 
     def _lessons(self):
         threading.Thread(target=self._open_lessons, daemon=True).start()
+
+    # ------------------------------------------------------------ games and videos come first
+    def _helping(self) -> bool:
+        """A live task or a step-by-step guide is running: the child needs to see her."""
+        g = getattr(self._agent, "guide", None)
+        return bool(getattr(self._agent, "live_task", None) or (g is not None and getattr(g, "active", False)))
+
+    def watch_fullscreen(self, interval: float = 1.5) -> None:
+        """A game or a video fills the screen: Didi steps out of the way (hidden, silent) and comes back as the
+        small circle when it closes. She never stays on top of a game or talks over it."""
+        if not self._os.real:
+            return
+
+        def run():
+            hidden = False
+            while True:
+                time.sleep(interval)
+                try:
+                    if self._win is None:
+                        continue
+                    full = self._os.fullscreen_app()
+                    if full and not hidden and self._main._window is None and not self._helping():
+                        hidden = True
+                        self._js("window.PragyaVoice && PragyaVoice.stop(); window.Orb && Orb.expand && Orb.expand(false)")
+                        self._win.hide()
+                        self._log("agent: a full-screen app is in front, AI Didi steps aside")
+                    elif not full and hidden:
+                        hidden = False
+                        if self._main._window is None:  # the lessons window keeps her hidden while it is open
+                            self._win.show()
+                except Exception as e:  # noqa: BLE001
+                    self._log(f"agent: full-screen watch: {e}")
+
+        threading.Thread(target=run, daemon=True, name="fullscreen").start()
 
     # ------------------------------------------------------------ hotkey / wake word
     def _activate(self):
@@ -85,10 +120,9 @@ class OrbApi:
         if self._os.fullscreen_app():
             self._log("agent: hotkey/wake ignored, a full-screen app is in front")
             return
-        fg = self._os.foreground()
         lw = self._main._window
-        # The lessons window's title ("AI Didi"; "Pragati AI" before 0.1.16).
-        if lw and fg.get("title") in ("AI Didi", "Computer Didi", "Pragati AI") and fg.get("process") and self._os.real:
+        # While the main lessons window is open, the small orb window is hidden, so always talk to lessons.
+        if lw is not None:
             self._main._js("window.Pragya && Pragya.listen()")
         else:
             self._js("Orb.listen()")
@@ -106,6 +140,7 @@ class OrbApi:
         self._main._quiet_start = False
         return {"lang": self._agent.lang, "quiet": quiet, "hotkey": self._main._cfg.get("hotkey", "ctrl+space"),
                 "stt": self._main._stt.capabilities(), "tts": self._main._tts.capabilities(),
+                "voice_prefs": self._main.get_voice_prefs(),
                 "pointer": self._pointer.ok, "real_os": self._os.real, "intro": intro,
                 "setup_problems": list(getattr(self._main, "_setup_problems", []) or [])}
 
@@ -137,8 +172,15 @@ class OrbApi:
     def _unsure(self, r: dict) -> bool:
         """Whisper itself was unsure and the words mean nothing we know: asking again is better than
         sending a wrong question ("My bike got hit") to the AI."""
-        if r.get("engine") != "whisper" or float(r.get("conf") or 1.0) >= 0.5:
+        if r.get("engine") != "whisper":
             return False
+        conf = float(r.get("conf") or 1.0)
+        if conf >= 0.5:
+            return False
+        if conf < 0.35:
+            # Very unsure: one known word is not enough. "विश्वर्डर, माउस।" (conf 0.24, 18 Dec) was Whisper guessing
+            # its own hint words in a quiet room, and Didi answered a question nobody asked.
+            return True
         _, known = self._main._stt.vocab.fix(r["text"])
         return not known
 
@@ -189,8 +231,11 @@ class OrbApi:
             elif name == "stop_task":
                 a.live_task = None
                 self._push_ui({"mode": "idle"})
+                if getattr(self._main, "_resume", None):  # the task was started from the lessons: go back there
+                    self._lessons()
             elif name == "no":
-                a.pending = None
+                if not (a.pending and a.pending[0] == "mission"):  # after a Live Task, "no" = back to the lessons
+                    a.pending = None
                 a.handle("no")
             elif g and g.active:
                 with a._lock:
@@ -212,6 +257,27 @@ class OrbApi:
         """The helper started talking: the lessons window stops, so only one voice is heard."""
         self._main._js("window.PragyaVoice && PragyaVoice.stop()")
 
+    def finish_listen(self) -> None:
+        self._main._stt.finish()
+
+    def cancel_listen(self) -> None:
+        self._main._stt.cancel()
+
+    def get_voice_prefs(self) -> dict:
+        return self._main.get_voice_prefs()
+
+    def set_voice_prefs(self, data: dict) -> dict:
+        return self._main.set_voice_prefs(data)
+
+    def quit(self) -> None:
+        """Close AI Didi completely when the student clicks Close on the floating helper."""
+        if self._win:
+            try:
+                self._win.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+        self._main._shutdown()
+
     def speak(self, text: str, lang: str, rate: float = 1.0) -> dict:
         return self._main._tts.synth(text, lang, float(rate))
 
@@ -219,7 +285,7 @@ class OrbApi:
         return self._main.open_mic_settings()
 
     def resize(self, expanded: bool) -> None:
-        if not self._win:
+        if not self._win or self._main._window is not None:
             return
         w, h = EXPANDED if expanded else COLLAPSED
         try:
@@ -253,11 +319,13 @@ class OrbApi:
             pass
 
 
-def place_orb():
+def place_orb(collapsed: bool = False):
     """Bottom-right corner, just above the taskbar/dock."""
     try:
         sw, sh = winos.screen_area()
-        return max(8, sw - EXPANDED[0] - 20), max(24, sh - EXPANDED[1] - 72)
+        w, h = COLLAPSED if collapsed else EXPANDED
+        dx, dy = (24, 78) if collapsed else (20, 72)
+        return max(8, sw - w - dx), max(24, sh - h - dy)
     except Exception:  # noqa: BLE001
         return None, None
 

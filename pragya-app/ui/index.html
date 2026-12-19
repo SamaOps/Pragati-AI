@@ -18,12 +18,13 @@
     <span class="stat fire" title="Days in a row"><span class="si">🔥</span><b id="streakN">0</b></span>
   </div>
   <div class="me hidden" id="me"></div>
+  <button class="mute" id="pauseBtn" aria-pressed="false" title="Pause / Resume voice" disabled>⏸️</button>
   <button class="mute" id="muteBtn" aria-pressed="false" title="Voice on / off">🔊</button>
   <div class="langs" role="group" aria-label="Language">
     <button id="lang-hi" aria-pressed="true">हिंदी</button>
     <button id="lang-en" aria-pressed="false">English</button>
   </div>
-  <button class="back hidden" id="exitToOrb" title="Back to AI Didi">🤖</button>
+  <button class="back hidden" id="exitToOrb" title="Exit Session">🚪 <span data-t="exitSession">सत्र समाप्त</span></button>
 </header>
 
 <nav class="rail" id="rail" aria-label="Menu"></nav>
@@ -47,7 +48,7 @@
     </div>
     <div class="tools">
       <button class="tool" data-cmd="repeat"><span class="i">🔁</span><span data-t="again"></span></button>
-      <button class="tool" data-cmd="slower" id="slowBtn" aria-pressed="false"><span class="i">🐢</span><span data-t="slow"></span></button>
+      <button class="tool" data-cmd="speed" id="slowBtn" aria-pressed="false"><span class="i">⚡</span><span data-t="slow"></span></button>
       <button class="tool" data-cmd="whatcanisay"><span class="i">💬</span><span data-t="whatSay"></span></button>
       <button class="tool" data-cmd="home"><span class="i">🏠</span><span data-t="home"></span></button>
     </div>

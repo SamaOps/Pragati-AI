@@ -104,8 +104,11 @@ class Chat:
 
     def _bare_name(self, text: str, scope: str) -> str:
         """Just "Ganesh" (or "Ganesh hai") right after didi asked "what is your name?"."""
-        asked = self._asked.get(scope)
-        if not asked or asked[0] != "name" or self.clock() - asked[1] > self._wait("name"):
+        asked = self._asked.get(scope) or self._asked.get("guest:desktop")
+        if not asked or asked[0] != "name":
+            return ""
+        # If the child hasn't given a name yet, keep accepting a 1-word name even after 5 minutes.
+        if self.name_for(scope) and self.clock() - asked[1] > self._wait("name"):
             return ""
         words = [w for w in norm(text).split() if w not in self._skip and w not in self._end
                  and w not in {"mera", "naam", "nam", "name", "my", "is", "मेरा", "नाम", "didi", "दीदी", "ji", "जी"}]

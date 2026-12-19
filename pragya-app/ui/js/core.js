@@ -7,17 +7,21 @@ const P = (window.Pragya = {});
 const T = {
   send: { en: "Say it", hi: "बोलो" },
   again: { en: "Again", hi: "दोबारा" },
-  slow: { en: "Slow", hi: "धीरे" },
+  slow: { en: "Speed", hi: "गति" },
+  fast: { en: "Fast", hi: "तेज़" },
   whatSay: { en: "What to say", hi: "क्या बोलूँ" },
   home: { en: "Home", hi: "होम" },
   tapToTalk: { en: "Tap & talk", hi: "दबाओ, बोलो" },
   idle: { en: "Tap me and talk", hi: "मुझे दबाओ और बोलो" },
-  listening: { en: "I am listening…", hi: "मैं सुन रही हूँ…" },
+  listening: { en: "I am listening… (tap when done)", hi: "मैं सुन रही हूँ… (बोलकर दबाओ)" },
+  paused: { en: "Paused (tap ▶ to resume)", hi: "रुका है (चलाने के लिए ▶ दबाओ)" },
   thinking: { en: "Thinking…", hi: "सोच रही हूँ…" },
   speaking: { en: "AI Didi is talking", hi: "AI दीदी बोल रही है" },
   typeOrTap: { en: "Type here, or tap a button above", hi: "यहाँ लिखो, या ऊपर का बटन दबाओ" },
   next: { en: "Next", hi: "आगे" },
   back: { en: "Back", hi: "पीछे" },
+  exitSession: { en: "Exit Session", hi: "सत्र समाप्त" },
+  smallDidi: { en: "Exit", hi: "बाहर निकलें" },
   you: { en: "You", hi: "तुम" },
 };
 P.T = T;
@@ -29,6 +33,14 @@ const S = (P.S = {
 });
 P.L = (k) => (T[k] ? T[k][S.lang] : k);
 P.tx = (m) => (m == null ? "" : typeof m === "string" ? m : m[S.lang] ?? m.en ?? "");
+/** The name of a class's syllabus, as the team decided: NCERT only for Classes 9-12; Classes 5-8 say "school syllabus".
+    (Only the label: the topics are the same.) form: "based" (small tag), "short" (track name), "tag" (after "My Class 7"). */
+P.syllabusTag = (cls, form = "based") => {
+  const hi = (+cls || 0) >= 9;
+  if (form === "short") return hi ? { en: "My class (NCERT)", hi: "मेरी कक्षा (NCERT)" } : { en: "My class syllabus", hi: "मेरी कक्षा का सिलेबस" };
+  if (form === "tag") return hi ? " (NCERT)" : "";
+  return hi ? { en: "NCERT based", hi: "NCERT पर आधारित" } : { en: "School syllabus based", hi: "स्कूल सिलेबस पर आधारित" };
+};
 P.esc = (s) => String(s ?? "").replace(/[«»]/g, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 P.$ = (sel, el = document) => el.querySelector(sel);
 P.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,7 +119,14 @@ function localApi() {
       const st = db.students.find((x) => x.id === sid) || {};
       const tmin = db.skills.filter((k) => k.sid === sid && k.skill === "typing" && k.metric === "minutes");
       const byDay = {}; tmin.forEach((k) => (byDay[k.at.slice(0, 10)] = (byDay[k.at.slice(0, 10)] || 0) + k.value));
-      return { ok: true, today, streak, typing_today_min: byDay[today] || 0, typing_days: Object.values(byDay).filter((m) => m >= 12).length, typing: typingStats(sid, today, Object.values(byDay).filter((m) => m >= 12).length), lessons_today: new Set(att.filter((a) => a.passed && a.created_at.slice(0, 10) === today).map((a) => a.lesson_id)).size,
+      const locked = (db.days || []).find((x) => x.sid === sid && x.day === today && x.locked_at && x.target_json);
+      const tom = (db.days || []).find((x) => x.sid === sid && x.day > today && x.locked_at && x.target_json);
+      const missionsDone = Object.values(db.progress[sid] || {}).filter((p) => p.status === "done" && String(p.lesson_id).startsWith("mission:")).map((p) => p.lesson_id.split(":")[1]);
+      const missionsToday = att.filter((a) => a.passed && String(a.lesson_id).startsWith("mission:") && a.created_at.slice(0, 10) === today).length;
+      const tourDone = !!((db.progress[sid] || {})["guide:desktop_tour"]?.status === "done" || (db.progress[sid] || {})["day1:tour"]?.status === "done");
+      return { ok: true, today, streak, typing_today_min: byDay[today] || 0, typing_days: Object.values(byDay).filter((m) => m >= 12).length, typing: typingStats(sid, today, Object.values(byDay).filter((m) => m >= 12).length), lessons_today: new Set(att.filter((a) => a.passed && !/^(mission|guide|day1):/.test(a.lesson_id) && a.created_at.slice(0, 10) === today).map((a) => a.lesson_id)).size,
+        missions_done: missionsDone, missions_today: missionsToday, tour_done: tourDone,
+        locked_target: locked ? locked.target_json : null, tomorrow_locked: tom ? { day: tom.day, plan: tom.target_json, locked_at: tom.locked_at } : null,
         badges: db.badges.filter((b) => b.sid === sid).map((b) => ({ badge_id: b.id, earned_at: b.at })), wpm: sk("wpm"), accuracy: sk("accuracy"),
         surveys: db.surveys.filter((x) => x.sid === sid).map((x) => x.wave), goal_today: prev ? prev.goal_next : "",
         warmup_done: !!(mine && mine.warmup), closed_today: !!(mine && mine.closed_at), attempts: att.slice(-200).reverse(),
@@ -132,6 +151,23 @@ function localApi() {
     save_survey: async (sid, wave, answers) => { if (db.surveys.some((x) => x.sid === sid && x.wave === wave)) return { ok: false }; db.surveys.push({ sid, wave, answers, at: now() }); save(); return { ok: true }; },
     start_warmup: async (sid, game) => { const day = now().slice(0, 10); let x = db.days.find((p) => p.sid === sid && p.day === day); if (!x) db.days.push(x = { sid, day }); x.warmup = game; save(); return { ok: true }; },
     close_day: async (sid, lessons, goal) => { const day = now().slice(0, 10); let x = db.days.find((p) => p.sid === sid && p.day === day); if (!x) db.days.push(x = { sid, day }); Object.assign(x, { lessons, goal_next: goal, closed_at: now() }); save(); return { ok: true }; },
+    lock_tomorrow_target: async (sid, day, plan) => {
+      const tom = day || new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+      let x = db.days.find((p) => p.sid === sid && p.day === tom);
+      if (!x) db.days.push(x = { sid, day: tom });
+      Object.assign(x, { target_json: plan, locked_at: now() }); save();
+      return { ok: true, day: tom, plan, locked_at: x.locked_at };
+    },
+    live_tasks: async (sid) => {
+      const p = (db.progress[sid] || {});
+      return [
+        { id: "open_notepad", title: { en: "Open Notepad yourself", hi: "नोटपैड खुद खोलो" }, goal: { en: "Open Notepad on your laptop.", hi: "अपने लैपटॉप पर नोटपैड खोलो।" }, level: 1, done: p["mission:open_notepad"]?.status === "done" },
+        { id: "folder_work", title: { en: "Make a 'My Work' folder", hi: "'My Work' फ़ोल्डर बनाओ" }, goal: { en: "Create a folder named My Work inside your folder.", hi: "अपने फ़ोल्डर में My Work नाम का फ़ोल्डर बनाओ।" }, level: 1, done: p["mission:folder_work"]?.status === "done" },
+        { id: "notepad_note", title: { en: "Write and save a note", hi: "नोट लिखो और सेव करो" }, goal: { en: "Write a line in Notepad and save it.", hi: "नोटपैड में एक लाइन लिखकर सेव करो।" }, level: 1, done: p["mission:notepad_note"]?.status === "done" },
+      ];
+    },
+    start_live_task: async () => ({ ok: false, sim: true }),
+    start_tour: async () => ({ ok: false, sim: true }),
     save_project: async (sid, name, html) => { db.notes = db.notes || {}; db.notes[sid + "/" + name + ".html"] = html.length; save(); return { ok: true, file: name + ".html" }; },
     my_words: async (sid) => (db.words || {})[sid] || {},
     set_my_words: async (sid, w) => { db.words = db.words || {}; db.words[sid] = w; save(); return { ok: true, words: w }; },
@@ -145,7 +181,10 @@ function localApi() {
     rate: async (sid, lid, face) => { db.ratings.push({ sid, lid, face }); save(); },
     log_event: async (sid, kind, detail) => { db.events.push({ sid, kind, detail, at: now() }); if (db.events.length > 500) db.events.shift(); save(); },
     listen: async () => ({ ok: false, error: "no speech engine in browser", text: "" }),
+    finish_listen: async () => {},
     cancel_listen: async () => {},
+    get_voice_prefs: async () => db.voice_prefs || { muted: false, rate: 1, quiet_mic: false },
+    set_voice_prefs: async (p) => { db.voice_prefs = Object.assign(db.voice_prefs || { muted: false, rate: 1, quiet_mic: false }, p || {}); save(); return db.voice_prefs; },
     speak: async () => ({ ok: false }),
     set_wake: async () => ({ ok: false }),
     ask: async (sid, q, lang, levelId) => P.localAnswer(q, levelId),
@@ -437,10 +476,27 @@ P.screenWords = function () {
   return [...out].slice(0, 30);
 };
 
+const updateSpeedBtn = () => {
+  const b = P.$("#slowBtn"); if (!b) return;
+  const ic = b.querySelector(".i"), lb = b.querySelector("[data-t]");
+  b.setAttribute("aria-pressed", S.rate !== 1);
+  if (S.rate > 1) { if (ic) ic.textContent = "⏩"; if (lb) lb.textContent = P.tx({ en: "Fast", hi: "तेज़" }); }
+  else if (S.rate < 1) { if (ic) ic.textContent = "🐢"; if (lb) lb.textContent = P.tx({ en: "Slow", hi: "धीरे" }); }
+  else { if (ic) ic.textContent = "⚡"; if (lb) lb.textContent = P.tx({ en: "Normal", hi: "सामान्य" }); }
+};
+const setRate = (r, speakFeedback) => {
+  S.rate = r; updateSpeedBtn();
+  if (P.api && P.api.set_voice_prefs) Promise.resolve(P.api.set_voice_prefs({ rate: r })).catch(() => {});
+  if (!speakFeedback) return;
+  // A short note, not a spoken line: speaking it used to cut off what Didi was teaching, and she lost her place.
+  P.toast(P.tx(r > 1 ? { en: "⏩ Fast voice", hi: "⏩ तेज़ आवाज़" } : r < 1 ? { en: "🐢 Slow voice", hi: "🐢 धीमी आवाज़" } : { en: "⚡ Normal voice", hi: "⚡ सामान्य आवाज़" }));
+  V.respeak(); // she was talking: the same line again, at the new speed
+};
 const CMD = {
   repeat: () => (S.lastSay ? P.say(S.lastSay) : P.say({ en: "Tap a big picture to begin.", hi: "शुरू करने के लिए किसी बड़ी तस्वीर पर दबाओ।" })),
-  slower: () => { S.rate = S.rate < 1 ? 1 : 0.8; P.$("#slowBtn").setAttribute("aria-pressed", S.rate < 1); P.say(S.rate < 1 ? { en: "Okay, I will speak slowly.", hi: "ठीक है, मैं धीरे बोलूँगी।" } : { en: "Okay, normal speed.", hi: "ठीक है, सामान्य गति से।" }); },
-  faster: () => { S.rate = 1; P.$("#slowBtn").setAttribute("aria-pressed", false); P.say({ en: "Okay.", hi: "ठीक है।" }); },
+  speed: () => setRate(S.rate === 1 ? 1.35 : S.rate > 1 ? 0.8 : 1, true),
+  slower: () => setRate(S.rate <= 0.8 ? 1 : 0.8, true),
+  faster: () => setRate(S.rate >= 1.35 ? 1 : 1.35, true),
   hindi: () => P.setLang("hi", true),
   english: () => P.setLang("en", true),
   stop: () => P.stopTalking(),
@@ -594,9 +650,9 @@ P.checkUnderstood = async function (onYes, first) {
   S.pendingNo = () => P.explainAgain("simpler");
   return P.converse(6, P.YESNO);
 };
-/** Wait for the child's reply without a tap (only when the laptop can listen). */
+/** Wait for the child's reply without a tap (only when the laptop can listen and room is quiet). */
 P.converse = function (seconds, expect) {
-  if (!(S.caps && S.caps.stt.available) || S.busy) return Promise.resolve(null);
+  if (!(S.caps && S.caps.stt.available) || S.busy || S.noisyRoom || (S.caps.voice_prefs && S.caps.voice_prefs.quiet_mic)) return Promise.resolve(null);
   return P.listen({ seconds: seconds || 6, quiet: true, expect });
 };
 /** Words a yes/no question waits for: tried first, so a short "हाँ" is heard as हाँ. */
@@ -668,7 +724,7 @@ P.listen = async function (opts = {}) {
   P.stopTalking();
   if (wasTalking) await new Promise((r) => setTimeout(r, 350)); // let the speakers go quiet before the mic opens
   if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return null; }
-  if (S.busy) { P.api.cancel_listen(); return null; }
+  if (S.busy) { P.api.finish_listen ? P.api.finish_listen() : P.api.cancel_listen(); return null; }
   S.busy = true; P.sound("listen"); P.setState("listening"); P.$("#you").textContent = "";
   try {
     const phrases = opts.phrases || null;
@@ -676,6 +732,7 @@ P.listen = async function (opts = {}) {
     const expect = (opts.expect || (S.expect && S.expect.length ? S.expect : P.screenWords())).filter(Boolean).slice(0, 30);
     const r = await P.api.listen(S.lang, phrases, opts.seconds || 8, opts.mode || "auto", expect.length ? expect : null);
     P.setState("idle");
+    if (r && r.cancelled) return null;
     if (!r || !r.ok) {
       if (r && r.error_code === "mic_permission") {
         P.say({
@@ -696,16 +753,18 @@ P.listen = async function (opts = {}) {
       return null;
     }
     if (!r.text) {
+      if (r.noisy) S.noisyRoom = true;
       if (opts.quiet) return null;
       // Twice in a row not heard (a noisy room): offer the typing box too, so the child is not stuck.
       S.missed = (S.missed || 0) + 1;
-      if (S.missed >= 2) {
+      if (S.missed >= 2 || r.noisy) {
         P.openAsk(true);
-        P.say({ en: "It is noisy here, I could not hear you. You can type your question in the box, or tap me and speak close to the laptop.", hi: "यहाँ शोर है, मुझे सुनाई नहीं दिया। डिब्बे में लिखकर पूछ सकते हो, या मुझे दबाकर लैपटॉप के पास बोलो।" });
+        P.say({ en: "It is noisy here, I could not hear you. Headphones with a mic help a lot. You can also type in the box, or tap me and speak close to the laptop.", hi: "यहाँ शोर है, मुझे सुनाई नहीं दिया। माइक वाले हेडफ़ोन लगाओ तो अच्छा सुनाई देगा। डिब्बे में लिख भी सकते हो, या मुझे दबाकर लैपटॉप के पास बोलो।" });
       } else P.say({ en: "I did not hear you. Tap me and try again, a little louder.", hi: "मुझे सुनाई नहीं दिया। मुझे दबाओ और थोड़ा ज़ोर से फिर बोलो।" });
       return null;
     }
     S.missed = 0;
+    S.noisyRoom = !!r.noisy;
     if (P.isEcho(r.text) || (r.first && P.isEcho(r.first))) { // her own voice from the speakers
       if (!opts.quiet) P.say({ en: "Now it is your turn. Tap me and speak.", hi: "अब तुम्हारी बारी। मुझे दबाओ और बोलो।" }, { remember: false });
       return opts.raw ? { ok: true, text: "" } : null;
@@ -759,12 +818,27 @@ P.setLang = function (l, speak, noRender) {
   if (speak && S.lastSay) P.say(S.lastSay);
 };
 P.screens = {};
+/** Log the student out: their session ends, and every registered student is shown for the next child. */
+P.endSession = function () {
+  const name = S.student ? S.student.name : "";
+  S.students = null; // fresh stars and days on the cards
+  P.go("profiles", { bye: name });
+};
+const exitLabel = () => {
+  const b = P.$("#exitToOrb"); if (!b) return;
+  const lb = b.querySelector("[data-t]"), out = !!S.student;
+  b.classList.toggle("hidden", !out && !(S.caps && S.caps.agent));
+  b.firstChild.textContent = out ? "🚪 " : "↩️ ";
+  if (lb) { lb.dataset.t = out ? "exitSession" : "smallDidi"; lb.textContent = P.L(lb.dataset.t); }
+  b.title = P.tx(out ? { en: "Log out, so the next child can sign in", hi: "लॉग आउट करो, ताकि अगला बच्चा आ सके" } : { en: "Exit to the floating AI Didi window", hi: "AI दीदी की छोटी विंडो पर वापस जाएँ" });
+};
 P.go = function (screen, params) {
   if (S.busy) P.api.cancel_listen(); // stop waiting for an answer to the old screen
   P.stopTalking(); S.combo = 0; S.hook = null; S.expect = null; S.onMic = null; S.onDontKnow = null; S.pendingYes = S.pendingNo = null; S.screen = screen; S.params = params || {};
   if (S.stopHelp) { S.stopHelp(); S.stopHelp = null; }
   P.$("#you").textContent = ""; P.openAsk(false); P.$("#overlay").innerHTML = "";
   window.scrollTo(0, 0); P.render(true);
+  setTimeout(exitLabel, 0); // after the screen has set (or cleared) the student
 };
 /** The school form, from anywhere: straight in on a new laptop; after the teacher PIN to change a school. */
 P.openSchoolSetup = function () {
@@ -809,7 +883,16 @@ P.frontier = function () {
 };
 /* All stages and lessons are open for every child, while nextLessonId still guides them forward. */
 P.lessonOpen = (id) => !!P.findLesson(id);
-P.levelOpen = (lvId) => !!P.findLevel(lvId);
+P.levelOpen = (lvId) => {
+  const lv = P.findLevel(lvId);
+  if (!lv) return false;
+  if (lv.cls || lv.id === "L9" || !P.stageStats) return true;
+  const { list } = P.stageStats();
+  const idx = list.findIndex((x) => x.lv.id === lvId);
+  if (idx <= 0) return true;
+  if (list[idx].dn > 0 || list[idx].gDn > 0) return true;
+  return list[idx - 1].complete;
+};
 P.nextLessonId = function () {
   // Keep moving forward: the first unfinished lesson after the furthest one done, else any unfinished one.
   const prog = S.progress || {}, all = P.allLessons();
@@ -851,14 +934,56 @@ P.start = async function () {
   S.school = S.content.school ? window.PragyaQA.build(window.PragyaQA.foldKb(S.content.school)) : null;
   S.chat = S.content.chat && window.PragyaChat ? window.PragyaChat.build(S.content.chat) : null;
   S.caps = await P.api.boot();
-  await P.loadSyllabus(); // computer studies for classes 5-12 (optional)
-  if (S.caps && S.caps.agent && P.$("#exitToOrb")) {
-    P.$("#exitToOrb").classList.remove("hidden");
-    P.$("#exitToOrb").addEventListener("click", () => { P.stopTalking(); P.api.exit_to_orb && P.api.exit_to_orb(); });
+  if (S.caps && S.caps.voice_prefs) {
+    if (V.applyPrefs) V.applyPrefs(S.caps.voice_prefs);
+    if (typeof S.caps.voice_prefs.rate === "number") S.rate = S.caps.voice_prefs.rate;
   }
-  P.$("#mascot").addEventListener("click", () => { P.sound("tap"); if (mascot().classList.contains("speaking")) return P.stopTalking(); P.listen(); });
+  updateSpeedBtn();
+  await P.loadSyllabus(); // computer studies for classes 5-12 (optional)
+  if (P.$("#exitToOrb")) {
+    // A student is in: "Exit session" logs them out and opens the page of all students, for the next child.
+    // Nobody is in (that page): the same button makes Didi small again (the floating helper), when there is one.
+    P.$("#exitToOrb").addEventListener("click", () => {
+      P.stopTalking();
+      if (S.student) return P.endSession();
+      if (S.caps && S.caps.agent && P.api.exit_to_orb) P.api.exit_to_orb();
+    });
+    exitLabel();
+  }
+  let micHoldAt = 0;
+  P.$("#mascot").addEventListener("pointerdown", () => {
+    if (!S.busy && !mascot().classList.contains("speaking") && !V.isPaused()) {
+      micHoldAt = Date.now();
+      P.listen();
+    }
+  });
+  P.$("#mascot").addEventListener("pointerup", () => {
+    if (micHoldAt && Date.now() - micHoldAt > 450 && S.busy) {
+      micHoldAt = 0;
+      P.api.finish_listen ? P.api.finish_listen() : P.api.cancel_listen();
+    }
+  });
+  P.$("#mascot").addEventListener("click", () => {
+    if (micHoldAt && Date.now() - micHoldAt < 350) { micHoldAt = 0; return; }
+    P.sound("tap");
+    if (V.isPaused && V.isPaused()) return V.resume();
+    if (mascot().classList.contains("speaking")) return P.stopTalking();
+    P.listen();
+  });
   P.$("#lang-hi").addEventListener("click", () => P.setLang("hi", true));
   P.$("#lang-en").addEventListener("click", () => P.setLang("en", true));
+  // Pause / Resume voice
+  const pauseBtn = P.$("#pauseBtn");
+  const showPause = (paused, sp) => {
+    if (!pauseBtn) return;
+    pauseBtn.disabled = !sp && !paused;
+    pauseBtn.textContent = paused ? "▶️" : "⏸️";
+    pauseBtn.setAttribute("aria-pressed", !!paused);
+    pauseBtn.title = P.tx(paused ? { en: "Paused: tap to resume", hi: "रुका है: चलाने के लिए दबाओ" } : { en: "Pause voice", hi: "आवाज़ रोकें" });
+  };
+  showPause(false, false);
+  V.onPause && V.onPause(showPause);
+  if (pauseBtn) pauseBtn.addEventListener("click", () => { P.sound("tap"); V.togglePause && V.togglePause(); });
   // Voice off / on: Didi then only shows her words (classroom, bus, quiet places). Shared with the floating Didi.
   const muteBtn = P.$("#muteBtn");
   const showMute = (m) => { muteBtn.textContent = m ? "🔇" : "🔊"; muteBtn.setAttribute("aria-pressed", m); muteBtn.title = P.tx(m ? { en: "Voice is off: tap to hear Didi", hi: "आवाज़ बंद है: सुनने के लिए दबाओ" } : { en: "Voice is on: tap to turn it off", hi: "आवाज़ चालू है: बंद करने के लिए दबाओ" }); };
@@ -868,7 +993,7 @@ P.start = async function () {
     const m = !V.isMuted();
     V.setMuted(m);
     if (m) P.toast(P.tx({ en: "Voice off. Read Didi's words below.", hi: "आवाज़ बंद। दीदी की बातें नीचे पढ़ो।" }));
-    else P.say({ en: "Voice is on again.", hi: "आवाज़ फिर से चालू है।" }, { remember: false });
+    else P.toast(P.tx({ en: "🔊 Voice on", hi: "🔊 आवाज़ चालू" })); // a spoken line here would replace her lesson words
   });
   document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => { P.sound("tap"); P.runCommand(b.dataset.cmd); }));
   P.$("#askSend").addEventListener("click", sendAsk);

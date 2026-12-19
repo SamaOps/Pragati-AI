@@ -88,6 +88,8 @@ OPEN_SYSTEM = (
     "no websites, no brand advice.\n"
     "Questions about computers, phones, the internet, apps, staying safe online, school subjects, and general knowledge "
     "(geography, science, math, history) are welcome. If the question is unsafe or you are not sure, say only: {refusal}\n"
+    "Never answer about gods, religion, caste or politics, and never answer a single name or word that is not "
+    "a question: for those say only: {refusal}\n"
     "Never ask for personal details.\n"
     + DIDI_MANNER
 )
@@ -665,6 +667,34 @@ class Helper:
             return None if tried_online else self._online_answer(question, lang, hist, level)
         return self._usable(text, lang, refusal) or (None if tried_online else self._online_answer(question, lang, hist, level))
 
+    QWORD = re.compile(r"(^|\s)(kya|kaise|kyu|kyun|kyon|kahan|kab|kaun|kitna|kitne|what|how|why|where|when|which|who|"
+                       r"क्या|कैसे|क्यों|क्यूँ|कहाँ|कहां|कब|कौन|कितना|कितने)(?=\s|$|\?)", re.I)
+
+    @staticmethod
+    def _plain(text: str) -> str:
+        return " ".join(re.sub(r"[^\w\u0900-\u097F ]+", " ", (text or "").lower()).split())
+
+    def vague(self, question: str) -> bool:
+        """One or two words with no question in them ("Ganesh.", "computer"): something heard, not a question."""
+        from .ai_memory import key_of
+        words = self._plain(question).split()
+        return 0 < len(words) <= 2 and not self.QWORD.search(" ".join(words)) and len(key_of(question).split()) <= 2
+
+    def _not_for_ai(self, question: str, name: str, lang: str) -> dict | None:
+        """The child's own name, a word that is not a question, or a question about gods / religion / politics."""
+        m = self.safety.messages
+        q = self._plain(question)
+        if name and q and q in (self._plain(name), self._plain(name).split()[0]):
+            msg = m.get("name") or {"en": "Yes {name}, I am listening!", "hi": "हाँ {name}, मैं सुन रही हूँ!"}
+            return {"text": {k: v.replace("{name}", name) for k, v in msg.items()}, "source": "chat"}
+        if self.safety.about_beliefs(question):
+            return {"text": m.get("beliefs") or m["unknown"], "source": "chat"}
+        if self.vague(question):
+            shown = " ".join(question.strip().split())[:40].strip(" .!?।")
+            msg = m.get("vague") or m["unknown"]
+            return {"text": {k: v.replace("{q}", shown) for k, v in msg.items()}, "source": "chat", "vague": True}
+        return None
+
     def _within(self, fn, seconds: float, on_late=None):
         """fn() if it finishes in `seconds`, else None (fn keeps running; on_late(result) gets its late result)."""
         box: dict = {}
@@ -820,6 +850,11 @@ class Helper:
                     "simple": it.get("simple"), "example": it.get("example")}
         guess = r.get("alts", [])  # close but not sure (see qa.py rule 5): offered first
         alts = [self._brief(x) for x in guess[:2]]
+        # Nothing checked answers this. Before the AI guesses (a small model makes up facts), three cases it must not answer:
+        held = self._not_for_ai(question, name, lang)
+        if held:
+            pop = [x for x in self.qa.items if x["id"] in self.POPULAR and x not in guess]
+            return dict(held, alts=[self._brief(x) for x in (guess + pop)[:4]])
         # Not in the answer bank: an answer the AI gave before (and the teacher did not remove), else ask the AI.
         if self.memory is not None:
             saved = self.memory.find(question, lang)

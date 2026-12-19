@@ -324,6 +324,13 @@ class WinOS(DevOS):
         from ctypes import wintypes
 
         try:
+            # Check Windows user notification state (catches DirectX / exclusive fullscreen games cleanly).
+            quns = wintypes.DWORD()
+            if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(quns)) == 0:
+                if quns.value in (2, 3, 4):  # QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE
+                    h_fg = self.u32.GetForegroundWindow()
+                    if not h_fg or self._pid(h_fg) != self.my_pid:
+                        return True
             h = self.u32.GetForegroundWindow()
             if not h or self._pid(h) == self.my_pid or self._cls(h) in ("Progman", "WorkerW", "Shell_TrayWnd"):
                 return False

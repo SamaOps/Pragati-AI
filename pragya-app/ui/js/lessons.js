@@ -24,13 +24,30 @@
         <span class="runner" style="left:${(100 * run.i) / lesson.steps.length}%">${esc(S.student.avatar)}</span><span class="flag">🏁</span></div></div></div></div>
       <div class="stage"><p class="say-big" id="sayBig">${esc(P.tx(step.say).replace(/\{name\}/g, S.student.name))}</p><div id="body"></div></div>
       <div class="nav"><button class="btn ghost" id="prev" ${run.i === 0 ? "disabled" : ""}>← ${P.L("back")}</button>
+      <button class="btn ghost small" id="skipStep" title="${esc(P.tx(L2("Already know this? Skip this step", "पहले से आता है? यह कदम छोड़ो")))}">⏭️ ${esc(P.tx(L2("Skip", "छोड़ो")))}</button>
       <button class="btn" id="next" data-next disabled>${P.L("next")} →</button></div>`;
-    P.$("[data-back]").onclick = () => { S.run = null; P.go("level", lesson.chapter ? { id: lv.id, chapter: lesson.chapter, quiet: true } : { id: lv.id }); };
-    P.$("#prev").onclick = () => { run.i = Math.max(0, run.i - 1); P.render(true); };
+    P.$("[data-back]").onclick = () => { P.stopTalking(); S.run = null; P.go("level", lesson.chapter ? { id: lv.id, chapter: lesson.chapter, quiet: true } : { id: lv.id }); };
+    const stopAndClean = () => {
+      P.stopTalking();
+      if (S.busy && P.api.cancel_listen) P.api.cancel_listen();
+    };
+    const advance = () => { stopAndClean(); run.i++; P.render(true); };
+    P.$("#prev").onclick = () => { stopAndClean(); run.i = Math.max(0, run.i - 1); P.render(true); };
     const nextBtn = P.$("#next");
-    const unlock = (auto) => { nextBtn.disabled = false; nextBtn.classList.add("pulse"); if (auto) setTimeout(() => { if (S.run === run && nextBtn.isConnected) advance(); }, 1600); };
-    const advance = () => { run.i++; P.render(true); };
+    const skipBtn = P.$("#skipStep");
+    const unlock = (auto) => {
+      nextBtn.disabled = false;
+      nextBtn.classList.add("pulse");
+      if (skipBtn) skipBtn.classList.add("hidden");
+      if (auto) setTimeout(() => { if (S.run === run && nextBtn.isConnected) advance(); }, window.PragyaVoice && window.PragyaVoice.isMuted() ? 350 : 1400);
+    };
     nextBtn.onclick = advance;
+    if (skipBtn) skipBtn.onclick = () => {
+      P.sound("tap");
+      run.detail = Object.assign({}, run.detail, { skipped: (run.detail.skipped || 0) + 1 });
+      run.helped = true;
+      advance();
+    };
     const body = P.$("#body");
     const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview, points, tryit };
     P.setChips([{ icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
@@ -89,7 +106,7 @@
     // "next" by voice opens the next point until all are open
     S.hook = async (t) => { if (seen < last && P.matchIntent(t) === "next") { openOne(seen); return true; } return false; };
     if (ctx.announce) P.say(step.say, { remember: false }).then(() => { if (!seen && S.run === ctx.run && ctx.run.i === ctx.idx && S.screen === "lesson") openOne(0); });
-    setTimeout(() => ctx.unlock(false), 12000); // a child who has read enough can go on
+    setTimeout(() => ctx.unlock(false), 3000); // a child who has read enough can go on without waiting 12s
   }
   /* Something to do on the laptop or in the notebook; the child says when it is done. */
   function tryit(body, step, ctx) {
@@ -118,8 +135,9 @@
       }));
     }
     if (!ctx.announce) return ctx.unlock(false);
+    // Unlock Next right away so faster learners never lag waiting for Didi to finish talking.
+    ctx.unlock(false);
     P.say(step.say).then(() => {
-      ctx.unlock(false);
       if (S.run !== ctx.run || ctx.run.i !== ctx.idx || S.screen !== "lesson") return; // child already moved on
       // Two-way: every couple of steps (and before a task) she checks "समझ आया?"; otherwise she just
       // listens for a few seconds, so "आगे", "समझ नहीं आया" or a question work without a tap.
@@ -129,7 +147,6 @@
         P.checkUnderstood(() => { const b = P.$("[data-next]:not([disabled])"); if (b) b.click(); }, true);
       } else P.converse(5);
     });
-    setTimeout(() => ctx.unlock(false), 2500); // never block a child who cannot hear the audio
   }
 
   function quiz(body, step, ctx) {

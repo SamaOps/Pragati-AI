@@ -146,10 +146,16 @@ class Store:
                             "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name=?)", (t, t))
 
     def close(self) -> None:
+        """Waits for a query another thread is running (the sync), then closes. Closing in the middle of one
+        crashed Python itself (seen in the tests; the same could happen when the app closes during a sync)."""
+        got = self._lock.acquire(timeout=5.0) if hasattr(self, "_lock") else False
         try:
             self.db.close()
         except Exception:  # noqa: BLE001
             pass
+        finally:
+            if got:
+                self._lock.release()
 
     def __del__(self) -> None:
         self.close()
@@ -184,6 +190,11 @@ class Store:
         self.db.execute("CREATE INDEX IF NOT EXISTS ix_students_school ON students(school_udise)")
         if "last_active_at" not in {r[1] for r in self.db.execute("PRAGMA table_info(sessions)").fetchall()}:
             self.db.execute("ALTER TABLE sessions ADD COLUMN last_active_at TEXT")
+        dp_cols = {r[1] for r in self.db.execute("PRAGMA table_info(day_plans)").fetchall()}
+        if "target_json" not in dp_cols:
+            self.db.execute("ALTER TABLE day_plans ADD COLUMN target_json TEXT NOT NULL DEFAULT ''")
+        if "locked_at" not in dp_cols:
+            self.db.execute("ALTER TABLE day_plans ADD COLUMN locked_at TEXT NOT NULL DEFAULT ''")
         self.db.execute("UPDATE turns SET heard='' WHERE heard IS NOT NULL AND heard<>''")  # never keep what children said
         # Students made before the laptop had a school (or by an older version) belong to its school.
         udise = self.get_setting("school_udise") or ""
@@ -218,6 +229,17 @@ class Store:
             return self._all("SELECT * FROM students WHERE archived=0 ORDER BY created_at")
         return self._all("SELECT * FROM students WHERE archived=0 AND school_udise=? ORDER BY created_at",
                          (self.school_udise(),))
+
+    def student_cards(self) -> dict:
+        """For the "who is learning today?" page: each child's stars, lessons done, days studied and last day."""
+        out: dict = {}
+        for r in self._all("SELECT student_id AS s, COALESCE(SUM(CASE WHEN status='done' THEN stars END),0) AS stars, "
+                           "SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) AS done FROM progress GROUP BY student_id"):
+            out.setdefault(r["s"], {}).update(stars=int(r["stars"] or 0), done=int(r["done"] or 0))
+        for r in self._all("SELECT student_id AS s, COUNT(DISTINCT substr(created_at,1,10)) AS days, MAX(created_at) AS last "
+                           "FROM attempts GROUP BY student_id"):
+            out.setdefault(r["s"], {}).update(days=int(r["days"] or 0), last=(r["last"] or "")[:10])
+        return out
 
     def student(self, sid: str) -> dict | None:
         rows = self._all("SELECT * FROM students WHERE id=?", (sid,))
@@ -496,6 +518,27 @@ class Store:
         self.enqueue_sync("day", {"student_id": sid, "day": day, "lessons": int(lessons), "goal_next": goal_next[:120],
                                   "warmup": warmup, "at": t})
 
+    def lock_day_target(self, sid: str, day: str, plan: dict) -> dict:
+        """Lock a structured daily target for `day` (usually tomorrow) so the child starts right there."""
+        if not self.student(sid) or not isinstance(plan, dict):
+            return {"ok": False}
+        clean_plan = {
+            "id": str(plan.get("id") or "custom")[:40],
+            "title": plan.get("title") if isinstance(plan.get("title"), dict) else str(plan.get("title") or "")[:120],
+            "items": [
+                {k: it.get(k) for k in ("kind", "id", "title", "minutes") if k in it}
+                for it in (plan.get("items") or [])[:5]
+                if isinstance(it, dict)
+            ],
+        }
+        t = now()
+        raw = json.dumps(clean_plan, ensure_ascii=False)
+        self._exec("INSERT INTO day_plans(student_id,day,target_json,locked_at) VALUES(?,?,?,?) "
+                   "ON CONFLICT(student_id,day) DO UPDATE SET target_json=?, locked_at=?",
+                   (sid, str(day)[:10], raw, t, raw, t))
+        self.enqueue_sync("day_lock", {"student_id": sid, "day": str(day)[:10], "plan": clean_plan, "at": t})
+        return {"ok": True, "day": str(day)[:10], "plan": clean_plan, "locked_at": t}
+
     def mark_warmup(self, sid: str, day: str, warmup: str) -> None:
         self._exec("INSERT INTO day_plans(student_id,day,warmup) VALUES(?,?,?) "
                    "ON CONFLICT(student_id,day) DO UPDATE SET warmup=?", (sid, day, warmup[:40], warmup[:40]))
@@ -515,12 +558,37 @@ class Store:
             streak += 1
             d -= timedelta(days=1)
         lessons_today = self._all("SELECT COUNT(DISTINCT lesson_id) AS n FROM attempts WHERE student_id=? AND passed=1 "
+                                  "AND lesson_id NOT LIKE 'mission:%' AND lesson_id NOT LIKE 'guide:%' "
+                                  "AND lesson_id NOT LIKE 'day1:%' "  # the Day 1 tour is not a lesson
                                   "AND substr(created_at,1,10)=?", (sid, today))[0]["n"]
-        plan = self._all("SELECT * FROM day_plans WHERE student_id=? AND day<? AND goal_next IS NOT NULL "
+        missions_done = [r["lesson_id"].split(":", 1)[1] for r in self._all(
+            "SELECT lesson_id FROM progress WHERE student_id=? AND status='done' AND lesson_id LIKE 'mission:%'", (sid,))]
+        missions_today = self._all("SELECT COUNT(DISTINCT lesson_id) AS n FROM attempts WHERE student_id=? AND passed=1 "
+                                   "AND lesson_id LIKE 'mission:%' AND substr(created_at,1,10)=?", (sid, today))[0]["n"]
+        tour_done = bool(self._all("SELECT 1 FROM progress WHERE student_id=? AND status='done' "
+                                   "AND lesson_id IN ('guide:desktop_tour','day1:tour')", (sid,)))
+        plan = self._all("SELECT * FROM day_plans WHERE student_id=? AND day<? AND goal_next IS NOT NULL AND goal_next<>'' "
                          "ORDER BY day DESC LIMIT 1", (sid, today))
         todays = self._all("SELECT * FROM day_plans WHERE student_id=? AND day=?", (sid, today))
+        future = self._all("SELECT day, target_json, locked_at FROM day_plans WHERE student_id=? AND day>? "
+                           "AND locked_at<>'' AND target_json<>'' ORDER BY day ASC LIMIT 1", (sid, today))
+        locked_target = None
+        if todays and todays[0].get("target_json"):
+            try:
+                locked_target = json.loads(todays[0]["target_json"])
+            except ValueError:
+                locked_target = None
+        tomorrow_locked = None
+        if future:
+            try:
+                tomorrow_locked = {"day": future[0]["day"], "plan": json.loads(future[0]["target_json"]),
+                                   "locked_at": future[0]["locked_at"]}
+            except ValueError:
+                tomorrow_locked = None
         st = self.student(sid) or {}
         return {"streak": streak, "lessons_today": lessons_today, "badges": self.badges(sid),
+                "missions_done": missions_done, "missions_today": missions_today, "tour_done": tour_done,
+                "locked_target": locked_target, "tomorrow_locked": tomorrow_locked,
                 "wpm": self.skill_history(sid, "typing", "wpm", 12),
                 "accuracy": self.skill_history(sid, "typing", "accuracy", 12),
                 "surveys": [r["wave"] for r in self._all("SELECT wave FROM surveys WHERE student_id=?", (sid,))],
@@ -534,6 +602,18 @@ class Store:
                     "SELECT COALESCE(SUM(value),0) AS m FROM skill_scores WHERE student_id=? AND skill='typing' "
                     "AND metric='minutes' AND substr(created_at,1,10)=?", (sid, today))[0]["m"],
                 "typing_days": self.typing_days(sid),
+                # days the child studied (a lesson, a task or typing): "Day 5" of their course
+                "study_days": self._all(
+                    "SELECT COUNT(DISTINCT d) AS n FROM (SELECT substr(created_at,1,10) AS d FROM attempts WHERE student_id=? "
+                    "UNION SELECT substr(created_at,1,10) FROM skill_scores WHERE student_id=? AND skill='typing')", (sid, sid))[0]["n"],
+                # lessons finished for the first time today: today's plan is made without them, so it stays the same all day
+                "new_today": [r["lesson_id"] for r in self._all(
+                    "SELECT lesson_id FROM attempts WHERE student_id=? AND passed=1 GROUP BY lesson_id "
+                    "HAVING substr(MIN(created_at),1,10)=?", (sid, today))],
+                "studied_today": bool(self._all(
+                    "SELECT 1 FROM attempts WHERE student_id=? AND substr(created_at,1,10)=? UNION "
+                    "SELECT 1 FROM skill_scores WHERE student_id=? AND skill='typing' AND substr(created_at,1,10)=? LIMIT 1",
+                    (sid, today, sid, today))),
                 "typing": self.typing_stats(sid, today),
                 "coach_today": self._all("SELECT COUNT(*) AS n FROM skill_scores WHERE student_id=? AND skill IN ('prompt','coach') "
                                          "AND substr(created_at,1,10)=?", (sid, today))[0]["n"],
@@ -834,13 +914,17 @@ class Store:
             sess = self._all("SELECT started_at FROM sessions WHERE student_id=?", (s["id"],))
             last = max([a["created_at"] for a in att] + [x["started_at"] for x in sess] + [s["created_at"]])
             done = [p for p in prog.values() if p["status"] == "done"]
+            lesson_done = [p for p in done if not p["lesson_id"].startswith(("mission:", "guide:", "day1:"))]
             mine = class_lessons.get(int(s["cls"] or 0), [])
-            counted = [p for p in done if p["lesson_id"] not in of_a_class or p["lesson_id"] in mine]
+            counted = [p for p in lesson_done if p["lesson_id"] not in of_a_class or p["lesson_id"] in mine]
+            missions_done = sum(1 for p in done if p["lesson_id"].startswith("mission:"))
+            tour_done = any(p["lesson_id"] in ("guide:desktop_tour", "day1:tour") for p in done)
             stuck = [lid for lid, p in prog.items() if p["status"] != "done" and p["attempts"] >= 3]
             inactive = datetime.fromisoformat(last) < week_ago
             rows.append({
                 "id": s["id"], "name": s["name"], "cls": s["cls"], "avatar": s["avatar"], "lang": s["lang"],
                 "lessons_done": len(counted), "lessons_total": lesson_count + len(mine),
+                "missions_done": missions_done, "tour_done": tour_done,
                 "stars": sum(p["stars"] for p in done), "sessions": len(sess), "last_active": last[:10],
                 "flag": "inactive" if inactive else ("stuck:" + stuck[0] if stuck else ""),
             })

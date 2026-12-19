@@ -22,6 +22,11 @@ FILLER = {
 }
 
 
+def too_short(question: str) -> bool:
+    """One or two words ("Ganesh.") are not a question: an AI answer to them is a guess, never kept or reused."""
+    return len(clean(question).split()) <= 2 and len(key_of(question).split()) <= 1
+
+
 def key_of(question: str) -> str:
     words = [w for w in clean(question).split() if w not in FILLER]
     return " ".join(sorted(set(words)))
@@ -35,6 +40,8 @@ class AiMemory:
             self.items: list[dict] = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             self.items = []
+        # Answers saved for a lone word before this rule ("Ganesh." got a made-up story) are not used again.
+        self.items = [it for it in self.items if not too_short(it.get("q", ""))]
 
     def _save(self) -> None:
         tmp = self.path.with_suffix(".tmp")
@@ -43,7 +50,7 @@ class AiMemory:
 
     def find(self, question: str, lang: str) -> dict | None:
         k = key_of(question)
-        if not k:
+        if not k or too_short(question):
             return None
         with self._lock:
             for it in self.items:
@@ -54,6 +61,8 @@ class AiMemory:
         return None
 
     def add(self, question: str, answer: str, lang: str, model: str = "") -> dict:
+        if too_short(question):
+            return {}
         with self._lock:
             it = {"id": f"a{int(time.time() * 1000)}", "q": question.strip()[:200], "key": key_of(question),
                   "lang": lang, "a": answer, "status": "new", "asked": 1, "model": model,

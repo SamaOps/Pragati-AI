@@ -237,12 +237,21 @@ export async function prewarm(texts, language) {
 // ---------- Playing ----------
 
 // Only one thing is spoken at a time: a new speak() stops the previous one.
-let currentSpeech = null; // { stopped, audio, finish }
+let currentSpeech = null;
+let isMuted = false; // { stopped, paused, resumeResolvers, audio, finish }
 
-function playWavBlob(wavBlob, speech) {
+function waitIfPaused(speech) {
+  if (!speech || speech.stopped || !speech.paused) return Promise.resolve();
+  return new Promise((resolve) => { speech.resumeResolvers.push(resolve); });
+}
+
+function playWavBlob(wavBlob, speech, rate = 1.0) {
   return new Promise((resolve) => {
     const audioUrl = URL.createObjectURL(wavBlob);
     const audio = new Audio(audioUrl);
+    audio.muted = isMuted;
+    const safeRate = Math.max(0.75, Math.min(1.6, Number(rate) || 1.0));
+    audio.playbackRate = safeRate;
     speech.audio = audio;
     const done = () => {
       URL.revokeObjectURL(audioUrl);
@@ -251,39 +260,67 @@ function playWavBlob(wavBlob, speech) {
       resolve();
     };
     speech.finishCurrentSentence = done; // lets stopSpeaking() end the wait at once
-    audio.onended = done;
+    audio.onended = () => {
+      // Do not advance if paused right at the end of a sentence; pause gate handles waiting.
+      if (speech.paused && !speech.stopped) {
+        waitIfPaused(speech).then(done);
+      } else {
+        done();
+      }
+    };
     audio.onerror = () => done();
-    audio.play().catch((error) => {
-      // Browsers block sound until the user has clicked or tapped the page.
-      speech.playError = new Error('Swara voice: the browser blocked audio. Call speak() after a click or tap. (' + error.message + ')');
-      done();
-    });
+    const startPlay = () => {
+      if (speech.stopped) return done();
+      audio.play().catch((error) => {
+        // Browsers block sound until the user has clicked or tapped the page.
+        speech.playError = new Error('Swara voice: the browser blocked audio. Call speak() after a click or tap. (' + error.message + ')');
+        done();
+      });
+    };
+    if (speech.paused) waitIfPaused(speech).then(startPlay);
+    else startPlay();
   });
 }
 
-export async function speak(text, language) {
+export async function speak(text, language, rate = 1.0) {
   checkLanguage(language);
   stopSpeaking();
   const sentences = splitIntoSentences(String(text || ''));
   if (sentences.length === 0) return;
 
-  const speech = { stopped: false, audio: null, finishCurrentSentence: null, playError: null };
+  const speech = { stopped: false, paused: false, resumeResolvers: [], audio: null, finishCurrentSentence: null, playError: null };
   currentSpeech = speech;
   try {
     const voice = await getVoice(language);
-    // Start making every sentence now (the worker does them in order), so the
-    // next one is usually ready by the time the current one finishes playing.
-    const wavPromises = sentences.map((sentence) => synthesizeRemembered(voice, language, sentence, () => speech.stopped));
-    wavPromises.forEach((promise) => promise.catch(() => {})); // errors are reported below, not as "unhandled"
+    if (speech.stopped) return;
+    // Synthesize lazily (current + 1 lookahead sentence), so fast navigation does not queue an entire
+    // paragraph into the WASM worker and stall the next screen's speech.
+    const synthAt = (idx) => {
+      if (idx >= sentences.length) return null;
+      const p = synthesizeRemembered(voice, language, sentences[idx], () => speech.stopped);
+      p.catch(() => {});
+      return p;
+    };
+    let nextPromise = synthAt(0);
 
-    for (let i = 0; i < wavPromises.length; i++) {
-      const wavBlob = await wavPromises[i];
+    for (let i = 0; i < sentences.length; i++) {
+      const currentPromise = nextPromise || synthAt(i);
+      nextPromise = (i + 1 < sentences.length) ? synthAt(i + 1) : null;
+      const wavBlob = await currentPromise;
+      if (speech.stopped || !wavBlob) return;
+      await waitIfPaused(speech);
       if (speech.stopped) return;
-      await playWavBlob(wavBlob, speech);
+      await playWavBlob(wavBlob, speech, rate);
       if (speech.playError) throw speech.playError;
       if (speech.stopped) return;
+      await waitIfPaused(speech);
+      if (speech.stopped) return;
       // A pause after each sentence (longer after an instruction): one idea at a time, time to do it.
-      if (i < wavPromises.length - 1) await new Promise((resolve) => setTimeout(resolve, pauseAfter(sentences[i], language)));
+      if (i < sentences.length - 1) {
+        const basePause = pauseAfter(sentences[i], language);
+        const scaledPause = Math.round(basePause / Math.max(0.8, Math.min(1.5, Number(rate) || 1.0)));
+        await new Promise((resolve) => setTimeout(resolve, scaledPause));
+      }
       if (speech.stopped) return;
     }
   } finally {
@@ -291,9 +328,39 @@ export async function speak(text, language) {
   }
 }
 
+export function pauseSpeaking() {
+  if (!currentSpeech || currentSpeech.stopped || currentSpeech.paused) return false;
+  currentSpeech.paused = true;
+  if (currentSpeech.audio && !currentSpeech.audio.paused) currentSpeech.audio.pause();
+  return true;
+}
+
+export function resumeSpeaking() {
+  if (!currentSpeech || currentSpeech.stopped || !currentSpeech.paused) return false;
+  currentSpeech.paused = false;
+  const resolvers = currentSpeech.resumeResolvers.splice(0);
+  resolvers.forEach((fn) => { try { fn(); } catch (e) {} });
+  if (currentSpeech.audio && currentSpeech.audio.paused) {
+    currentSpeech.audio.play().catch(() => {});
+  }
+  return true;
+}
+
+export function setMuted(on) {
+  isMuted = !!on;
+  if (currentSpeech && currentSpeech.audio) currentSpeech.audio.muted = isMuted;
+}
+
+export function isPaused() {
+  return !!(currentSpeech && currentSpeech.paused && !currentSpeech.stopped);
+}
+
 export function stopSpeaking() {
   if (!currentSpeech) return;
   currentSpeech.stopped = true;
+  currentSpeech.paused = false;
+  const resolvers = currentSpeech.resumeResolvers.splice(0);
+  resolvers.forEach((fn) => { try { fn(); } catch (e) {} });
   if (currentSpeech.audio) currentSpeech.audio.pause();
   if (currentSpeech.finishCurrentSentence) currentSpeech.finishCurrentSentence();
   currentSpeech = null;

@@ -69,6 +69,9 @@ class SingleInstance:
                 self.ok = False
 
 
+QUIET_RESTART = "--quiet-restart"  # after a crash: come back as the small silent circle, not talking
+
+
 def _child_cmd(argv: list[str]) -> list[str]:
     if getattr(sys, "frozen", False):
         return [sys.executable, *argv]
@@ -80,7 +83,7 @@ def supervise(argv: list[str], log: logging.Logger, sleep=time.sleep, run=subpro
     env = dict(os.environ, **{CHILD_ENV: "1"})
     crashes: list[float] = []
     while True:
-        code = run(_child_cmd(argv), env=env)
+        code = run(_child_cmd(argv if not crashes else [*argv, QUIET_RESTART]), env=env)
         if code == 0:
             return 0
         now = time.time()

@@ -264,6 +264,10 @@ class ProductionAITests(unittest.TestCase):
             _t.sleep(0.2)
         self.assertTrue(any(st.get("mode") == "tick" for st in ui), "watcher should tick by itself")
         self.assertIn("rename_file", ag.missions_done())
+        for _ in range(20):  # the offer comes a moment after the tick, on the watcher's thread
+            if ag.pending:
+                break
+            _t.sleep(0.1)
         self.assertEqual(ag.pending[0], "mission")  # offers the next task
         self.assertNotEqual(ag.next_mission()["id"], "rename_file")
         # "सिखाओ" during a mission starts the step-by-step guide (or a hint)

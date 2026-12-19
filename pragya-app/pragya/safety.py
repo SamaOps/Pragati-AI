@@ -16,6 +16,7 @@ class Safety:
         self._block = self._compile(cfg["block"])
         self._selfharm = self._compile(cfg["selfharm"])
         self._personal = self._compile(cfg["personal"])
+        self._beliefs = self._compile(cfg.get("beliefs") or ["\u0000"])
 
     @staticmethod
     def _compile(words: list[str]):
@@ -33,6 +34,10 @@ class Safety:
         if self._personal.search(t):
             return "personal"
         return None
+
+    def about_beliefs(self, text: str) -> bool:
+        """Gods, religion, caste, political leaders: a fine question, but one the offline AI answers wrongly."""
+        return bool(self._beliefs.search((text or "").lower()))
 
     def check_output(self, text: str, max_sentences: int = 3) -> bool:
         t = (text or "").strip()

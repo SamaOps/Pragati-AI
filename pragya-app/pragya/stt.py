@@ -95,6 +95,10 @@ def prompt_echo(text: str, conf: float) -> bool:
     """With nothing clear to hear, Whisper repeats its own hint list ("ब्राउज़र, नोटप्यूटर, माउस")."""
     if garbled_hints(text):
         return True
+    if conf < 0.45 and mostly_hints(text):  # unsure only: a clear list of different words can be a real answer
+        return True
+    if conf < 0.35 and only_hints(text):  # "ब्राउज़र, माउस।" from a quiet room: two hint words and nothing else
+        return True
     if conf >= 0.45:
         # A noisy room can also give a "sure" echo: only hint words (or pieces of them), said over and over
         # ("ब्राउज़र, वाई-फ़ाई, वाई-फ़ाई, ब्राउज़र, वाईटर, वाईटर"). A real answer has other words or no repeats.
@@ -114,6 +118,48 @@ def whisper_garbage(text: str) -> bool:
         return True
     words = t.split()
     return len(words) >= 4 and max(words.count(w) for w in set(words)) >= len(words) * 0.5
+
+
+# What Whisper "hears" in near-silence or room noise: lines from the videos it learned on, not the child.
+# (On 18 Dec a 1.5 s clip with no clear speech came out as "Good morning, everybody.")
+PHANTOMS = re.compile(
+    r"^(good morning,? everybody|good morning everyone|hello everyone|hi everyone|thanks? (you )?for watching|"
+    r"please subscribe|subscribe( to (my|our|the) channel)?|like and subscribe|see you (in the )?next (video|time)|"
+    r"thank you( very much)?|thanks|bye( bye)?|you|hmm+|"
+    r"धन्यवाद|शुक्रिया|हमारे चैनल को सब्सक्राइब करें|सब्सक्राइब करें|वीडियो देखने के लिए धन्यवाद)[.!।\s]*$", re.I)
+
+
+_TOK = re.compile(r"[\w\u0900-\u097F]+")
+
+
+def _toks(text: str) -> list[str]:
+    return [t for t in _TOK.findall((text or "").lower()) if len(t) > 1]
+
+
+def mostly_hints(text: str) -> bool:
+    """Most words are (pieces of) hint words: "ब्राउज़र, वाईटर, माउस।" (18 Dec) slipped past the checks above and
+    showed as what the child said. Three or more words, three in four from the hint list."""
+    words = _toks(text)
+    if len(words) < 3:  # "वाईफाई पासवर्ड" is a real two-word question
+        return False
+    hint = set(_toks(HINDI_PROMPT + " " + ENGLISH_PROMPT + " वाई फ़ाई"))  # only the computer words, never "kya" or "hai"
+    near = lambda w: w in hint or any(len(h) >= 3 and len(w) >= 3 and w.startswith(h[:3]) for h in hint)  # noqa: E731
+    return sum(near(w) for w in words) >= max(2, 0.75 * len(words))
+
+
+def only_hints(text: str) -> bool:
+    """Every word (one or two words) is a hint word or a broken copy of one."""
+    words = _toks(text)
+    if not words or len(words) > 2:
+        return False
+    hint = set(_toks(HINDI_PROMPT + " " + ENGLISH_PROMPT + " वाई फ़ाई"))
+    return all(w in hint or _garbled_hint(w) for w in words)
+
+
+def whisper_phantom(text: str, secs: float, conf: float) -> bool:
+    """A stock phrase from a short, unsure clip: Whisper made it up. A clear "thank you" (sure, longer) is kept."""
+    t = " ".join((text or "").split())
+    return bool(t) and secs < 3.0 and conf < 0.7 and bool(PHANTOMS.match(t))
 
 
 def find_model(models_dir: Path, lang: str) -> Path | None:
@@ -181,6 +227,70 @@ def _rms_energy(pcm_bytes: bytes) -> float:
     return math.sqrt(sq / n)
 
 
+def preprocess_pcm(pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE, denoise: bool = True) -> bytes:
+    """Clean 16-bit mono PCM before STT: remove DC & <85 Hz fan/desk hum, reduce steady room noise,
+    and normalize quiet near-field speech without clipping. Falls back safely if numpy is unavailable."""
+    if not pcm_bytes or len(pcm_bytes) < 640:
+        return pcm_bytes
+    try:
+        import numpy as np
+    except Exception:  # noqa: BLE001
+        return pcm_bytes
+
+    x = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+    if len(x) < 512:
+        return pcm_bytes
+    x = x - float(np.mean(x))
+
+    # 1. Remove sub-85 Hz rumble (laptop fans, desk bumps, AC hum) via smooth frequency-domain high-pass.
+    spec = np.fft.rfft(x)
+    freqs = np.fft.rfftfreq(len(x), d=1.0 / sample_rate)
+    hp = np.ones_like(freqs)
+    hp[freqs < 85.0] = 0.0
+    band = (freqs >= 85.0) & (freqs < 120.0)
+    hp[band] = 0.5 * (1.0 - np.cos(np.pi * (freqs[band] - 85.0) / 35.0))
+    x = np.fft.irfft(spec * hp, n=len(x)).astype(np.float32)
+
+    # 2. Gentle frame-wise spectral noise reduction using the quietest 20% of 25ms frames. Only in a noisy room
+    #    and only when the clip starts with room sound: otherwise the "quietest" frames are the child's own voice
+    #    (a short "haan") and cleaning would weaken the very speech we need. Whisper copes with mild noise itself.
+    win = 400
+    hop = 160
+    n_frames = 1 + (len(x) - win) // hop
+    if denoise and n_frames >= 6:
+        idx = np.arange(win)[None, :] + np.arange(n_frames)[:, None] * hop
+        frames = x[idx]
+        rms_f = np.sqrt(np.mean(frames * frames, axis=1))
+        q_count = max(1, n_frames // 5)
+        quiet_idx = np.argpartition(rms_f, q_count)[:q_count]
+        hann = np.hanning(win).astype(np.float32)
+        mag = np.abs(np.fft.rfft(frames * hann, axis=1))
+        noise_mag = np.median(mag[quiet_idx], axis=0, keepdims=True)
+        # Only suppress steady background hum; keep consonants and quiet vowels intact (floor 0.30).
+        full_spec = np.fft.rfft(frames * hann, axis=1)
+        gain = np.maximum(0.30, 1.0 - 0.65 * (noise_mag / (np.abs(full_spec) + 1e-7)))
+        cleaned = np.fft.irfft(full_spec * gain, n=win, axis=1)
+        out = np.zeros_like(x)
+        wsum = np.zeros_like(x)
+        for fi in range(n_frames):
+            s = fi * hop
+            out[s:s + win] += cleaned[fi] * hann
+            wsum[s:s + win] += hann * hann
+        valid = wsum > 1e-6
+        x[valid] = out[valid] / wsum[valid]
+
+    # 3. Gentle gain for quiet student microphones (target RMS ~0.08, capped at 5x, soft-limited).
+    rms = float(np.sqrt(np.mean(x * x)))
+    if rms > 0.002:
+        g = min(5.0, max(1.0, 0.08 / rms))
+        x = x * g
+        peak = float(np.max(np.abs(x)))
+        if peak > 0.95:
+            x = x * (0.95 / peak)
+
+    return np.clip(x * 32767.0, -32768, 32767).astype(np.int16).tobytes()
+
+
 def _pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE) -> bytes:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
@@ -226,6 +336,7 @@ class STT:
         self._pinned = bool(whisper_model)  # the teacher chose a model in pragya.config.json: never switch it
         self._speed_file = Path(speed_file) if speed_file else None
         self._ratios: list[float] = []
+        self._speed = 0.0  # seconds of work per second of speech, averaged (0 = not measured yet)
         self._slow_hint = False
         self._load_speed_choice()
         self._whisper_cli = self._find_whisper_cli()
@@ -256,6 +367,7 @@ class STT:
         self._ok = self._audio_ok and (self._vosk_ok or self._whisper_available())
         self._jobs: queue.Queue = queue.Queue()
         self._cancel = threading.Event()
+        self._finish = threading.Event()
         self._wake_cfg: dict | None = None
         self._last_pcm: tuple[str, bytes] | None = None
         self._thread = threading.Thread(target=self._run, name="mic", daemon=True)
@@ -387,7 +499,11 @@ class STT:
 
     def _note_speed(self, work_s: float, speech_s: float) -> None:
         """After each hearing: if this laptop keeps taking much longer than the child spoke, step down a size."""
-        if speech_s < 1.0 or self._pinned or not self._whisper_path:
+        if speech_s < 1.0 or not self._whisper_path:
+            return
+        r = work_s / speech_s
+        self._speed = r if not self._speed else 0.6 * self._speed + 0.4 * r
+        if self._pinned:
             return
         self._ratios = (self._ratios + [work_s / speech_s])[-self.SPEED_SAMPLES:]
         if len(self._ratios) < self.SPEED_SAMPLES or sorted(self._ratios)[len(self._ratios) // 2] <= self.SLOW_RATIO:
@@ -468,6 +584,7 @@ class STT:
             return {"ok": False, "error": "speech recognition not installed", "text": ""}
         fut: Future = Future()
         self._cancel.clear()
+        self._finish.clear()
         self._jobs.put((
             "listen",
             dict(lang=lang, phrases=phrases, max_seconds=max_seconds, on_partial=on_partial, mode=mode,
@@ -500,6 +617,10 @@ class STT:
 
     def cancel(self) -> None:
         self._cancel.set()
+
+    def finish(self) -> None:
+        """Stop capturing audio early and transcribe what the student already said."""
+        self._finish.set()
 
     def set_wake(
         self,
@@ -595,28 +716,40 @@ class STT:
         last_partial = ""
         t0 = time.time()
         last_voice_t = t0
-        noise_floor = 250.0
-        pcm = bytearray()
+        noise_floor = 220.0
+        chunks: list[tuple[bytes, bool, float]] = []
+        first_voiced_idx: int | None = None
+        last_voiced_idx: int | None = None
         self._last_pcm = None
         if self._vad:
             self._vad.reset()
 
         with self._stream() as stream:
-            while time.time() - t0 < max_seconds and not self._cancel.is_set():
+            while time.time() - t0 < max_seconds and not self._cancel.is_set() and not self._finish.is_set():
                 data, _ = stream.read(BLOCK_FRAMES)
                 chunk = bytes(data)
-                pcm += chunk
-
                 rms = _rms_energy(chunk)
-                if not heard_speech:
-                    noise_floor = 0.85 * noise_floor + 0.15 * min(rms, 400.0)
-                speech_thresh = max(120.0, noise_floor * 1.8)
 
-                # Silero knows speech from noise; loudness is only the fallback when its model is missing.
-                voiced = self._vad.is_speech(chunk) if self._vad else rms > speech_thresh
-                if voiced:
+                # Dual-gate VAD: Silero separates speech from steady hum, while the dynamic SNR gate
+                # stops quiet background chatter in noisy classrooms from resetting end-of-speech.
+                if self._vad:
+                    vad_th = 0.60 if noise_floor > 450.0 else 0.50
+                    vad_hit = self._vad.is_speech(chunk, threshold=vad_th)
+                    energy_hit = rms > max(110.0, noise_floor * 1.45)
+                    voiced = vad_hit and (energy_hit or not heard_speech)
+                else:
+                    voiced = rms > max(130.0, noise_floor * 1.8)
+
+                if not voiced:
+                    noise_floor = 0.85 * noise_floor + 0.15 * min(rms, 900.0)
+                else:
+                    if first_voiced_idx is None:
+                        first_voiced_idx = len(chunks)
+                    last_voiced_idx = len(chunks)
                     heard_speech = True
                     last_voice_t = time.time()
+
+                chunks.append((chunk, voiced, rms))
 
                 # Live partial feedback via Vosk even when final pass uses Whisper
                 if rec is not None:
@@ -625,7 +758,7 @@ class STT:
                         if res.get("text", "").strip() and res["text"] != "[unk]":
                             if not use_whisper:
                                 if not phrases:
-                                    self._last_pcm = (lang, bytes(pcm))
+                                    self._last_pcm = (lang, b"".join(c for c, _, _ in chunks))
                                 out = self._pack(res)
                                 out["engine"] = "vosk"
                                 return out
@@ -635,41 +768,71 @@ class STT:
                             last_partial = partial
                             if not self._vad:  # Vosk also "hears" words in noise; trust Silero when we have it
                                 heard_speech, last_voice_t = True, time.time()
+                                if first_voiced_idx is None:
+                                    first_voiced_idx = len(chunks) - 1
+                                last_voiced_idx = len(chunks) - 1
                             if on_partial:
                                 try:
                                     on_partial(partial)
                                 except Exception:  # noqa: BLE001
                                     pass
 
-                # VAD end-of-speech: 850ms silence after speech started
+                # End of speech: about 1 s of silence after speech started (children pause while they think)
                 now = time.time()
-                if heard_speech and (now - last_voice_t) > 0.85 and (now - t0) > 1.0:
+                if heard_speech and (now - last_voice_t) > 0.95 and (now - t0) > 0.9:
                     break
-                # Give up early if nobody spoke in the first 5 seconds
-                if not heard_speech and (now - t0) > 5.0:
+                # Give up early if nobody spoke in the first 5.5 seconds
+                if not heard_speech and (now - t0) > 5.5:
                     break
 
-        pcm_bytes = bytes(pcm)
+        if self._cancel.is_set():
+            return {"ok": True, "text": "", "cancelled": True, "conf": 0.0, "seconds": 0.0, "words": [], "engine": "cancelled"}
+
+        # If the child tapped "Done" manually, keep whatever audio had real voice/energy.
+        if self._finish.is_set() and not heard_speech and any(r > max(120.0, noise_floor * 1.25) for _, _, r in chunks):
+            heard_speech = True
+            first_voiced_idx = 0
+            last_voiced_idx = len(chunks) - 1
+
+        # Trim to active speech (+2 chunks = 500ms pre-roll, +1 chunk tail) so room chatter before/after is dropped.
+        if first_voiced_idx is not None and last_voiced_idx is not None:
+            active_chunks = chunks[max(0, first_voiced_idx - 2): min(len(chunks), last_voiced_idx + 2)]
+        else:
+            active_chunks = chunks
+
+        raw_pcm = b"".join(c for c, _, _ in active_chunks)
+        voiced_rms = [r for _, v, r in active_chunks if v]
+        speech_rms = (sum(voiced_rms) / len(voiced_rms)) if voiced_rms else (_rms_energy(raw_pcm) if raw_pcm else 0.0)
+        snr = round(speech_rms / max(noise_floor, 1.0), 2)
+        noisy = noise_floor > 480.0 and snr < 2.2
+
+        # Clean only a noisy room's audio, and only when there is room sound before the voice to learn the noise from.
+        lead_in = first_voiced_idx is not None and first_voiced_idx >= 2
+        pcm_bytes = preprocess_pcm(raw_pcm, denoise=noise_floor > 320.0 and lead_in) if heard_speech and raw_pcm else raw_pcm
         if not phrases and heard_speech:
             self._last_pcm = (lang, pcm_bytes)
 
-        # 1. A short command? Matching against the command list is far more reliable than free listening
-        #    (tested 9 Dec: 18/20 spoken commands right, Whisper-small 9/20).
-        if commands and heard_speech and mode not in ("read_aloud", "read", "b2", "b3"):
+        speech_secs = len(pcm_bytes) / (SAMPLE_RATE * 2)
+        # 1. A short command? Matching against the command list is reliable for short utterances (<= 2.8 s),
+        #    while longer questions go straight to Whisper so words inside a question don't hijack as commands.
+        if commands and heard_speech and speech_secs <= 2.8 and mode not in ("read_aloud", "read", "b2", "b3"):
             cmd = self.hear_commands(pcm_bytes, lang, commands)
             if cmd:
+                cmd["noisy"] = noisy
                 return cmd
 
         if use_whisper and heard_speech:
             w_res = self._transcribe_whisper(pcm_bytes, lang, mode, hints)
             if w_res.get("ok") and w_res.get("text"):
+                w_res["noisy"] = noisy
                 return w_res
 
         if rec is not None:
             out = self._pack(json.loads(rec.FinalResult()))
             out["engine"] = "vosk"
+            out["noisy"] = noisy
             return out
-        return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "none"}
+        return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "none", "noisy": noisy}
 
     @property
     def vocab(self):
@@ -714,9 +877,11 @@ class STT:
                         initial_prompt=try_prompt,
                         temperature=0.0,
                         # Short answers ("हाँ", "माउस") are where it went wrong; a wider search costs little there.
-                        beam_size=beam or (5 if secs < 3.0 else 2),
+                        beam_size=beam or (2 if secs < 3.0 else 1),
                         condition_on_previous_text=False,
                         vad_filter=True,
+                        no_speech_threshold=0.6,
+                        log_prob_threshold=-1.0,
                         word_timestamps=True,
                         max_new_tokens=max_tokens,
                         repetition_penalty=1.1,
@@ -727,7 +892,7 @@ class STT:
                     for s in segs:
                         for w in getattr(s, "words", None) or []:
                             wds.append({"w": w.word.strip(), "c": round(float(getattr(w, "probability", 0.9)), 2)})
-                    cf = round(sum(w["c"] for w in wds) / len(wds), 2) if wds else 0.85
+                    cf = round(sum(w["c"] for w in wds) / len(wds), 2) if wds else 0.45
                     return txt, cf, wds, getattr(info, "language", try_lang)
 
                 def _score(txt: str, cf: float) -> tuple[str, float]:
@@ -742,7 +907,10 @@ class STT:
                 # Children mix Hindi and English whatever language they chose: Hinglish forced into English
                 # came out as "My bike got hit" for "wifi kya hai", English forced into Hindi as noise.
                 # If the first reading is weak, read it in the other language too and keep the better one.
-                if mode in FREE_MODES + ("b2", "b3") and score < 0.75:
+                # On a slow laptop a second reading doubles the wait (8 s for "Ganesh"): there it is only tried when the
+                # first reading is really weak, so the child is not left waiting.
+                slow = self._speed > 4.0
+                if mode in FREE_MODES + ("b2", "b3") and score < (0.5 if slow else 0.75):
                     other = "en" if w_lang == "hi" else "hi"
                     if mode in FREE_MODES or other == "en":  # spoken-English lessons stay in English
                         # A quick second look (beam 1): it only has to beat a weak first reading.
@@ -754,7 +922,10 @@ class STT:
                 secs = round(secs, 2)
                 self.log(f"stt: whisper ({time.time() - t0:.2f}s, {det_lang}, conf={conf}, score={score:.2f}) -> {text!r}")
                 self._note_speed(time.time() - t0, secs)
-                if whisper_garbage(text):
+                made_up = mode in FREE_MODES and whisper_phantom(text, secs, conf)  # (hint lists: prompt_echo in listen())
+                if whisper_garbage(text) or made_up:  # (lessons that ask for "thank you" keep it)
+                    if text and not whisper_garbage(text):
+                        self.log(f"stt: {text!r} looks made up (short, unsure clip): not used")
                     return {"ok": True, "text": "", "conf": 0.0, "seconds": 0.0, "words": [], "engine": "whisper"}
                 return {
                     "ok": True,

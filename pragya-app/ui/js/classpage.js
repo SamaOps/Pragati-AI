@@ -10,10 +10,15 @@
   const nextOf = (lv) => lv.lessons.find((l) => !isDone(l.id)) || null;
   const bar = (d, n) => `<span class="cbar" role="img" aria-label="${d}/${n}"><i style="width:${Math.round((100 * d) / n)}%"></i></span>`;
   const doneIn = (ch) => ch.lessons.filter(isDone).length;
+  P.chapterOpen = function (lv, idx) {
+    if (!lv || idx <= 0) return true;
+    const ch = lv.chapters[idx], prev = lv.chapters[idx - 1];
+    if (ch && doneIn(ch) > 0) return true;
+    return !prev || doneIn(prev) >= (prev.lessons || []).length;
+  };
   const open = (id) => { P.sound("tap"); S.run = null; P.go("lesson", { id }); };
-  /* What the class's topics are based on. Only what is true: the Class 3-8 curriculum takes its goals from the national
-     framework NCERT publishes (NCF 2023); NCERT has computer books for Classes 11 and 12; Classes 9 and 10 follow CBSE's list. */
-  const source = (cls) => `<small class="src">${esc(tx(cls === 9 || cls === 10 ? L2("CBSE based", "CBSE पर आधारित") : L2("NCERT based", "NCERT पर आधारित")))}</small>`;
+  /* What the class's topics are based on: "NCERT based" for Classes 9-12, "School syllabus based" for 5-8 (P.syllabusTag). */
+  const source = (cls) => `<small class="src">${esc(tx(P.syllabusTag(cls)))}</small>`;
   const QUESTION = /(^|\s)(kya|kaise|kyu|kyun|kyon|kahan|what|how|why|where|when|which|difference|antar|क्या|कैसे|क्यों|कहाँ|कब|अंतर)(?=\s|$|\?)/iu;
 
   /* ---------------------------------------------------------------- home: the child's own class, chapter by chapter */
@@ -47,9 +52,10 @@
     if (P.$("#beMine")) P.$("#beMine").onclick = () => P.setClass(+S.levelId.slice(1));
   };
   /* One stop on the chapter's path. Only the stop to do now is opened up: its aim and its button. */
-  function stop(l, n, now) {
+  function stop(l, n, now, locked) {
     const p = (S.progress || {})[l.id], d = isDone(l.id), name = esc(tx(l.test ? L2("Chapter test", "अध्याय की जाँच") : l.title));
-    const dot = `<span class="tn">${d ? "✓" : l.test ? "🏁" : n}</span>`;
+    const dot = `<span class="tn">${d ? "✓" : locked ? "🔒" : l.test ? "🏁" : n}</span>`;
+    if (locked) return `<li class="stop locked">${dot}<button data-locked-t="${l.id}" title="${esc(tx(L2("Finish the previous topic first", "पहले पिछला विषय पूरा करो")))}"><b>${name}</b><span class="tag">${esc(tx(L2("Locked", "लॉक")))}</span></button></li>`;
     if (now) return `<li class="stop now">${dot}<div class="now-c"><div><b>${name}</b><p>${esc(tx(l.about))}</p></div><button class="btn" data-open="${l.id}" data-next>▶ ${esc(tx(L2("Start", "शुरू करो")))}</button></div></li>`;
     return `<li class="stop ${d ? "done" : ""}">${dot}<button data-open="${l.id}" title="${esc(tx(l.about))}"><b>${name}</b>${d ? `<span class="stars" role="img" aria-label="${p.stars}/3">${"★".repeat(p.stars)}<span class="off">${"★".repeat(3 - p.stars)}</span></span>` : ""}</button></li>`;
   }
@@ -58,8 +64,38 @@
     const all = topicsOf(lv), d = all.filter((l) => isDone(l.id)).length, next = nextOf(lv), mine = P.myClass() === lv.cls;
     const byId = Object.fromEntries(lv.lessons.map((l) => [l.id, l]));
     let show = lv.chapters.find((c) => c.id === (params.chapter || (next && next.chapter))) || lv.chapters[0];
-    const item = (ch) => { const n = doneIn(ch), full = n === ch.lessons.length;
-      return `<button class="side-i ${full ? "full" : ""}" data-ch="${ch.id}"><span class="sn">${full ? "✓" : ch.n}</span><span class="cn"><b>${esc(tx(ch.title))}</b></span>${n && !full ? `<small>${n}/${ch.lessons.length}</small>` : ""}</button>`; };
+    const single = !!(params.chapter && !params.all);
+    const bind = (box) => {
+      box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
+      box.querySelectorAll("[data-locked-t]").forEach((b) => b.onclick = () => {
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        P.sound && P.sound("bad");
+        P.say(L2("Finish the previous topic first.", "पहले पिछला विषय पूरा करो।"));
+      });
+      box.querySelectorAll("[data-notes]").forEach((b) => b.onclick = () => { P.sound("tap"); P.go("notes", { unit: b.dataset.notes, card: b.dataset.card }); });
+    };
+    const drawPane = (box) => {
+      const list = show.lessons.map((id) => byId[id]).concat(byId[show.test]).filter(Boolean), left = list.find((l) => !isDone(l.id));
+      const leftIdx = left ? list.indexOf(left) : list.length;
+      box.innerHTML = `<header><span class="ci" aria-hidden="true">${show.icon}</span><div><h2>${esc(tx(show.title))}</h2></div>
+          <button class="btn ghost small" data-notes="${show.id}">📖 ${esc(tx(L2("Read the notes", "नोट्स पढ़ो")))}</button></header>
+        <ol class="path">${list.map((l, i) => stop(l, i + 1, l === left, !isDone(l.id) && i > leftIdx)).join("")}</ol>`;
+      bind(box);
+    };
+    if (single) {
+      app().innerHTML = `<div class="lesson-top"><button class="back" data-back>← ${esc(tx(L2("Back", "पीछे")))}</button>
+          <div class="lesson-head"><div class="badge" style="background:${lv.color}">${show.icon || "📘"}</div><div><small class="muted">${esc(tx(lv.title))}</small><h1>${esc(tx(show.title))}</h1></div></div>
+          <button class="btn ghost small" id="allChs">${esc(tx(L2("All chapters", "सभी अध्याय")))}</button></div>
+        <section class="pane" id="pane" style="max-width:860px;margin:0 auto"></section>`;
+      P.$("[data-back]").onclick = () => P.go("home");
+      P.$("#allChs").onclick = () => P.go("level", { id: lv.id, all: 1 });
+      drawPane(P.$("#pane"));
+      P.setChips([]);
+      if (announce && !params.quiet) P.say(L2(`${show.title.en}. Start with the glowing topic.`, `${show.title.hi}। चमकते हुए विषय से शुरू करो।`));
+      return;
+    }
+    const item = (ch, idx) => { const n = doneIn(ch), full = n === ch.lessons.length, chOpen = P.chapterOpen(lv, idx);
+      return `<button class="side-i ${full ? "full" : ""} ${chOpen ? "" : "locked"}" data-ch="${ch.id}" data-ch-idx="${idx}"><span class="sn">${full ? "✓" : chOpen ? ch.n : "🔒"}</span><span class="cn"><b>${esc(tx(ch.title))}</b></span>${n && !full ? `<small>${n}/${ch.lessons.length}</small>` : ""}</button>`; };
     // a unit's name is shown only where it says something the chapter names do not
     const units = lv.parts.some((p) => p.marks) || lv.parts.length < lv.chapters.length;
     app().innerHTML = `<button class="back to-home" data-back>← ${esc(P.L("home"))}</button>
@@ -68,22 +104,14 @@
         ${mine ? `<button class="btn ghost small" id="otherCls" aria-expanded="false" aria-controls="strip">${esc(tx(L2("Other classes", "दूसरी कक्षाएँ")))}</button>` : ""}</div>
       ${classStrip(lv.cls)}
       <div id="found" aria-live="polite"></div>
-      <div class="split" id="parts"><nav class="side" aria-label="${esc(tx(L2("Chapters", "अध्याय")))}">${lv.parts.map((p) => { const own = lv.chapters.filter((c) => c.part === p.id); return own.length ? `${units ? `<h2>${esc(tx(p.title))}${p.marks ? `<em>${esc(tx(L2(`${p.marks} marks`, `${p.marks} अंक`)))}</em>` : ""}</h2>` : ""}${own.map(item).join("")}` : ""; }).join("")}
+      <div class="split" id="parts"><nav class="side" aria-label="${esc(tx(L2("Chapters", "अध्याय")))}">${lv.parts.map((p) => { const own = lv.chapters.filter((c) => c.part === p.id); return own.length ? `${units ? `<h2>${esc(tx(p.title))}${p.marks ? `<em>${esc(tx(L2(`${p.marks} marks`, `${p.marks} अंक`)))}</em>` : ""}</h2>` : ""}${own.map((c) => item(c, lv.chapters.indexOf(c))).join("")}` : ""; }).join("")}
           </nav>
         <section class="pane" id="pane"></section></div>`;
     P.$("[data-back]").onclick = () => P.go("home");
     bindStrip();
-    const bind = (box) => {
-      box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
-      box.querySelectorAll("[data-notes]").forEach((b) => b.onclick = () => { P.sound("tap"); P.go("notes", { unit: b.dataset.notes, card: b.dataset.card }); });
-    };
     const pane = () => {
-      const list = show.lessons.map((id) => byId[id]).concat(byId[show.test]), left = list.find((l) => !isDone(l.id));
       app().querySelectorAll(".side-i").forEach((b) => b.toggleAttribute("aria-current", b.dataset.ch === show.id));
-      P.$("#pane").innerHTML = `<header><span class="ci" aria-hidden="true">${show.icon}</span><div><h2>${esc(tx(show.title))}</h2></div>
-          <button class="btn ghost small" data-notes="${show.id}">📖 ${esc(tx(L2("Read the notes", "नोट्स पढ़ो")))}</button></header>
-        <ol class="path">${list.map((l, i) => stop(l, i + 1, l === left)).join("")}</ol>`;
-      bind(P.$("#pane"));
+      drawPane(P.$("#pane"));
       const on = P.$(".side-i[aria-current]"), side = P.$(".side"); // the chosen chapter is always in sight in the list
       if (on && side.scrollHeight > side.clientHeight) side.scrollTop = on.offsetTop - side.offsetTop - side.clientHeight / 2;
     };
@@ -93,7 +121,14 @@
       pane();
       if (P.$(".side").offsetTop + 40 < P.$("#pane").offsetTop) P.$("#pane").scrollIntoView({ block: "nearest", behavior: "smooth" }); // one under the other on a narrow window
     };
-    app().querySelectorAll(".side-i").forEach((b) => b.onclick = () => { P.sound("tap"); pick(b.dataset.ch); });
+    app().querySelectorAll(".side-i").forEach((b) => b.onclick = () => {
+      if (b.classList.contains("locked")) {
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        P.sound && P.sound("bad");
+        return P.say(L2("Finish the previous chapter first.", "पहले पिछला अध्याय पूरा करो।"));
+      }
+      P.sound("tap"); pick(b.dataset.ch);
+    });
     // Search: the same retrieval the answers use, over every class (this one first).
     P.$("#findT").addEventListener("input", (e) => {
       const q = e.target.value.trim(), box = P.$("#found"), low = q.toLowerCase();
@@ -145,7 +180,7 @@
     const draw = () => {
       const k = ch.cards[i], last = i === ch.cards.length - 1, pane = P.$("#pane");
       app().querySelectorAll("[data-to]").forEach((b) => b.toggleAttribute("aria-current", +b.dataset.to === i));
-      pane.innerHTML = `<article class="note" id="n_${k.id}"><header><span class="ni" aria-hidden="true">${k.icon}</span><div><h2>${i + 1}. ${esc(tx(k.title))}</h2><p class="aim">🎯 ${esc(tx(k.goal))}</p></div><button class="btn ghost small" data-read>🔊 ${T("Listen", "सुनो")}</button></header>
+      pane.innerHTML = `<article class="note" id="n_${k.id}"><header><span class="ni" aria-hidden="true">${k.icon}</span><div><h2>${i + 1}. ${esc(tx(k.title))}</h2><p class="aim">🎯 ${esc(tx(k.goal))}</p></div></header>
         <p class="nsay">${esc(tx(k.say))}</p>
         <h3>${T("Key points", "मुख्य बातें")}</h3><ul>${k.points.map((p) => `<li>${esc(tx(p))}</li>`).join("")}</ul>
         ${k.code ? `<pre class="topic-code">${esc(k.code)}</pre>` : ""}
@@ -158,13 +193,12 @@
       pane.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => to(+b.dataset.go));
       pane.querySelectorAll("[data-unit]").forEach((b) => b.onclick = () => P.go("notes", { unit: b.dataset.unit }));
       pane.querySelector("[data-open]").onclick = () => open(k.id);
-      pane.querySelector("[data-read]").onclick = () => read(k, pane.querySelector(".note"));
+      read(k, pane.querySelector(".note"));
     };
     const to = (n) => { P.sound("tap"); S.reading = null; P.stopTalking(); i = n; S.params = { ...S.params, card: ch.cards[i].id }; draw(); window.scrollTo(0, 0); };
     app().querySelectorAll("[data-to]").forEach((b) => b.onclick = () => to(+b.dataset.to));
     app().querySelector(".side .test").onclick = () => open(ch.test);
     draw();
     P.setChips([]);
-    if (announce && !params.card) P.say(L2(`Notes for ${ch.title.en}. Tap Listen and I will read them to you.`, `${ch.title.hi} के नोट्स। सुनो दबाओ, मैं पढ़कर सुनाऊँगी।`), { remember: false });
   };
 })();

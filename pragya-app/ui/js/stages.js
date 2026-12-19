@@ -18,18 +18,43 @@
   /* ================================================================ Stage 2: typing gym */
   // Open for every child from day one (the school's choice): the levels suggest where to start.
   P.typingOpen = () => true;
-  const GYM_MIN = 15; // minutes of typing a day
+  const GYM_MIN = 10; // daily 10 minutes of typing practice for every student
   const LEVELS = [
     { id: 1, t: L2("Home keys", "बीच की लाइन"), lines: () => ["asdf jkl", "sad dad", "all fall", "a lad asks", "jak fad lass", "add a salad", "dad has a flask"] },
     { id: 2, t: L2("My words", "मेरे शब्द"), lines: (w) => [w.name, w.place, w.likes, w.school, w.family, w.dream, "laptop", "school", "friend", "mother", "father", "teacher"].filter(Boolean) },
     { id: 3, t: L2("About me in English", "अंग्रेज़ी में मेरे बारे में"), lines: (w) => [`My name is ${w.name}.`, w.place && `I live in ${w.place}.`, w.likes && `I like ${w.likes}.`,
       w.school && `I study at ${w.school}.`, w.dream && `I want to be a ${w.dream}.`, w.family && `${w.family} is in my family.`, "I can use a laptop.", "I am learning to type.", "Today is a good day."].filter(Boolean) },
-    { id: 4, t: L2("Hindi in English letters", "अंग्रेज़ी अक्षरों में हिंदी"), lines: (w) => [`Mera naam ${w.name} hai.`, w.place && `Mera ghar ${w.place} mein hai.`, w.likes && `Mujhe ${w.likes} pasand hai.`,
-      w.dream && `Mera sapna ${w.dream} banna hai.`, "Main roz laptop seekhta hoon.", "Aaj ka din achha hai.", "Kal milte hain."].filter(Boolean) },
-    { id: 5, t: L2("Work sentences", "काम के वाक्य"), lines: (w) => [`Dear Sir, my name is ${w.name}.`, "I want to apply for this job.", "Thank you for your time.", "Please find my resume attached.",
+    { id: 4, t: L2("Work sentences", "काम के वाक्य"), lines: (w) => [`Dear Sir, my name is ${w.name}.`, "I want to apply for this job.", "Thank you for your time.", "Please find my resume attached.",
       "I will come to school tomorrow.", "I can type fast and correctly.", "Please call me at the office."] },
   ];
-  const HINDI_SCRIPT = { id: 6, t: L2("Hindi script (Hindi keyboard)", "हिंदी लिपि (हिंदी कीबोर्ड)"), lines: (w) => [`मेरा नाम ${w.name} है।`, "मैं लैपटॉप सीख रहा हूँ।", "आज का दिन अच्छा है।", "कल मिलते हैं।", "मुझे पढ़ना पसंद है।"] };
+  // 5 and 6 go past single words: whole sentences and short paragraphs, and sentences from the child's own lessons.
+  LEVELS.push(
+    { id: 5, t: L2("Short paragraphs", "छोटे पैराग्राफ़"), lines: (w) => [
+      `My name is ${w.name}. I am learning to use a laptop at school.`,
+      "Every day I practise typing for ten minutes. My fingers are getting faster.",
+      w.place && `I live in ${w.place}. It is a nice place with kind people.`,
+      w.school && `I study at ${w.school}. My teachers help me learn new things.`,
+      w.likes && `I like ${w.likes}. I want to learn more about it on the computer.`,
+      w.dream && `When I grow up, I want to be a ${w.dream}. A computer will help me in my work.`,
+      "A computer takes input, works on it and gives output. The keyboard and mouse give input.",
+      "I save my work in a folder with a clear name. Then I can find it again tomorrow.",
+      "The internet helps us learn, but we must stay safe. I never share my password with anyone.",
+      "I sit straight and look at the screen while I type. I rest my eyes when they feel tired.",
+    ].filter(Boolean) },
+    { id: 6, t: L2("From my lessons", "मेरे पाठों से"), lines: (w) => { const ls = lessonLines(); return ls.length >= 4 ? ls : LEVELS[4].lines(w); } },
+  );
+  /** English sentences from the lessons the child did lately and the next one, so typing practises what they learn. */
+  function lessonLines() {
+    const prog = S.progress || {}, out = [];
+    const mine = (P.myLessons ? P.myLessons() : P.allLessons()).filter((l) => prog[l.id] && prog[l.id].status === "done").slice(-8);
+    const nxt = P.course && P.course().today; // today's next lesson (its English lines join the typing)
+    [...mine, nxt && nxt.lesson].filter(Boolean).forEach((l) => [l.title, l.about, l.goal, l.say].forEach((m) => {
+      const t = m && m.en; if (!t) return;
+      t.split(/(?<=[.!?])\s+/).forEach((s) => { s = s.trim(); if (/^[A-Za-z0-9 ,.'?!()-]{18,110}$/.test(s)) out.push(/[.?!]$/.test(s) ? s : s + "."); });
+    }));
+    return [...new Set(out)].slice(0, 16);
+  }
+  const HINDI_SCRIPT = { id: 8, t: L2("Hindi script (Hindi keyboard)", "हिंदी लिपि (हिंदी कीबोर्ड)"), lines: (w) => [`मेरा नाम ${w.name} है।`, "मैं लैपटॉप सीख रहा हूँ।", "आज का दिन अच्छा है।", "कल मिलते हैं।", "मुझे पढ़ना पसंद है।"] };
   function myWordsForm(then) {
     const s = S.student;
     const F = [["place", L2("Your village or city", "तुम्हारा गाँव या शहर")], ["school", L2("Your school's name", "तुम्हारे स्कूल का नाम")],
@@ -68,7 +93,8 @@
   const spark = (vals) => { if (vals.length < 2) return ""; const mx = Math.max(...vals, 1), w = 220, h = 54;
     const pts = vals.map((v, i) => `${Math.round((i * w) / (vals.length - 1))},${Math.round(h - 4 - (v / mx) * (h - 10))}`).join(" ");
     return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}"/>${pts.split(" ").slice(-1).map((p) => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="5"/>`).join("")}</svg>`; };
-  const ICONS = ["", "🏠", "✍️", "🙋", "🔤", "💼"];
+  const ICONS = ["🗓️", "🏠", "✍️", "🙋", "💼", "📝", "📘", "📘", "अ", "🎯"];
+  const TOP = LEVELS.length; // the last level
   async function typingStats(s) {
     const sum = (S.summary = await P.api.learner_summary(s.id));
     return Object.assign({ goal_min: GYM_MIN, today_min: 0, today_sessions: 0, best_wpm: null, recent: [], tricky_keys: [], days: 0 }, (sum && sum.typing) || {});
@@ -79,7 +105,7 @@
     const words = Object.assign({ name: s.name }, await P.api.my_words(s.id));
     if (!params.go && !words.place && !store("wordsAsked")) { store("wordsAsked", true); return myWordsForm(() => P.go("typing", {})); }
     const st = await typingStats(s);
-    const level = Math.min(5, store("gym") || 1), target = P.typingTarget ? P.typingTarget() : 10;
+    const level = Math.min(TOP, store("gym") || 1), target = P.typingTarget ? P.typingTarget() : 10;
     const todayMin = Math.round(st.today_min || 0), left = Math.max(0, GYM_MIN - todayMin), done = todayMin >= GYM_MIN;
     if (!params.go) { // ---- the gym's front page
       const lvls = LEVELS;
@@ -87,7 +113,7 @@
       app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
         <div class="gym-hero">
           <div class="ring-box">${ring(todayMin / GYM_MIN, `<b>${todayMin}</b><small>/ ${GYM_MIN} ${esc(tx(L2("min", "मिनट")))}</small>`)}</div>
-          <div class="gym-hero-main"><h1>⌨️ ${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</h1>
+          <div class="gym-hero-main"><h1>⌨️ ${esc(tx(L2("Typing Skills", "टाइपिंग कौशल")))}</h1>
             <p class="lead" style="margin:0 0 12px">${esc(tx(done ? L2(`Today's ${GYM_MIN} minutes are done! You can still practise more.`, `आज के ${GYM_MIN} मिनट पूरे! चाहो तो और अभ्यास करो।`)
               : todayMin ? L2(`${left} more minutes to reach today's goal.`, `आज के लक्ष्य तक ${left} मिनट और।`) : L2(`Today's goal: ${GYM_MIN} minutes of typing.`, `आज का लक्ष्य: ${GYM_MIN} मिनट टाइपिंग।`)))}</p>
             <button class="btn big pulse" id="go" data-next>▶ ${esc(tx(todayMin && !done ? L2("Continue practice", "अभ्यास जारी रखो") : L2("Start practice", "अभ्यास शुरू करो")))} · ${ICONS[level]} ${esc(tx(LEVELS[level - 1].t))}</button></div>
@@ -108,23 +134,31 @@
         <button class="btn ghost" id="edit" style="margin-top:16px">✍️ ${esc(tx(L2("Change my words", "मेरे शब्द बदलो")))}</button>`;
       P.$("[data-back]").onclick = () => P.go("home");
       P.$("#edit").onclick = () => myWordsForm(() => P.go("typing", {}));
-      P.$("#go").onclick = () => P.go("typing", { go: true, lv: level });
-      if (P.$("#drill")) P.$("#drill").onclick = () => P.go("typing", { go: true, lv: 7, keys: st.tricky_keys });
+      P.$("#go").onclick = () => P.go("typing", { go: true, lv: 0 }); // today's mix: never only "asdf"
+      if (P.$("#drill")) P.$("#drill").onclick = () => P.go("typing", { go: true, lv: 9, keys: st.tricky_keys });
       app().querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => P.go("typing", { go: true, lv: +b.dataset.lv }));
       const opts = [{ id: String(level), words: ["start", "shuru", "शुरू", "haan", "हाँ", "continue", "jari", "जारी", "chalo", "चलो"] }];
-      S.hook = async (t) => { const id = P.matchOption(t, opts); if (id) { P.go("typing", { go: true, lv: +id }); return true; } return false; };
+      S.hook = async (t) => { const id = P.matchOption(t, opts); if (id) { P.go("typing", { go: true, lv: 0 }); return true; } return false; };
       S.expect = opts[0].words;
       if (announce) P.say(done ? L2(`You already typed ${todayMin} minutes today. Well done! You can practise more if you like.`, `आज तुमने ${todayMin} मिनट टाइप कर लिया। बहुत बढ़िया! चाहो तो और अभ्यास करो।`)
         : todayMin ? L2(`Welcome back! ${left} more minutes for today's goal. Say start, or tap the button.`, `फिर से स्वागत! आज के लक्ष्य के लिए ${left} मिनट और। 'शुरू' बोलो या बटन दबाओ।`)
-        : L2(`Typing gym! Fifteen minutes a day makes your fingers fast. Your level is ${LEVELS[level - 1].t.en}. Say start, or tap the button.`, `टाइपिंग जिम! रोज़ पंद्रह मिनट से उंगलियाँ तेज़ होती हैं। तुम्हारा स्तर है ${LEVELS[level - 1].t.hi}। 'शुरू' बोलो या बटन दबाओ।`));
+        : L2(`Typing Skills! Ten minutes a day makes your fingers fast. Your level is ${LEVELS[level - 1].t.en}. Say start, or tap the button.`, `टाइपिंग कौशल! रोज़ दस मिनट से उंगलियाँ तेज़ होती हैं। तुम्हारा स्तर है ${LEVELS[level - 1].t.hi}। 'शुरू' बोलो या बटन दबाओ।`));
       return;
     }
     // ---- the practice session
-    const drill = params.lv === 7 && (params.keys || []).length;
-    const lv = drill ? { id: 7, t: L2("Tricky keys", "मुश्किल बटन"), lines: () => drillLines(params.keys) } : params.lv === 6 ? HINDI_SCRIPT : LEVELS[Math.max(1, Math.min(5, params.lv || level)) - 1];
+    // Today's practice: the child's level, plus sentences from their lessons and, as they grow, paragraphs.
+    const MIX = { id: 0, t: L2("Today's practice", "आज का अभ्यास"), lines: (w) => {
+      const base = LEVELS[level - 1].lines(w), les = lessonLines(), para = LEVELS[4].lines(w);
+      if (level <= 1) return [...base, ...LEVELS[1].lines(w).slice(0, 6)];
+      if (level === 2) return [...base, ...les.filter((x) => x.length <= 45).slice(0, 4), ...LEVELS[2].lines(w).slice(0, 4)];
+      if (level <= 3) return [...base, ...les.slice(0, 5), ...para.slice(0, 3)];
+      return [...para, ...les.slice(0, 6), ...LEVELS[3].lines(w)];
+    } };
+    const drill = params.lv === 9 && (params.keys || []).length;
+    const lv = drill ? { id: 9, t: L2("Tricky keys", "मुश्किल बटन"), lines: () => drillLines(params.keys) } : params.lv === 0 ? MIX : params.lv === 8 ? HINDI_SCRIPT : LEVELS[Math.max(1, Math.min(TOP, params.lv || level)) - 1];
     const pool = lv.lines(words);
     const left0 = done ? 300 : Math.max(60, Math.round((GYM_MIN - (st.today_min || 0)) * 60)); // goal done: 5 more minutes
-    app().innerHTML = `<button class="back" data-back>← ${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</button>
+    app().innerHTML = `<button class="back" data-back>← ${esc(tx(L2("Typing Skills", "टाइपिंग कौशल")))}</button>
       <div class="gym-top"><div class="ring-box sm">${ring(0, `<b id="tm">${Math.floor(left0 / 60)}:${String(left0 % 60).padStart(2, "0")}</b><small id="tmS">${esc(tx(L2("left", "बाकी")))}</small>`, 96)}</div>
         <div style="flex:1"><h1 style="margin:0">${ICONS[lv.id] || "🎯"} ${esc(tx(lv.t))}</h1><p class="muted" style="margin:0">${esc(tx(L2("The clock runs only while you type.", "घड़ी सिर्फ़ तब चलती है जब तुम टाइप करते हो।")))}</p></div>
         <div class="live"><div><b id="sW">–</b><span>${esc(tx(L2("words/min", "शब्द/मिनट")))}</span></div><div><b id="sA">–</b><span>${esc(tx(L2("correct", "सही")))}</span></div>
@@ -141,7 +175,7 @@
     function paint() {
       const v = inp.value;
       tg.innerHTML = [...line].map((ch, i) => i < v.length ? `<span class="${v[i] === ch ? "g" : "r"}">${esc(ch)}</span>` : i === v.length ? `<span class="c">${esc(ch)}</span>` : esc(ch)).join("");
-      if (P.kbdNext && lv.id !== 6) { const ok = line.startsWith(v); P.kbdNext(body, ok ? line[v.length] || "\n" : null, !ok); }
+      if (P.kbdNext && lv.id !== 8) { const ok = line.startsWith(v); P.kbdNext(body, ok ? line[v.length] || "\n" : null, !ok); }
     }
     const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
     const tot = () => { const chars = results.reduce((x, r) => x + r.chars, 0), errors = results.reduce((x, r) => x + r.errors, 0), secs = results.reduce((x, r) => x + r.secs, 0);
@@ -181,7 +215,7 @@
       if (!results.length) { // nothing typed: no praise, just a friendly way back in
         body.innerHTML = `<div class="center gym-end"><div class="big-ic">🙂</div><h2>${esc(tx(L2("You haven't typed a line yet", "तुमने अभी एक भी लाइन टाइप नहीं की")))}</h2>
           <p class="lead">${esc(tx(L2("Type one line and press Enter. Didi will count your speed.", "एक लाइन टाइप करो और Enter दबाओ। दीदी तुम्हारी स्पीड गिनेगी।")))}</p>
-          <div class="row" style="justify-content:center"><button class="btn big" id="again" data-next>⌨️ ${esc(tx(L2("Let's try", "चलो कोशिश करें")))}</button><button class="btn ghost" id="back">← ${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</button></div></div>`;
+          <div class="row" style="justify-content:center"><button class="btn big" id="again" data-next>⌨️ ${esc(tx(L2("Let's try", "चलो कोशिश करें")))}</button><button class="btn ghost" id="back">← ${esc(tx(L2("Typing Skills", "टाइपिंग कौशल")))}</button></div></div>`;
         P.$("#again").onclick = () => P.go("typing", params); P.$("#back").onclick = () => P.go("typing", {});
         S.hook = async (x) => { if (P.matchOption(x, [{ id: "y", words: ["haan", "हाँ", "हां", "yes", "ok", "chalo", "चलो", "try", "कोशिश"] }])) { P.go("typing", params); return true; } return false; };
         return P.say(L2("You haven't typed anything yet. Shall we try one line together?", "तुमने अभी कुछ टाइप नहीं किया। चलो एक लाइन साथ में टाइप करें?"));
@@ -190,7 +224,7 @@
       const res = await P.api.save_typing_session(s.id, { source: "gym", level: String(lv.id), started_at: startedAt, active_seconds: Math.max(secs, Math.round(typedSecs)),
         lines: results.length, chars: t.chars, errors: t.errors, best_wpm: w, tricky_keys: tricky });
       const st2 = await typingStats(s), today = Math.round(st2.today_min || 0);
-      const up = lv.id === level && lv.id < 5 && results.length >= 8 && a >= 90 && w >= Math.max(5, Math.round(target * 0.6));
+      const up = (lv.id === level || lv.id === 0) && level < TOP && results.length >= 8 && a >= 90 && w >= Math.max(5, Math.round(target * 0.6));
       if (up) store("gym", level + 1);
       const newBest = before.best_wpm != null && w > before.best_wpm && results.length >= 3;
       const goalNow = today >= GYM_MIN && (before.today_min || 0) < GYM_MIN;
@@ -210,16 +244,16 @@
         <div class="row" style="justify-content:center">
           ${today >= GYM_MIN ? "" : `<button class="btn big" id="more" data-next>▶ ${esc(tx(L2("Keep going", "जारी रखो")))}</button>`}
           ${keys.length ? `<button class="btn ${today >= GYM_MIN ? "big" : "ghost"}" id="drill2">🎯 ${esc(tx(L2("Practise tricky keys", "मुश्किल बटनों का अभ्यास")))}</button>` : ""}
-          <button class="btn ghost" id="hub">⌨️ ${esc(tx(L2("Typing gym", "टाइपिंग जिम")))}</button><button class="btn ghost" id="home">🏠 ${esc(P.L("home"))}</button></div></div>`;
+          <button class="btn ghost" id="hub">⌨️ ${esc(tx(L2("Typing Skills", "टाइपिंग कौशल")))}</button><button class="btn ghost" id="home">🏠 ${esc(P.L("home"))}</button></div></div>`;
       if (P.$("#more")) P.$("#more").onclick = () => P.go("typing", { go: true, lv: up ? level + 1 : lv.id, keys: params.keys });
-      if (P.$("#drill2")) P.$("#drill2").onclick = () => P.go("typing", { go: true, lv: 7, keys });
+      if (P.$("#drill2")) P.$("#drill2").onclick = () => P.go("typing", { go: true, lv: 9, keys });
       P.$("#hub").onclick = () => P.go("typing", {}); P.$("#home").onclick = () => P.go("home");
       if (P.clap && (goalNow || newBest || up)) P.clap();
       if ((st2.days || 0) >= 5 && P.award) P.award("typing_week");
       if (P.checkBadges) P.checkBadges(S.summary);
       const nums = L2(`${w} words a minute, ${a} percent correct.`, `${w} शब्द प्रति मिनट, ${a} प्रतिशत सही।`);
       const tail = today >= GYM_MIN ? L2(" See you tomorrow!", " कल फिर मिलते हैं!") : L2(` ${GYM_MIN - today} minutes left for today.`, ` आज के ${GYM_MIN - today} मिनट बाकी हैं।`);
-      const msg = goalNow ? L2(`Fifteen minutes done today! ${nums.en}`, `आज के पंद्रह मिनट पूरे! ${nums.hi}`)
+      const msg = goalNow ? L2(`Ten minutes done today! ${nums.en}`, `आज के दस मिनट पूरे! ${nums.hi}`)
         : newBest ? L2(`A new record! ${nums.en}`, `नया रिकॉर्ड! ${nums.hi}`)
         : few ? L2(`You typed ${results.length} line${results.length > 1 ? "s" : ""}. Type a few more lines and your speed will be clearer.`, `तुमने ${results.length} लाइन टाइप की। कुछ लाइन और टाइप करो, तब स्पीड ठीक से पता चलेगी।`)
         : a < 80 ? L2(`${nums.en} Go a little slower and look at each letter.`, `${nums.hi} थोड़ा धीरे चलो और हर अक्षर देखो।`)

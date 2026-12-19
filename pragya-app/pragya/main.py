@@ -138,6 +138,29 @@ def update_now() -> int:
     return 0 if state.get("status") in ("up_to_date", "installer_launched", "updated") else 1
 
 
+def _autostart_allowed(data) -> bool:
+    """Did a teacher turn on 'Start with Windows'? Only then may a login start open AI Didi."""
+    try:
+        st = open_store(str(data))
+        try:
+            return st.get_setting("autostart_explicit") == "1"
+        finally:
+            st.close()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _skip_login_start(log) -> None:
+    """Windows started us at login but nobody asked for that: clear the old Run entry and stay closed."""
+    try:
+        from .agent import winos
+
+        winos.set_autostart(False, "")
+    except Exception:  # noqa: BLE001
+        pass
+    log("startup skipped: AI Didi opens only when the student launches it (or teacher enables Start with Windows)")
+
+
 def main() -> None:
     if "--pilot-check" in sys.argv:
         from . import pilot_check
@@ -152,6 +175,9 @@ def main() -> None:
     argv = [a for a in sys.argv[1:] if a not in ("--guard", "--no-guard")]
 
     # The supervisor holds the one-copy lock; its child (the real app) skips the check.
+    if "--startup" in sys.argv and not guard.is_child() and not _autostart_allowed(data):
+        return _skip_login_start(log)
+
     if not guard.is_child():
         lock = guard.SingleInstance(data)
         if not lock.ok:
@@ -182,10 +208,16 @@ def main() -> None:
     import webview
 
     store = open_store(str(data))
+    if "--startup" in sys.argv and store.get_setting("autostart_explicit") != "1":
+        # Open only when the student chooses to learn: clear any legacy Run key and exit quietly.
+        _skip_login_start(log)
+        store.close()
+        return
     api = Api(store, log=log)
-    api._quiet_start = "--startup" in sys.argv  # Windows started her at login: small and silent at first
+    # Windows started her at login, or she came back after a crash: small and silent until the child taps her.
+    api._quiet_start = "--startup" in sys.argv or guard.QUIET_RESTART in sys.argv
     agent_on = "--lessons-only" not in sys.argv
-    open_lessons_at_start = ("--lessons-only" in sys.argv) or ("--with-lessons" in sys.argv)
+    open_lessons_at_start = ("--lessons-only" in sys.argv)
     lessons_lock = threading.Lock()
     orb_ref = [None]
     port = _start_local_server(paths.UI_DIR, api, lambda: orb_ref[0])
@@ -193,11 +225,6 @@ def main() -> None:
     def open_lessons():
         """Create the lessons window, or bring it to the front if it is already open."""
         with lessons_lock:
-            if orb and orb._win:
-                try:
-                    orb._win.hide()
-                except Exception:  # noqa: BLE001
-                    pass
             w = api._window
             if w is not None:
                 try:
@@ -205,6 +232,9 @@ def main() -> None:
                     w.show()
                     w.on_top = True
                     w.on_top = False
+                    if orb and orb._win:
+                        orb._js("window.PragyaVoice && PragyaVoice.stop()")
+                        orb._win.hide()
                     return
                 except Exception:  # noqa: BLE001
                     api._attach(None)
@@ -214,17 +244,32 @@ def main() -> None:
                 text_select=False, zoomable=True,
             )
             api._attach(w)
+            if orb and orb._win:
+                try:
+                    orb._js("window.PragyaVoice && PragyaVoice.stop()")
+                    orb._win.hide()
+                except Exception:  # noqa: BLE001
+                    pass
 
             def closed():
                 if api._window is w:
                     api._attach(None)
-                if orb and orb._win:
+                if getattr(api, "_switching_to_orb", False) and orb and orb._win:
+                    api._switching_to_orb = False
                     try:
+                        orb._win.restore()
                         orb._win.show()
+                        orb._js("window.Orb && Orb.expand && Orb.expand(true)")
                     except Exception:  # noqa: BLE001
                         pass
-                if not agent_on:
-                    api._shutdown()
+                    return
+                # Student closed the main window: exit completely so nothing stays running in the background.
+                if orb and orb._win:
+                    try:
+                        orb._win.destroy()
+                    except Exception:  # noqa: BLE001
+                        pass
+                api._shutdown()
 
             w.events.closed += closed
             w.events.shown += lambda: _maximize(w)
@@ -241,20 +286,29 @@ def main() -> None:
 
     orb = None
     if agent_on:
-        from .agent.service import EXPANDED, OrbApi, place_orb, start_hotkey
+        from .agent.service import COLLAPSED, EXPANDED, OrbApi, place_orb, start_hotkey
 
         orb = OrbApi(api, open_lessons, log=log)
         orb_ref[0] = orb
-        x, y = place_orb()
+        w0, h0 = COLLAPSED if api._quiet_start else EXPANDED
+        x, y = place_orb(collapsed=api._quiet_start)
         orb_win = webview.create_window(
             "Pragati", url=f"http://127.0.0.1:{port}/orb.html", js_api=orb,
-            width=EXPANDED[0], height=EXPANDED[1], min_size=(84, 84), x=x, y=y,
+            width=w0, height=h0, min_size=(84, 84), x=x, y=y,
             frameless=True, easy_drag=False, on_top=True, resizable=True,
-            transparent=True, text_select=False,
+            transparent=True, text_select=False, hidden=open_lessons_at_start,
         )
         orb._attach(orb_win)
         # Windows: no see-through windows with WebView2, so cut the window to the round bubble / rounded card
-        orb_win.events.shown += lambda: winos.round_window(orb_win, log=log)
+        def _on_orb_shown():
+            winos.round_window(orb_win, log=log)
+            if api._window is not None:
+                try:
+                    orb_win.hide()
+                except Exception:  # noqa: BLE001
+                    pass
+
+        orb_win.events.shown += _on_orb_shown
         orb_win.events.closed += lambda: api._shutdown()
         api._on_wake = orb._activate
 
@@ -265,6 +319,7 @@ def main() -> None:
         api._start_background()
         if orb is not None:
             start_hotkey(orb, api._cfg.get("hotkey", "ctrl+space"), log)
+            orb.watch_fullscreen()
             if store.get_setting("wake_word") == "1":
                 api.set_wake(True, "hi")
 
@@ -274,6 +329,17 @@ def main() -> None:
 
 def _maximize(w):
     try:
+        w.restore()
+        w.show()
         w.maximize()
+        w.on_top = True
+
+        def _drop_top():
+            try:
+                w.on_top = False
+            except Exception:  # noqa: BLE001
+                pass
+
+        threading.Timer(0.2, _drop_top).start()
     except Exception:  # noqa: BLE001
         pass

@@ -10,7 +10,7 @@
     repeat: { en: "Again", hi: "फिर से" },
     doit: { en: "Do it for me", hi: "तुम करो" },
     done: { en: "Done", hi: "हो गया" },
-    lessons: { en: "Play & Learn", hi: "खेल और पाठ" },
+    lessons: { en: "Open Lessons", hi: "पाठ और यात्रा" },
     task: { en: "Live Task", hi: "लाइव टास्क" },
     terms: { en: "Tech Terms", hi: "तकनीकी शब्द" },
     keys: { en: "Keyboard", hi: "कीबोर्ड सीखो" },
@@ -23,7 +23,7 @@
     inTerms: { en: "Computer Words", hi: "कंप्यूटर शब्द" },
     inKeys: { en: "Keyboard Practice", hi: "कीबोर्ड सीखो" },
     inTask: { en: "Live Screen Task", hi: "लाइव टास्क" },
-    inLessons: { en: "Games & Lessons", hi: "खेल और पाठ" },
+    inLessons: { en: "Start Learning", hi: "पाठ खोलो" },
     hearIntro: { en: "Hear Intro", hi: "परिचय सुनो" },
     allTools: { en: "All Tools", hi: "सभी विकल्प" },
     next: { en: "Next term", hi: "अगला शब्द" },
@@ -45,8 +45,9 @@
   /* Turn-taking like a real conversation: when didi asks a question, the mic opens by itself once she has
      finished speaking (once per question; nothing heard = she simply waits, no nagging). Not while the
      child is typing, and never over her own voice: the speech engine drops her own words (stt.is_echo). */
-  let lastQuestion = "";
+  let lastQuestion = "", lastNoisy = false;
   function answerTurn(text, spoken) {
+    if (lastNoisy || (S.caps && S.caps.voice_prefs && S.caps.voice_prefs.quiet_mic)) return;
     if (!/[?？]\s*$/.test(text || "") || !(S.caps && S.caps.stt && S.caps.stt.available)) return;
     lastQuestion = text;
     Promise.resolve(spoken).then(() => setTimeout(() => {
@@ -97,10 +98,12 @@
   }
 
   function setState(st) {
-    document.body.classList.remove("listening", "thinking", "speaking");
+    document.body.classList.remove("listening", "thinking", "speaking", "paused");
     if (st && st !== "idle") document.body.classList.add(st);
     $("#orb").className = "orb " + (st === "idle" ? "" : st);
-    $("#status").textContent = tx(T[st] || T.idle);
+    $("#status").textContent = st === "paused"
+      ? tx({ en: "Paused — tap ▶ to resume", hi: "रुका है — चलाने के लिए ▶ दबाओ" })
+      : tx(T[st] || T.idle);
     showTyping(st === "thinking");
     if (st === "listening") M.mood($("#orb"), "curious");
     else if (st === "speaking") M.mood($("#orb"), "happy");
@@ -234,6 +237,7 @@
   }
 
   const Orb = (window.Orb = {
+    expand(on) { expand(on); },
     say(msg, lang) {
       if (lang) { S.lang = lang; labels(); }
       const t = tx(msg);
@@ -324,8 +328,14 @@
         return;
       }
       if (r && r.text && !r.unsure) {
+        lastNoisy = !!r.noisy;
         $("#you").textContent = "“" + r.text + "”";
         addFeed("user", r.text);
+      } else if (r && r.noisy) {
+        lastNoisy = true;
+        $("#cap").textContent = S.lang === "hi"
+          ? "कमरे में शोर है — हेडफ़ोन लगाओ, पास से बोलो, या नीचे लिखो।"
+          : "Room is noisy — use headphones, speak close, or type below.";
       }
       setState(r && r.ok && r.text && !r.unsure ? "thinking" : "idle");
       setTimeout(() => document.body.classList.contains("thinking") && setState("idle"), 30000); // the AI can take 15 s+
@@ -391,6 +401,10 @@
       resize: (on) => call("resize", !!on),
       send_text: async (t) => { const r = await call("send_text", t); drain(); return r; },
       button: async (b) => { const r = await call("button", b); if (b !== "lessons") drain(); return r; },
+      finish_listen: () => call("finish_listen"),
+      cancel_listen: () => call("cancel_listen"),
+      set_voice_prefs: (p) => call("set_voice_prefs", p),
+      quit: () => call("quit"),
       voice_start: () => call("voice_start"),
       voice_log: (m) => call("voice_log", m),
       voice_said: (t) => call("voice_said", t),
@@ -407,8 +421,8 @@
         const b = await call("boot");
         setTimeout(() => {
           Orb.say({
-            en: "Hello! I am AI Didi, your AI laptop helper. Ask me anything or tap Play & Learn to start.",
-            hi: "नमस्ते! मैं AI दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए खेल और पाठ दबाओ।",
+            en: "Hello! I am AI Didi, your AI laptop helper. Ask me anything or tap Open Lessons to start.",
+            hi: "नमस्ते! मैं AI दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए पाठ और यात्रा दबाओ।",
           });
           Orb.ui({ mode: "help" });
         }, 300);
@@ -451,11 +465,18 @@
     show("menu");
 
     let orbDrag = null, orbMoved = false;
+    let holdAt = 0;
     $("#orb").addEventListener("pointerdown", (e) => {
-      if (S.expanded) return;
-      orbDrag = { x: e.screenX, y: e.screenY };
-      orbMoved = false;
-      $("#orb").setPointerCapture && $("#orb").setPointerCapture(e.pointerId);
+      if (!S.expanded) {
+        orbDrag = { x: e.screenX, y: e.screenY };
+        orbMoved = false;
+        $("#orb").setPointerCapture && $("#orb").setPointerCapture(e.pointerId);
+        return;
+      }
+      if (!document.body.classList.contains("listening")) {
+        holdAt = Date.now();
+        Orb.listen();
+      }
     });
     $("#orb").addEventListener("pointermove", (e) => {
       if (!orbDrag || S.expanded) return;
@@ -466,28 +487,68 @@
         S.api && S.api.move_by && S.api.move_by(dx, dy);
       }
     });
-    $("#orb").addEventListener("pointerup", () => { orbDrag = null; });
+    $("#orb").addEventListener("pointerup", () => {
+      orbDrag = null;
+      if (holdAt && Date.now() - holdAt > 450 && document.body.classList.contains("listening")) {
+        holdAt = 0;
+        S.api && S.api.finish_listen && S.api.finish_listen();
+      }
+    });
     $("#orb").addEventListener("click", () => {
       if (orbMoved) { orbMoved = false; return; }
       if (!S.expanded) {
         expand(true);
         return;
       }
+      if (holdAt && Date.now() - holdAt < 350) { holdAt = 0; return; }
       if (document.body.classList.contains("listening")) {
-        stop();
-        S.api && S.api.cancel_listen && S.api.cancel_listen();
-        setState("idle");
+        S.api && (S.api.finish_listen ? S.api.finish_listen() : S.api.cancel_listen && S.api.cancel_listen());
         return;
       }
       Orb.listen();
     });
-    $("#micBtn").addEventListener("click", () => Orb.listen());
+    $("#micBtn").addEventListener("click", () => {
+      if (document.body.classList.contains("listening")) {
+        S.api && (S.api.finish_listen ? S.api.finish_listen() : S.api.cancel_listen && S.api.cancel_listen());
+      } else {
+        Orb.listen();
+      }
+    });
     $("#more").addEventListener("click", () => expand(!S.expanded));
+    // The child went to another app (a game, Paint, a video): after a short while Didi folds into the small
+    // circle so she is not in the way. Never while she is talking or listening, or guiding a live task.
+    let awayTimer = 0;
+    window.addEventListener("blur", () => {
+      clearTimeout(awayTimer);
+      awayTimer = setTimeout(() => {
+        const b = document.body.classList;
+        const talking = b.contains("listening") || b.contains("speaking") || b.contains("thinking") || (V.isPaused && V.isPaused());
+        const helping = ["guide", "offer", "task"].some((id) => !$("#" + id).classList.contains("hidden"));
+        if (S.expanded && !talking && !helping && !document.hasFocus()) expand(false);
+      }, 12000);
+    });
+    window.addEventListener("focus", () => clearTimeout(awayTimer));
+    if ($("#closeOrb")) $("#closeOrb").addEventListener("click", () => {
+      stop();
+      if (S.api && S.api.quit) S.api.quit();
+      else expand(false);
+    });
+    const pauseBtn = $("#pause");
+    const showPause = (p, sp) => {
+      if (!pauseBtn) return;
+      pauseBtn.disabled = !sp && !p;
+      pauseBtn.textContent = p ? "▶️" : "⏸️";
+      pauseBtn.setAttribute("aria-pressed", !!p);
+    };
+    showPause(false, false);
+    V.onPause && V.onPause(showPause);
+    if (pauseBtn) pauseBtn.addEventListener("click", () => V.togglePause && V.togglePause());
     // Voice off / on, shared with the lessons window: captions still show everything she says.
     const showMute = (m) => { $("#mute").textContent = m ? "🔇" : "🔊"; $("#mute").setAttribute("aria-pressed", m); };
     showMute(V.isMuted());
     V.onMute(showMute);
-    $("#mute").addEventListener("click", () => { V.setMuted(!V.isMuted()); if (!V.isMuted()) speak(tx({ en: "Voice is on again.", hi: "आवाज़ फिर से चालू है।" }), S.lang); });
+    // No spoken "voice is on": it would replace what Didi is guiding the child through. The button shows the state.
+    $("#mute").addEventListener("click", () => V.setMuted(!V.isMuted()));
     $("#lang").addEventListener("click", () => {
       S.lang = S.lang === "hi" ? "en" : "hi";
       labels();
@@ -543,6 +604,7 @@
       S.api = await bridge();
       await V.init({ api: () => S.api, caps: () => S.caps, cap: () => $("#cap"), state: (st) => setState(st), claim: () => S.api.voice_start && S.api.voice_start() });
       S.caps = await S.api.boot();
+      if (S.caps && S.caps.voice_prefs && V.applyPrefs) V.applyPrefs(S.caps.voice_prefs);
       if (S.caps && S.caps.setup_problems && S.caps.setup_problems.length) { // copied models are incomplete: say it plainly
         addFeed("ai", S.lang === "hi"
           ? "⚠️ टीचर के लिए: कुछ फ़ाइलें पूरी कॉपी नहीं हुईं, इसलिए आवाज़, सुनना या AI ठीक से काम नहीं करेंगे। पेनड्राइव से models फ़ोल्डर फिर से कॉपी करें। (" + S.caps.setup_problems[0] + ")"

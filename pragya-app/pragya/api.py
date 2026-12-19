@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from pathlib import Path
 
 from . import __version__, actions, display_version, paths
@@ -29,6 +30,7 @@ class Api:
         self._window = None
         self._coach_prev = None
         self._current = None  # the student using the laptop now (shared with the desktop agent)
+        self._resume = None  # where the lessons window opens again after a Live Task or the tour
         self._agent = None
         self._teacher_authed = False
         self._exit_to_orb = None
@@ -146,9 +148,21 @@ class Api:
         except Exception as e:  # noqa: BLE001 - the form is still there
             self._log(f"school from settings not used: {type(e).__name__}")
 
+    RESUME_FOR = 30 * 60  # a Live Task hand-back is kept this long (seconds)
+
+    def _take_resume(self) -> dict | None:
+        """Only the child coming back from a Live Task they started goes straight back to their own page.
+        Any other opening (पाठ और यात्रा on the floating Didi, a new start) shows "who is learning today?":
+        one laptop is shared by many children, and the next child must never land in someone else's profile."""
+        r, self._resume = self._resume, None
+        if not r or time.monotonic() - r.get("at", 0) > self.RESUME_FOR:
+            return None
+        return {"sid": r["sid"], "screen": r["screen"]}
+
     def boot(self) -> dict:
         self._school_from_config()
         return {
+            "resume": self._take_resume(),
             "version": __version__,
             "version_label": display_version(),
             "setup_problems": list(getattr(self, "_setup_problems", []) or []),
@@ -172,6 +186,7 @@ class Api:
             "sync_names": self._store.sync_names,
             "autostart": self._autostart(),
             "agent": self._agent is not None,
+            "voice_prefs": self.get_voice_prefs(),
         }
 
     @staticmethod
@@ -185,7 +200,8 @@ class Api:
 
     # ------------------------------------------------------------ students and progress
     def students(self) -> list:
-        return self._store.students()
+        cards = self._store.student_cards()
+        return [{**s, **cards.get(s["id"], {})} for s in self._store.students()]
 
     def create_student(self, data: dict) -> dict:
         s = self._store.create_student(data.get("name", ""), data.get("cls", 0), data.get("lang", "hi"),
@@ -274,6 +290,51 @@ class Api:
         if not self._store.student(sid):
             return {"ok": False}
         self._store.close_day(sid, self._today(), int(lessons or 0), str(goal_next or ""))
+        return {"ok": True}
+
+    def lock_tomorrow_target(self, sid: str, day: str, plan: dict) -> dict:
+        from datetime import date, timedelta
+        target_day = str(day or "")[:10]
+        if not target_day:
+            target_day = (date.fromisoformat(self._today()) + timedelta(days=1)).isoformat()
+        return self._store.lock_day_target(sid, target_day, plan)
+
+    def live_tasks(self, sid: str | None = None) -> list[dict]:
+        """Return all Live Tasks (missions) with per-student completion state."""
+        try:
+            agent_cfg = json.loads((paths.CONTENT_DIR / "agent.json").read_text(encoding="utf-8"))
+            missions = agent_cfg.get("missions", [])
+        except (OSError, ValueError):
+            missions = []
+        done = set()
+        if sid and self._store.student(sid):
+            prog = self._store.progress(sid)
+            done |= {k.split(":", 1)[1] for k, v in prog.items()
+                     if k.startswith("mission:") and v.get("status") == "done"}
+        if self._agent:
+            done |= self._agent.missions_done()
+        return [{"id": m["id"], "title": m["title"], "goal": m["goal"], "level": m.get("level", 1),
+                 "done": m["id"] in done} for m in missions]
+
+    def start_live_task(self, task_id: str | None = None) -> dict:
+        """Launch a real-laptop Live Task from the lessons window (hands off to the floating helper)."""
+        if not self._agent:
+            return {"ok": False, "sim": True}
+        self._switching_to_orb = True
+        self._resume = {"sid": self._current["id"], "screen": "livetasks", "at": time.monotonic()} if self._current else None
+        if self._exit_to_orb:
+            self._exit_to_orb()
+        threading.Thread(target=self._agent.start_live_task, args=(task_id,), daemon=True).start()
+        return {"ok": True}
+
+    def start_tour(self) -> dict:
+        """Launch the interactive laptop screen tour from the lessons window."""
+        if not self._agent:
+            return {"ok": False, "sim": True}
+        self._switching_to_orb = True
+        if self._exit_to_orb:
+            self._exit_to_orb()
+        threading.Thread(target=self._agent.start_guide, args=("desktop_tour",), daemon=True).start()
         return {"ok": True}
 
     def save_note(self, sid: str, name: str, text: str) -> dict:
@@ -374,6 +435,10 @@ class Api:
             again["first"] = r.get("text", "")
             self._log(f"stt: second pass {r.get('text')!r} -> {again['text']!r}")
             return again
+        if r.get("engine") == "whisper" and float(r.get("conf") or 1.0) < 0.35 and mode != "read":
+            # Very unsure and nothing we know: treat it as not heard, so Didi asks again instead of acting on a guess.
+            self._log(f"stt: too unsure ({r.get('conf')}), asking again: {r.get('text')!r}")
+            return dict(r, text="", unsure=True, heard=r.get("text", ""))
         return r
 
     def _command_phrases(self, lang: str) -> list[str]:
@@ -411,8 +476,39 @@ class Api:
             cache[lang] = sorted(w for w in words if not w.isdigit() and (deva(w) if lang == "hi" else not deva(w)))
         return cache[lang]
 
+    def finish_listen(self) -> None:
+        self._stt.finish()
+
     def cancel_listen(self) -> None:
         self._stt.cancel()
+
+    def get_voice_prefs(self) -> dict:
+        raw_rate = self._store.get_setting("voice_rate")
+        try:
+            rate = float(raw_rate) if raw_rate else 1.0
+        except ValueError:
+            rate = 1.0
+        return {
+            "muted": self._store.get_setting("voice_muted") == "1",
+            "rate": rate if rate in (0.8, 1.0, 1.35) else 1.0,
+            "quiet_mic": self._store.get_setting("quiet_mic") == "1",
+        }
+
+    def set_voice_prefs(self, data: dict) -> dict:
+        if not isinstance(data, dict):
+            return self.get_voice_prefs()
+        if "muted" in data:
+            self._store.set_setting("voice_muted", "1" if data["muted"] else "0")
+        if "rate" in data:
+            try:
+                r = float(data["rate"])
+                if r in (0.8, 1.0, 1.35):
+                    self._store.set_setting("voice_rate", str(r))
+            except (TypeError, ValueError):
+                pass
+        if "quiet_mic" in data:
+            self._store.set_setting("quiet_mic", "1" if data["quiet_mic"] else "0")
+        return self.get_voice_prefs()
 
     def open_mic_settings(self) -> bool:
         """Open Windows/macOS microphone privacy settings so a teacher or student can allow mic access."""
@@ -545,12 +641,13 @@ class Api:
         if routed:
             self._store.log_turn(sid, "desktop", text, 1.0, routed.get("action", ""), "ai", int((_t.monotonic() - t0) * 1000))
             return {"ok": True, **routed}
-        ans = self._helper.ask(text, lang, None, "using a laptop", scope=scope)
+        ans = self._helper.ask(text, lang, None, "using a laptop", scope=scope, name=(self._current or {}).get("name", ""))
         self._store.log_turn(sid, "desktop", text, 1.0, "answer_question", ans.get("source", "none"), int((_t.monotonic() - t0) * 1000))
         return {"ok": True, "action": "answer_question", "reply": ans.get("text"), "source": ans.get("source")}
 
     def exit_to_orb(self) -> dict:
         if self._exit_to_orb:
+            self._switching_to_orb = True
             self._exit_to_orb()
             return {"ok": True}
         return {"ok": False}
@@ -656,7 +753,9 @@ class Api:
         if "autostart" in data:
             from .agent import winos
 
-            winos.set_autostart(bool(data["autostart"]), paths.launch_command("--agent", "--startup"))
+            on = bool(data["autostart"])
+            self._store.set_setting("autostart_explicit", "1" if on else "0")
+            winos.set_autostart(on, paths.launch_command("--agent", "--startup"))
         if "wake_word" in data:
             self.set_wake(bool(data["wake_word"]), str(data.get("lang", "hi")))
         return {"ok": True}

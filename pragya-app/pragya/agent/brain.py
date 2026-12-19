@@ -261,6 +261,10 @@ class Agent:
                     return self.start_guide(offer[1], **({"app": offer[2]} if len(offer) > 2 and offer[2] else {}))
                 if offer[0] == "mission":
                     return self.start_live_task(offer[1])
+            elif has(t, W["no"]) and offer[0] == "mission":  # after a Live Task: back to the lessons window
+                self._ui({"mode": "idle"})
+                self.open_lessons()
+                return "back_to_lessons"
             elif has(t, W["no"]):
                 self.say(L2("Okay. Tap me whenever you need me.", "ठीक है। जब ज़रूरत हो, मुझे दबाना।"))
                 self._ui({"mode": "idle"})
@@ -323,7 +327,7 @@ class Agent:
         # 5. direct commands
         if has(t, W["what"]):
             return self.explain_screen()
-        if app == "lessons" or (has(t, W["lessons"]) and len(t.split()) <= 5 and not how):
+        if (app == "lessons" or (has(t, W["lessons"]) and len(t.split()) <= 5 and not how)) and has(t, W["open"] + ["पाठ खोलो", "open lessons", "start learning"]):
             self.open_lessons()
             self.say(L2("Opening your lessons.", "तुम्हारे पाठ खोल रही हूँ।"))
             return "lessons"
@@ -430,6 +434,9 @@ class Agent:
         if action == "answer_question":
             return self.answer(raw)
         if action == "open_lessons":
+            t_low = norm(raw)
+            if not has(t_low, W["open"] + ["पाठ खोलो", "open lessons", "start learning", "padhai shuru"]):
+                return self.answer(raw)
             self.open_lessons()
             self.say(reply or L2("Opening your lessons.", "तुम्हारे पाठ खोल रही हूँ।"))
             return "lessons"
@@ -561,7 +568,22 @@ class Agent:
             data = json.loads(self._mission_file().read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
-        return set(data.get(str(self._practice_dir()), []))
+        done = set(data.get(str(self._practice_dir()), []))
+        s = self.student()
+        if s and self.store:
+            try:
+                prog = self.store.progress(s["id"])
+                done |= {k.split(":", 1)[1] for k, v in prog.items()
+                         if k.startswith("mission:") and v.get("status") == "done"}
+            except Exception:  # noqa: BLE001
+                pass
+        return done
+
+    def missions_status(self) -> list[dict]:
+        done = self.missions_done()
+        return [{"id": m["id"], "title": m["title"], "goal": m["goal"],
+                 "level": m.get("level", 1), "done": m["id"] in done}
+                for m in self.missions]
 
     def _mark_done(self, mid: str) -> None:
         f = self._mission_file()
@@ -576,6 +598,12 @@ class Agent:
             f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         except OSError as e:
             self.log(f"missions: {e}")
+        s = self.student()
+        if s and self.store:
+            try:
+                self.store.record_attempt(s["id"], f"mission:{mid}", True, 3, {"source": "live_task"})
+            except Exception as e:  # noqa: BLE001
+                self.log(f"missions store: {e}")
 
     def next_mission(self) -> dict | None:
         done = self.missions_done()
@@ -672,11 +700,13 @@ class Agent:
         self.say(L2("Well done! You did it yourself on a real laptop!", "शाबाश! तुमने असली लैपटॉप पर यह खुद कर लिया!"))
         if nxt:
             self.pending = ("mission", nxt["id"])
-            self._ui({"mode": "offer", "yes": L2("Next task", "अगला टास्क"), "no": L2("Later", "बाद में")})
-            self.say(L2(f"Next: {nxt['title']['en']}. Shall we start?", f"अगला काम: {nxt['title']['hi']}। शुरू करें?"))
+            self._ui({"mode": "offer", "yes": L2("Next task", "अगला टास्क"), "no": L2("Back to lessons", "पाठ पर वापस")})
+            self.say(L2(f"Next: {nxt['title']['en']}. Shall we start, or go back to your lessons?",
+                        f"अगला काम: {nxt['title']['hi']}। शुरू करें, या पाठ पर वापस चलें?"))
         else:
             self._ui({"mode": "done"})
             self.say(L2("That was the last live task. You are a laptop champion!", "यह आख़िरी लाइव टास्क था। तुम लैपटॉप चैंपियन हो!"))
+            threading.Timer(5.0, self.open_lessons).start()  # let her finish the cheer, then back to the lessons
 
     def task_guide(self) -> str:
         """'सिखाओ' during a mission: the pointer guide shows each step; the mission keeps watching."""
@@ -973,6 +1003,8 @@ class Runner:
             if self.a.store:
                 try:
                     self.a.store.log(s["id"] if s else None, "guide_done", {"guide": self.g["id"]})
+                    if s and self.g["id"] == "desktop_tour":
+                        self.a.store.record_attempt(s["id"], "guide:desktop_tour", True, 3, {"source": "tour"})
                 except Exception:  # noqa: BLE001
                     pass
             task = self.a.live_task

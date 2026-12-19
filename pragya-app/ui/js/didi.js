@@ -197,11 +197,14 @@
       P.clap();
       return P.say(L2("Thank you for telling me!", "मुझे बताने के लिए धन्यवाद!")).then(() => P.go(then[0], then[1]));
     }
-    app().innerHTML = `<div class="center" style="max-width:820px;margin:0 auto">
-      <div class="dots" style="margin-bottom:12px">${QS.map((_, k) => `<i class="${k < i ? "done" : k === i ? "on" : ""}"></i>`).join("")}</div>
-      <p class="muted">${esc(tx(L2("Tell me how you feel. There is no wrong answer.", "बताओ तुम्हें कैसा लगता है। कोई जवाब गलत नहीं है।")))}</p>
+    app().innerHTML = `<div class="survey-card">
+      <div class="survey-top"><span class="survey-n">${esc(tx(L2(`Question ${i + 1} of ${QS.length}`, `सवाल ${i + 1} / ${QS.length}`)))}</span>
+        <div class="dots" aria-hidden="true">${QS.map((_, k) => `<i class="${k < i ? "done" : k === i ? "on" : ""}"></i>`).join("")}</div>
+        <button class="btn ghost small" id="svLater">${esc(tx(L2("Later", "बाद में")))}</button></div>
+      <p class="muted survey-hint">${esc(tx(L2("Tell me how you feel. There is no wrong answer.", "बताओ तुम्हें कैसा लगता है। कोई जवाब गलत नहीं है।")))}</p>
       <p class="say-big">${esc(tx(q.q))}</p>
       <div class="faces big-faces">${FACES.map(([v, f, l]) => `<button data-v="${v}"><span>${f}</span><small>${esc(tx(l))}</small></button>`).join("")}</div></div>`;
+    P.$("#svLater").onclick = () => { P.sound("tap"); P.stopTalking(); P.go(then[0], then[1]); };
     const pick = (v) => { P.sound("pop"); P.go("survey", { wave, i: i + 1, answers: Object.assign({}, answers, { [q.k]: v }), then }); };
     app().querySelectorAll("[data-v]").forEach((b) => b.onclick = () => pick(+b.dataset.v));
     const opts = FACES.map(([v, , l, words]) => ({ id: String(v), words: [l.en, l.hi, ...words] }));
@@ -215,9 +218,14 @@
   P.screens.firstday = function (announce, params) {
     const sc = params.scene || 0, s = S.student;
     if (!s) return P.go("profiles");
-    const bar = `<div class="day1-bar"><span>☀️ ${esc(tx(L2("My first day", "मेरा पहला दिन")))}</span><div class="track"><i style="width:${Math.round((100 * sc) / (DAY1 - 1))}%"></i></div></div>`;
+    const bar = `<div class="day1-bar"><span>☀️ ${esc(tx(L2("My first day", "मेरा पहला दिन")))}</span><div class="track"><i style="width:${Math.round((100 * sc) / (DAY1 - 1))}%"></i></div>${sc < DAY1 - 1 ? `<button class="btn ghost small" id="day1Skip" style="min-height:32px;padding:2px 10px;font-size:13px">⏭️ ${esc(tx(L2("Skip", "छोड़ो")))}</button>` : ""}</div>`;
     const next = () => P.go("firstday", { scene: sc + 1 });
-    const stage = (inner) => { app().innerHTML = `${bar}<div class="stage day1">${inner}</div>`; return P.$(".day1"); };
+    const stage = (inner) => {
+      app().innerHTML = `${bar}<div class="stage day1">${inner}</div>`;
+      const sk = P.$("#day1Skip");
+      if (sk) sk.onclick = () => { P.stopTalking(); next(); };
+      return P.$(".day1");
+    };
     P.setChips([{ icon: "➡️", label: L2("Next", "आगे"), cmd: "next" }]);
 
     if (sc === 0) { // Scene 1: welcome, by name, and the safe promise
@@ -298,17 +306,18 @@
       return;
     }
     // Scene 6: goodbye, with a progress bar and a goal for tomorrow
-    const goal = L2("Type the name of your village or city.", "अपने गाँव या शहर का नाम टाइप करो।");
+    const goal = L2("Complete your first Live Task on the laptop.", "लैपटॉप पर अपना पहला लाइव टास्क पूरा करो।");
+    P.api.record(s.id, "day1:tour", true, 3, { source: "day1" }).catch(() => {});
     P.api.close_day(s.id, 0, tx(goal)).catch(() => {});
     stage(`<div class="center"><div class="didi-big" aria-hidden="true">🌙</div><h1>${esc(tx(L2("What a great first day!", "कितना अच्छा पहला दिन!")))}</h1>
       <ul class="won-list">${[L2("Used the laptop", "लैपटॉप चलाया"), L2("Clicked", "क्लिक किया"), L2("Typed your name", "नाम लिखा"), L2("Saved it", "सेव किया")].map((x, i) => `<li style="--i:${i}">✅ ${esc(tx(x))}</li>`).join("")}</ul>
-      <div class="card goal-card">🎯 <b>${esc(tx(L2("Tomorrow's goal", "कल का लक्ष्य")))}:</b> ${esc(tx(goal))}</div>
-      <div class="row" style="justify-content:center;margin-top:20px"><button class="btn big" id="more" data-next>▶ ${esc(tx(L2("I want to learn more", "मुझे और सीखना है")))}</button>
-      <button class="btn ghost" id="bye">👋 ${esc(tx(L2("Bye for today", "आज के लिए बाय")))}</button></div></div>`);
+      <div class="card goal-card">🎯 <b>${esc(tx(L2("Next Day 1 step", "पहला दिन: अगला कदम")))}:</b> ${esc(tx(goal))}</div>
+      <div class="row" style="justify-content:center;margin-top:20px"><button class="btn big" id="more" data-next>🎯 ${esc(tx(L2("Go to Live Task", "लाइव टास्क पर चलो")))}</button>
+      <button class="btn ghost" id="bye">🏠 ${esc(tx(L2("Home", "होम")))}</button></div></div>`);
     P.clap();
     const fresh = !Object.values(S.progress || {}).some((p) => p.status === "done");
-    P.$("#more").onclick = () => P.go(s.experience === "little" && fresh ? "placement" : "home");
-    P.$("#bye").onclick = () => P.go("profiles");
+    P.$("#more").onclick = () => P.go(s.experience === "little" && fresh ? "placement" : "livetasks");
+    P.$("#bye").onclick = () => P.go("home");
     if (announce) P.say(L2(`Today you used the laptop, clicked, typed your name and even saved it. Very good! Tomorrow we will learn a few more keys. See you tomorrow, ${s.name}!`,
       `आज तुमने लैपटॉप चलाया, क्लिक किया, नाम लिखा और सेव भी किया। बहुत अच्छा! कल हम कुछ और नए अक्षर सीखेंगे। कल मिलते हैं, ${s.name}!`));
   };
@@ -457,13 +466,23 @@
   const GNAME = { mouse: L2("Mouse games", "माउस के खेल"), keys: L2("Keyboard games", "कीबोर्ड के खेल"), think: L2("Thinking games", "सोचने वाले खेल") };
   const GAME = { balloons: L2("Balloons", "गुब्बारे"), gifts: L2("Gifts", "गिफ़्ट"), drag: L2("Drag", "ड्रैग"), rightclick: L2("Right-click", "राइट-क्लिक"),
     scroll: L2("Scroll", "स्क्रॉल"), hover: L2("Hover", "होवर"), keyfind: L2("Find the key", "बटन ढूँढो"), specialkeys: L2("Special keys", "खास बटन"),
-    match: L2("Match", "जोड़ी मिलाओ"), sort: L2("Sort", "छाँटो"), order: L2("In order", "सही क्रम") };
+    match: L2("Match", "जोड़ी मिलाओ"), sort: L2("Sort", "छाँटो"), order: L2("In order", "सही क्रम"),
+    build: L2("Build sentences", "वाक्य बनाओ") };
+  P.gameName = (k) => GAME[k] || L2(k, k);
   const bestKey = (k) => `pragati.best.${S.student.id}.${k}`;
-  /** Games are the reward: they open each day after one lesson (learning first, then play). */
-  P.gamesOpen = () => ((S.summary || {}).lessons_today || 0) > 0;
+  /** Games are the reward: they open each day after today's main learning or Live Task. */
+  P.gamesOpen = () => {
+    const plan = S.summary && P.buildDailyTarget ? P.buildDailyTarget() : null;
+    return !!plan && plan.steps.every((x) => x.done); // the whole day, 10 minutes of typing included
+  };
   P.screens.games = function (announce, params) {
     const s = S.student; if (!s) return P.go("profiles");
-    if (!P.gamesOpen()) {
+    const stageOk = params && params.stage && (() => {
+      const lv = P.findLevel && P.findLevel(params.stage);
+      const p = S.progress || {};
+      return !!(lv && lv.lessons.every((l) => p[l.id] && p[l.id].status === "done"));
+    })();
+    if (!P.gamesOpen() && !stageOk) {
       app().innerHTML = `<div class="stage center"><p class="say-big">🔒🎮</p>
         <h1>${esc(tx(L2("Games open after today's lesson", "आज का पाठ पूरा करो, फिर खेल खुलेंगे")))}</h1>
         <p class="muted">${esc(tx(L2("Learn one new thing first. Then all the games are yours for the rest of the day.", "पहले एक नई चीज़ सीखो। फिर पूरे दिन सारे खेल तुम्हारे।")))}</p>
@@ -478,7 +497,8 @@
     const all = gameSteps("all"); // every game is open for every child
     const playsKey = `pragati.plays.${s.id}`, plays = (() => { try { return JSON.parse(localStorage.getItem(playsKey) || "{}"); } catch (e) { return {}; } })();
     if (params && params.play != null) {
-      const g = all[params.play]; if (!g) return P.go("games");
+      const g = typeof params.play === "string" && isNaN(params.play) ? all.find((x) => x.game === params.play) : all[params.play];
+      if (!g) return P.go("games");
       app().innerHTML = `<div class="play-top"><button class="back" data-back>← ${esc(tx(L2("All games", "सारे खेल")))}</button><h1>${g.lesson.icon} ${esc(tx(g.lesson.title))}</h1><div class="timer" id="tm">0:00</div></div>
         <div class="stage"><p class="say-big">${esc(tx(g.step.say || L2("Let's play!", "चलो खेलते हैं!")))}</p><div id="body"></div></div>`;
       P.$("[data-back]").onclick = () => P.go("games");
@@ -536,14 +556,125 @@
       : L2("This is your playground. Pick any game.", "यह तुम्हारा खेल का मैदान है। कोई भी खेल चुनो।"));
   };
 
-  /* ---------------------------------------------------------------- goodbye: today's wins, tomorrow's goal, an English word */
+  /* ---------------------------------------------------------------- goodbye: today's wins, lock tomorrow's target */
   const WORDS = { L0: ["laptop", "screen", "keyboard"], L1: ["mouse", "click", "drag"], L2: ["type", "letter", "space"], L3: ["window", "close", "open"],
     L4: ["file", "folder", "save"], L5: ["paint", "calculator", "notepad"], L6: ["internet", "search", "website"], L7: ["email", "letter", "form"], L8: ["battery", "sound", "restart"] };
+  const tomorrowIso = (todayStr) => {
+    const base = todayStr ? new Date(todayStr + "T12:00:00Z") : new Date();
+    base.setUTCDate(base.getUTCDate() + 1);
+    return base.toISOString().slice(0, 10);
+  };
+  /** Three structured target presets for tomorrow so students can lock a clear plan. */
+  P.tomorrowOptions = function () {
+    const prog = S.progress || {};
+    const nextCore = P.findLesson(P.nextLessonId());
+    const clsLv = P.classLevel && P.classLevel();
+    const nextCls = clsLv ? clsLv.lessons.find((l) => !(prog[l.id] && prog[l.id].status === "done") && !l.test) : null;
+    const tasks = S.liveTasks || [];
+    const cd = P.course(); const cn = (cd.days[1] || [])[0] || cd.today; const courseNext = (cn && cn.lesson) || nextCore;
+    const enLv = P.findLevel && P.findLevel("L9");
+    const nextEn = enLv ? enLv.lessons.find((l) => !(prog[l.id] && prog[l.id].status === "done")) : null;
+
+    const opts = [];
+    opts.push({
+      id: "balanced",
+      icon: "🎯",
+      title: L2("Balanced Target (Recommended)", "संतुलित लक्ष्य (सुझाया गया)"),
+      sub: L2("1 laptop skill + 1 hands-on practice (20 min)", "1 लैपटॉप पाठ + 1 अभ्यास (20 मिनट)"),
+      items: [
+        { kind: "warmup", id: "warmup", title: L2("Quick Warm-up", "छोटा वार्म-अप"), minutes: 3 },
+        { kind: "lesson", id: courseNext.id, title: courseNext.title, minutes: 10 },
+        { kind: "typing", id: "typing", title: L2("Typing Skills (10 min)", "टाइपिंग कौशल (10 मिनट)"), minutes: 10 },
+      ],
+    });
+    if (clsLv && nextCls) {
+      opts.push({
+        id: "school",
+        icon: "🎒",
+        title: L2(`Class ${clsLv.cls} Syllabus Target`, `कक्षा ${clsLv.cls} सिलेबस लक्ष्य`),
+        sub: L2("1 class topic + 1 skill practice (25 min)", "1 कक्षा का विषय + 1 अभ्यास (25 मिनट)"),
+        items: [
+          { kind: "warmup", id: "warmup", title: L2("Quick Warm-up", "छोटा वार्म-अप"), minutes: 3 },
+          { kind: "lesson", id: nextCls.id, title: nextCls.title, minutes: 12 },
+          { kind: "typing", id: "typing", title: L2("Typing Skills (10 min)", "टाइपिंग कौशल (10 मिनट)"), minutes: 10 },
+        ],
+      });
+    }
+    if (nextEn || (P.promptsOpen && P.promptsOpen())) {
+      opts.push({
+        id: "practice",
+        icon: "🗣️",
+        title: L2("English & AI Target", "अंग्रेज़ी और AI लक्ष्य"),
+        sub: L2("English speaking or AI coach + Typing (20 min)", "अंग्रेज़ी बोलना या AI कोच + टाइपिंग (20 मिनट)"),
+        items: [
+          { kind: "warmup", id: "warmup", title: L2("Quick Warm-up", "छोटा वार्म-अप"), minutes: 3 },
+          nextEn
+            ? { kind: "lesson", id: nextEn.id, title: nextEn.title, minutes: 10 }
+            : { kind: "coach", id: "coach", title: L2("AI Coach (1 unit)", "AI कोच (1 पाठ)"), minutes: 10 },
+          { kind: "typing", id: "typing", title: L2("Typing Skills (10 min)", "टाइपिंग कौशल (10 मिनट)"), minutes: 10 },
+        ],
+      });
+    }
+    return opts;
+  };
+
+  /** Popup or inline picker to lock tomorrow's structured target from anywhere. */
+  P.openLockTomorrow = function () {
+    const s = S.student; if (!s) return;
+    const sum = S.summary || {};
+    const tom = tomorrowIso(sum.today);
+    const opts = P.tomorrowOptions();
+    const curId = (sum.tomorrow_locked && sum.tomorrow_locked.plan && sum.tomorrow_locked.plan.id) || opts[0].id;
+    let chosen = opts.find((o) => o.id === curId) || opts[0];
+    const ov = P.$("#overlay");
+    const draw = () => {
+      ov.innerHTML = `<div class="overlay" id="ovl"><div class="sheet" style="max-width:740px">
+        <div class="row" style="justify-content:space-between"><h1>🔒 ${esc(tx(L2("Lock Tomorrow's Target", "कल का लक्ष्य लॉक करो")))}</h1>
+        <button class="btn ghost small" id="ovClose">✖</button></div>
+        <p class="lead">${esc(tx(L2("Pick what you want to complete tomorrow. When you open AI Didi tomorrow, this target will be ready for you.", "चुनो कि कल तुम क्या पूरा करोगे। कल ऐप खोलते ही यही लक्ष्य तुम्हारे लिए तैयार मिलेगा।")))}</p>
+        <div class="lock-opts">${opts.map((o) => `<button class="tile lock-opt ${o.id === chosen.id ? "picked" : ""}" data-opt="${o.id}">
+          <div class="row" style="width:100%"><span class="ic" style="font-size:30px">${o.icon}</span><div style="flex:1"><div class="t">${esc(tx(o.title))}</div><div class="d">${esc(tx(o.sub))}</div></div></div>
+          <ul class="lock-items">${o.items.map((it) => `<li>• ${esc(tx(it.title))} <small>(${it.minutes} ${esc(tx(L2("min", "मि.")))})</small></li>`).join("")}</ul>
+        </button>`).join("")}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px">
+          <button class="btn ghost" id="ovCancel">${esc(P.L("back"))}</button>
+          <button class="btn ok" id="ovLock">🔒 ${esc(tx(L2("Lock for Tomorrow", "कल के लिए लॉक करो")))}</button>
+        </div></div></div>`;
+      ov.querySelectorAll("[data-opt]").forEach((b) => b.onclick = () => {
+        P.sound("tap");
+        chosen = opts.find((o) => o.id === b.dataset.opt) || chosen;
+        draw();
+      });
+      const close = () => (ov.innerHTML = "");
+      P.$("#ovClose").onclick = close;
+      P.$("#ovCancel").onclick = close;
+      P.$("#ovl").onclick = (e) => { if (e.target.id === "ovl") close(); };
+      P.$("#ovLock").onclick = async () => {
+        const res = await P.api.lock_tomorrow_target(s.id, tom, { id: chosen.id, title: chosen.title, items: chosen.items });
+        const summaryText = chosen.items.filter((x) => x.kind !== "warmup").map((x) => tx(x.title)).join(" + ");
+        await P.api.close_day(s.id, sum.lessons_today || 0, summaryText).catch(() => {});
+        S.summary = await P.api.learner_summary(s.id).catch(() => S.summary);
+        close();
+        P.clap();
+        P.toast(`🔒 ${esc(tx(L2("Tomorrow's target locked!", "कल का लक्ष्य लॉक हो गया!")))}`);
+        P.say(L2(`Great! Tomorrow's target is locked: ${chosen.title.en}.`, `शाबाश! कल का लक्ष्य लॉक हो गया: ${chosen.title.hi}।`), { remember: false });
+        if (S.screen === "home" || S.screen === "goodbye") P.render(false);
+        void res;
+      };
+    };
+    draw();
+    P.say(L2("Choose and lock your target for tomorrow.", "कल के लिए अपना लक्ष्य चुनो और लॉक करो।"), { remember: false });
+  };
+
   P.screens.goodbye = async function (announce) {
     const s = S.student; if (!s) return P.go("profiles");
+    if (!S.liveTasks && P.api.live_tasks) S.liveTasks = await P.api.live_tasks(s.id).catch(() => []);
     const sum = (S.summary = await P.api.learner_summary(s.id)) || {};
     const nl = P.findLesson(P.nextLessonId());
-    const goal = nl ? L2(`Learn "${nl.title.en}"`, `"${nl.title.hi}" सीखना`) : L2("Play your favourite game", "अपना पसंदीदा खेल खेलो");
+    const opts = P.tomorrowOptions();
+    const lockedPlan = (sum.tomorrow_locked && sum.tomorrow_locked.plan) || null;
+    const goal = lockedPlan && lockedPlan.items ? { en: lockedPlan.items.map((x) => x.title.en || x.title).join(" + "), hi: lockedPlan.items.map((x) => x.title.hi || x.title).join(" + ") }
+      : nl ? L2(`Learn "${nl.title.en}"`, `"${nl.title.hi}" सीखना`) : L2("Play your favourite game", "अपना पसंदीदा खेल खेलो");
     const lv = nl ? nl.level.id : "L0", list = WORDS[lv] || WORDS.L0, word = list[new Date().getDate() % list.length];
     const starsToday = (sum.attempts || []).filter((a) => a.passed && String(a.created_at).slice(0, 10) === sum.today).reduce((x, a) => x + (a.stars || 0), 0);
     await P.api.close_day(s.id, sum.lessons_today || 0, tx(goal)).catch(() => {});
@@ -554,11 +685,15 @@
         <div class="card center"><div class="stars" style="font-size:40px">🔥</div><h2>${sum.streak || 0}</h2>${esc(tx(L2("days in a row", "दिन लगातार")))}</div></div>
       <div class="card word-card"><small>${esc(tx(L2("Today's English word", "आज का अंग्रेज़ी शब्द")))}</small><div class="word">${esc(word)}</div>
         <button class="btn ghost" id="hear">🔊 ${esc(tx(L2("Hear it", "सुनो")))}</button>${S.caps.stt.available ? `<button class="btn" id="sayIt">🎤 ${esc(tx(L2("Say it", "बोलो")))}</button>` : ""}<p id="wordRes" class="lead"></p></div>
-      <div class="card goal-card">🎯 <b>${esc(tx(L2("Tomorrow's goal", "कल का लक्ष्य")))}:</b> ${esc(tx(goal))}</div>
+      <div class="card goal-card">
+        <div>${lockedPlan ? "🔒" : "🎯"} <b>${esc(tx(lockedPlan ? L2("Locked for tomorrow", "कल के लिए लॉक लक्ष्य") : L2("Tomorrow's suggested target", "कल का सुझाया लक्ष्य")))}:</b> ${esc(tx(goal))}</div>
+        <button class="btn small ${lockedPlan ? "ghost" : "ok"}" id="lockTom" style="margin-top:10px">🔒 ${esc(tx(lockedPlan ? L2("Change locked target", "लॉक लक्ष्य बदलो") : L2("Choose & Lock Tomorrow's Target", "कल का लक्ष्य चुनो और लॉक करो")))}</button>
+      </div>
       <div class="row" style="justify-content:center;margin-top:18px"><button class="btn big" id="more">▶ ${esc(tx(L2("Learn a bit more", "थोड़ा और सीखूँ")))}</button>
       <button class="btn ghost" id="bye" data-next>👋 ${esc(tx(L2("See you tomorrow", "कल मिलते हैं")))}</button></div></div>`;
     const hear = () => window.PragyaVoice.say(word, "en");
     P.$("#hear").onclick = hear;
+    P.$("#lockTom").onclick = () => P.openLockTomorrow();
     const sayBtn = P.$("#sayIt");
     if (sayBtn) sayBtn.onclick = async () => {
       const prev = S.lang; S.lang = "en";
@@ -571,53 +706,271 @@
     P.$("#more").onclick = () => P.go("home");
     P.$("#bye").onclick = () => P.go("profiles");
     P.checkBadges(sum);
-    if (announce) P.say(L2(`Well done today, ${s.name}! Today's English word is ${word}. Tomorrow's goal: ${goal.en}. See you tomorrow!`,
-      `आज बहुत अच्छा किया, ${s.name}! आज का अंग्रेज़ी शब्द है: ${word}। कल का लक्ष्य: ${goal.hi}। कल मिलते हैं!`)).then(() => P.$("#hear") && hear());
+    void opts;
+    if (announce) P.say(L2(`Well done today, ${s.name}! Today's English word is ${word}. Lock your target for tomorrow before you leave!`,
+      `आज बहुत अच्छा किया, ${s.name}! आज का अंग्रेज़ी शब्द है: ${word}। जाने से पहले कल का लक्ष्य लॉक करना मत भूलना!`)).then(() => P.$("#hear") && hear());
+  };
+
+  /* ---------------------------------------------------------------- Live Tasks page (explained clearly for students & teachers) */
+  P.screens.livetasks = async function (announce) {
+    const s = S.student; if (!s) return P.go("profiles");
+    const list = (S.liveTasks = P.api.live_tasks ? await P.api.live_tasks(s.id).catch(() => []) : []);
+    const doneCount = list.filter((m) => m.done).length;
+    const isWinApp = !P.api.local && S.caps && S.caps.os === "windows" && S.caps.agent;
+    app().innerHTML = `<button class="back" data-back>← ${esc(P.L("home"))}</button>
+      <div class="page-h"><div><h1>🎯 ${esc(tx(L2("Live Tasks on Your Laptop", "लैपटॉप पर लाइव टास्क")))}</h1>
+        <p class="lead">${esc(tx(L2(`${doneCount} of ${list.length} real-laptop tasks completed.`, `${list.length} में से ${doneCount} असली लैपटॉप काम पूरे।`)))}</p></div></div>
+      <div class="card lt-how">
+        <h2>👆 ${esc(tx(L2("How Live Tasks work", "लाइव टास्क कैसे काम करता है?")))}</h2>
+        <div class="grid g3 lt-steps">
+          <div><b>1. 🪟 ${esc(tx(L2("Didi moves to the corner", "दीदी कोने में जाएगी")))}</b><small>${esc(tx(L2("So you can see the real Windows screen.", "ताकि तुम्हें असली Windows स्क्रीन दिखे।")))}</small></div>
+          <div><b>2. 🟡 ${esc(tx(L2("Follow the glowing ring", "चमकता गोला देखो")))}</b><small>${esc(tx(L2("An arrow points directly at the real button to click.", "तीर सीधे असली बटन पर इशारा करेगा।")))}</small></div>
+          <div><b>3. ✅ ${esc(tx(L2("Auto-checked!", "खुद जाँच होगी!")))}</b><small>${esc(tx(L2("As soon as you finish, Didi celebrates and logs it.", "काम होते ही दीदी शाबाशी देगी और रिकॉर्ड करेगी।")))}</small></div>
+        </div>
+      </div>
+      <div class="lt-grid">${list.map((m) => `<div class="lt-card ${m.done ? "done" : ""}">
+        <div class="lt-card-top">
+          <span class="lt-card-ic" aria-hidden="true">${m.done ? "✅" : "🎯"}</span>
+          <div class="lt-card-txt"><b>${esc(tx(m.title))}</b><small>${esc(tx(m.goal))}</small></div>
+        </div>
+        <div class="lt-card-foot">
+          <span class="tag ${m.done ? "ok" : ""}">${esc(tx(m.done ? L2("Completed", "पूरा हुआ") : L2("Real Windows task", "असली Windows काम")))}</span>
+          <button class="btn small ${m.done ? "ghost" : ""}" data-lt="${esc(m.id)}">▶ ${esc(tx(m.done ? L2("Practise again", "फिर करो") : L2("Start", "शुरू करो")))}</button>
+        </div>
+      </div>`).join("")}</div>`;
+    P.$("[data-back]").onclick = () => P.go("home");
+    app().querySelectorAll("[data-lt]").forEach((b) => b.onclick = async () => {
+      const id = b.dataset.lt;
+      P.sound("tap");
+      if (isWinApp && P.api.start_live_task) {
+        const r = await P.api.start_live_task(id);
+        if (r && r.ok) return;
+      }
+      // Practice fallback when running in browser-only preview
+      await P.api.record(s.id, "mission:" + id, true, 3, { source: "live_task_sim" });
+      S.progress = await P.api.progress(s.id);
+      S.summary = await P.api.learner_summary(s.id);
+      P.clap();
+      P.say(L2("Practice mode: on the school laptop, AI Didi guides you on real Windows! Marked done here.", "अभ्यास मोड: स्कूल के लैपटॉप पर AI दीदी असली Windows पर सिखाती है! यहाँ पूरा मार्क किया गया।"));
+      P.go("livetasks");
+    });
+    if (announce) P.say(L2("In a Live Task, AI Didi points at real buttons on your laptop with a glowing ring and checks your work automatically. Tap Start on any task!",
+      "लाइव टास्क में AI दीदी चमकते गोले से तुम्हारे लैपटॉप के असली बटन दिखाती है और काम खुद जाँचती है। किसी भी टास्क पर शुरू करो दबाओ!"));
+  };
+
+  /* ---------------------------------------------------------------- the course: the same simple day, every day
+     Every day (after Day 1): 2 lessons of the laptop journey + 1 topic of the child's own class syllabus
+     + 10 minutes of typing (+ the warm-up game when there is one). The journey lessons come first, so the class
+     topic can use what they just learnt. A class topic waits until the child has the skills it needs (Classes 5-8:
+     files after "Files and folders", internet topics after "Internet"); until then the next class topic that needs
+     nothing new comes, or a third journey lesson. English Speaking takes the journey's place once it is done.
+     Today's plan is made from what was done BEFORE today, so it does not change while the child works through it. */
+  const CLASS_NEEDS = [[/^k\d+_(work|word|slides|sheet|files)/, "L4"], [/^k\d+_(web|net|network|proto|service|html|page|forms|css|cyber)/, "L6"]];
+  const DAY_JOURNEY = 2, DAY_CLASS = 1;
+  P.course = function (days = 4, fresh = false) {
+    const prog = S.progress || {}, sum = S.summary || {};
+    const journey = P.allLessons().filter((l) => l.level.id !== "L9"), english = P.allLessons().filter((l) => l.level.id === "L9");
+    const clsLv = P.classLevel && P.classLevel();
+    const cls = clsLv ? clsLv.lessons.map((l) => Object.assign({ level: clsLv }, l)) : [];
+    const doneNow = new Set(Object.keys(prog).filter((id) => prog[id] && prog[id].status === "done"));
+    const newToday = new Set(sum.new_today || []);
+    // as it was this morning (fresh: from the very start, to lay out the whole path)
+    const have = fresh ? new Set() : new Set([...doneNow].filter((id) => !newToday.has(id)));
+    const levelDone = (id) => journey.filter((l) => l.level.id === id).every((l) => have.has(l.id));
+    const need = (l) => (CLASS_NEEDS.find(([re]) => re.test(l.id)) || [0, null])[1];
+    const ready = (l) => (+clsLv.cls || 0) >= 9 || !need(l) || levelDone(need(l));
+    // the next class topic the child is ready for: units stay in order, a unit that needs new skills waits
+    const nextClass = () => {
+      let waiting = null; // a unit whose next topic needs skills the child does not have yet
+      for (const l of cls) {
+        const unit = l.id.replace(/_[^_]+$/, "");
+        if (have.has(l.id) || unit === waiting) continue;
+        if (ready(l)) return l;
+        waiting = unit;
+      }
+      return null;
+    };
+    const nextLearn = () => journey.find((l) => !have.has(l.id)) || english.find((l) => !have.has(l.id));
+    const item = (l) => ({ lesson: l, track: l.level && l.level.cls ? "class" : l.level.id === "L9" ? "english" : "journey", done: doneNow.has(l.id) });
+    const out = [];
+    for (let d = 0; d < days; d++) {
+      const day = [];
+      for (let i = 0; i < DAY_JOURNEY; i++) { const l = nextLearn(); if (l) { day.push(item(l)); have.add(l.id); } }
+      for (let i = 0; i < DAY_CLASS; i++) {
+        const c = nextClass() || nextLearn(); // not ready for a class topic yet: one more journey lesson
+        if (c) { day.push(item(c)); have.add(c.id); }
+      }
+      if (!day.length) break;
+      out.push(day);
+    }
+    const today = out[0] || [];
+    return { days: out, today: today.find((x) => !x.done) || today[0] || null, next: out.slice(1).flat(), clsLv };
+  };
+  /** The whole course as one path: each journey stage with the class chapters the daily plan teaches next to it
+      (2 journey lessons + 1 class topic a day, a chapter waiting for the skills it needs). Same order as the days. */
+  P.coursePath = function () {
+    const levels = S.content.curriculum.levels, c = P.course(500, true), clsLv = c.clsLv;
+    const stages = levels.map((lv) => ({ lv, chapters: [] })), seen = new Set();
+    let at = 0;
+    c.days.flat().forEach((x) => {
+      if (x.track !== "class") { const i = levels.findIndex((lv) => lv.id === x.lesson.level.id); if (i >= 0) at = i; return; }
+      const ch = clsLv && (clsLv.chapters || []).find((h) => h.id === x.lesson.chapter);
+      if (ch && !seen.has(ch.id)) { seen.add(ch.id); stages[at].chapters.push(ch); }
+    });
+    if (clsLv) {
+      const rest = (clsLv.chapters || []).filter((h) => !seen.has(h.id));
+      // Spread remaining NCERT chapters across stages that don't have one yet, instead of piling all on Stage 10.
+      const empty = stages.filter((s) => s.chapters.length === 0 && s.lv.id !== "L9");
+      let ei = 0;
+      rest.forEach((h, idx) => {
+        if (ei < empty.length) empty[ei++].chapters.push(h);
+        else stages[idx % stages.length].chapters.push(h);
+      });
+    }
+    return { stages, clsLv };
+  };
+  const TRACK = { journey: L2("Laptop journey", "लैपटॉप यात्रा"), english: L2("English", "अंग्रेज़ी"),
+    get class() { const lv = P.classLevel && P.classLevel(); return P.syllabusTag ? P.syllabusTag(lv && lv.cls, "short") : L2("My class", "मेरी कक्षा"); } };
+  P.courseDay = () => { const sum = S.summary || {}; return (sum.study_days || 0) + (sum.studied_today ? 0 : 1) || 1; };
+
+  /* ---------------------------------------------------------------- structured daily target (Day 1 -> Day 2+ -> Locked) */
+  P.buildDailyTarget = function () {
+    const sum = S.summary || {}, prog = S.progress || {};
+    const all = P.allLessons();
+    const doneCore = all.filter((l) => prog[l.id] && prog[l.id].status === "done").length;
+    const tasks = S.liveTasks || [];
+    const missionsDone = new Set(sum.missions_done || []);
+    const nextTask = tasks.find((m) => !missionsDone.has(m.id)) || tasks[0] || { id: "open_notepad", title: L2("Open Notepad yourself", "नोटपैड खुद खोलो") };
+    const nextCore = P.findLesson(P.nextLessonId());
+    const clsLv = P.classLevel && P.classLevel();
+    const nextCls = clsLv ? clsLv.lessons.find((l) => !(prog[l.id] && prog[l.id].status === "done") && !l.test) : null;
+    const goal = ((sum.typing || {}).goal_min) || 15;
+    const tmin = Math.round(sum.typing_today_min || 0);
+    const today = sum.today || new Date().toISOString().slice(0, 10);
+    const typingStep = { icon: "⌨️", t: L2("Typing (10 min)", "टाइपिंग (10 मिनट)"), sub: L2(`${Math.min(tmin, 10)}/10 min`, `${Math.min(tmin, 10)}/10 मिनट`),
+      pct: Math.min(1, tmin / 10), done: tmin >= 10, go: () => P.go("typing", {}), kind: "typing" };
+    const doneToday = (id) => (sum.attempts || []).some((a) => a.passed && a.lesson_id === id && String(a.created_at).slice(0, 10) === today);
+
+    const resolveAction = (item) => {
+      if (item.kind === "tour") return () => P.go("firstday", { scene: 0 });
+      if (item.kind === "warmup") return () => P.go("warmup");
+      if (item.kind === "mission") return () => P.go("livetasks");
+      if (item.kind === "typing") return () => P.go("typing", {});
+      if (item.kind === "coach") return () => P.go("prompts", {});
+      return () => { S.run = null; P.go("lesson", { id: item.id || nextCore.id }); };
+    };
+
+    // 1) Student locked a target yesterday for today
+    if (sum.locked_target && Array.isArray(sum.locked_target.items) && sum.locked_target.items.length) {
+      const steps = sum.locked_target.items.map((it) => {
+        const isDone = it.kind === "warmup" ? (!!sum.warmup_done || !gameSteps(true).length)
+          : it.kind === "mission" ? (missionsDone.has(it.id) || (sum.missions_today || 0) > 0)
+          : it.kind === "typing" ? tmin >= (it.minutes || 10)
+          : it.kind === "coach" ? (sum.coach_today || 0) > 0
+          : it.kind === "tour" ? !!sum.tour_done
+          : (doneToday(it.id) || (prog[it.id] && prog[it.id].status === "done"));
+        const icon = { warmup: "🔥", mission: "🎯", typing: "⌨️", coach: "🤖", tour: "☀️", lesson: "📘" }[it.kind] || "📘";
+        const sub = it.kind === "typing" ? L2(`${Math.min(tmin, it.minutes || 10)}/${it.minutes || 10} min`, `${Math.min(tmin, it.minutes || 10)}/${it.minutes || 10} मिनट`)
+          : it.minutes ? L2(`${it.minutes} min`, `${it.minutes} मिनट`) : null;
+        return { icon, t: it.title, sub, done: isDone, go: resolveAction(it), kind: it.kind, id: it.id };
+      });
+      return { mode: "locked", title: L2("Today's Locked Target", "आज का लॉक लक्ष्य"), steps };
+    }
+
+    // 2) Day 1: two clear steps, the app tour and one Live Task. Day 1 stays until both are done,
+    //    so a child who finishes the tour is not thrown straight into a new plan.
+    const missionDone = (sum.missions_done || []).length > 0;
+    const day1Today = (sum.missions_today || 0) > 0 || doneToday("day1:tour") || doneToday("guide:desktop_tour");
+    // Finished Day 1 today? Today stays Day 1 (all ticked, games as the reward); Day 2 starts tomorrow.
+    if (doneCore === 0 && (!(sum.tour_done && missionDone) || day1Today)) {
+      const c1 = P.course(2);
+      return {
+        upcoming: c1.days.slice(0, 2),
+        mode: "day1",
+        title: L2("Day 1", "दिन 1"),
+        steps: [
+          { icon: "☀️", t: L2("App & Laptop Tour", "ऐप और लैपटॉप की सैर"), sub: L2("~8 min", "~8 मिनट"), done: !!sum.tour_done, go: () => P.go("firstday", { scene: 0 }), kind: "tour" },
+          { icon: "🎯", t: L2("First Live Task", "पहला लाइव टास्क"), sub: nextTask.title, done: missionDone, go: () => P.go("livetasks"), kind: "mission" },
+          typingStep,
+        ],
+      };
+    }
+
+    // 3) Day 2+: Structured 3-Session Daily Target (Warm-up + Main Learning + Daily 10-min Typing)
+    // After that the two take turns, one after the other (never by the date, so it does not jump around).
+    const crs = P.course(3), todayItems = crs.days[0] || [];
+    const steps = [];
+    if (gameSteps(true).length > 0) {
+      steps.push({ icon: "🔥", t: L2("Warm-up game", "वार्म-अप खेल"), sub: L2("3 min", "3 मिनट"), done: !!sum.warmup_done, go: () => P.go("warmup"), kind: "warmup" });
+    }
+    for (const it of todayItems) {
+      const l = it.lesson;
+      steps.push({ icon: l.icon || (it.track === "class" ? "🎒" : "📘"), t: l.title, sub: TRACK[it.track], done: it.done,
+        go: () => { S.run = null; P.go("lesson", { id: l.id }); }, kind: "lesson", id: l.id, track: it.track });
+    }
+    if (!todayItems.length) steps.push({ icon: "🏆", t: L2("Practise anything you like", "जो चाहो उसका अभ्यास करो"), done: true, go: () => P.go("journey"), kind: "lesson" });
+    steps.push(typingStep);
+    const n = P.courseDay();
+    return { mode: "daily", title: L2(`Day ${n}`, `दिन ${n}`), steps, upcoming: crs.days.slice(1, 3) };
   };
 
   /* ---------------------------------------------------------------- the daily session card on home */
   P.dayPlan = function (box) {
-    const sum = S.summary || {}, did = (sum.lessons_today || 0) > 0;
-    const goal = ((sum.typing || {}).goal_min) || 15, tmin = Math.round(sum.typing_today_min || 0);
-    const steps = [
-      { icon: "👋", t: L2("Hello", "नमस्ते"), done: true },
-      // Nothing learnt yet: nothing to warm up with, so the first lesson comes first.
-      { icon: "🔥", t: L2("Warm-up", "वार्म-अप"), sub: L2("2-4 min", "2-4 मिनट"), done: !!sum.warmup_done || !gameSteps(true).length, go: () => P.go("warmup") },
-      { icon: "📘", t: L2("Learn new", "नया सीखो"), sub: did ? L2(`${sum.lessons_today} done`, `${sum.lessons_today} पूरे`) : L2("1 lesson", "1 पाठ"), done: did, go: () => { S.run = null; P.go("lesson", { id: P.nextLessonId() }); } },
-      { icon: "⌨️", t: L2("Typing", "टाइपिंग"), sub: L2(`${Math.min(tmin, goal)}/${goal} min`, `${Math.min(tmin, goal)}/${goal} मिनट`), pct: Math.min(1, tmin / goal), done: tmin >= goal, go: () => P.go("typing", {}) },
-      { icon: "🤖", t: L2("AI coach", "AI कोच"), sub: L2("1 lesson or task", "1 पाठ या काम"), done: (sum.coach_today || 0) > 0, go: () => P.go("prompts", {}) },
-      { icon: "🌙", t: L2("Goal for tomorrow", "कल का लक्ष्य"), done: !!sum.closed_today, go: () => P.go("goodbye") },
-    ];
+    const sum = S.summary || {};
+    const plan = P.buildDailyTarget();
+    const steps = plan.steps;
     const cur = steps.findIndex((x) => !x.done && x.go), n = steps.filter((x) => x.done).length, all = cur < 0;
     const due = P.surveyDue(sum);
-    box.innerHTML = `<div class="dayplan ${all ? "all-done" : ""}"><div class="dp-head"><b>${esc(tx(L2("Today's plan", "आज की योजना")))}</b>
-        <span class="dp-count">${n}/${steps.length} ${esc(tx(L2("done", "पूरे")))}</span>
-</div>
+    const gamesReady = P.gamesOpen();
+    const tomLocked = sum.tomorrow_locked && sum.tomorrow_locked.plan;
+    const dayN = plan.mode === "day1" ? 1 : P.courseDay();
+    const up = (plan.upcoming || []).slice(0, 1); // just tomorrow: short enough to fit beside the big button
+    box.innerHTML = `<div class="dayplan ${all ? "all-done" : ""}"><div class="dp-head"><b>${plan.mode === "locked" ? "🔒 " : "🎯 "}${esc(tx(plan.title))}</b>
+        <span class="dp-count">${n}/${steps.length}</span>
+      </div>
+      <p class="dp-rule">${esc(tx(plan.mode === "day1" ? L2("Tour + 1 Live Task + 10 minutes of typing finish Day 1.", "सैर + 1 लाइव टास्क + 10 मिनट टाइपिंग = पहला दिन पूरा।") : L2("2 journey lessons + 1 class topic + 10 minutes of typing finish the day.", "2 यात्रा पाठ + 1 कक्षा विषय + 10 मिनट टाइपिंग = आज पूरा।")))}</p>
       <div class="dp-steps">${steps.map((x, i) => `<button class="dp-step ${x.done ? "done" : i === cur ? "now" : ""}" data-dp="${i}" ${x.go ? "" : "disabled"}>
         <span class="ic" ${x.pct != null && !x.done ? `style="--p:${Math.round(x.pct * 100)}%"` : ""}>${x.done ? "✓" : x.icon}</span><span class="nm">${esc(tx(x.t))}</span>${x.sub ? `<span class="sub">${esc(tx(x.sub))}</span>` : ""}</button>`).join("")}</div>
-      ${all ? `<p class="dp-next">🎉 ${esc(tx(L2("Everything done today! You can play in the playground or practise more.", "आज का सब पूरा! चाहो तो खेल के मैदान में खेलो या और अभ्यास करो।")))}</p>` : ""}
-      ${sum.goal_today ? `<p class="dp-goal">🎯 ${esc(sum.goal_today)}</p>` : ""}
+      ${up.length ? `<div class="dp-next"><span class="dp-next-h">${esc(tx(L2(`Tomorrow · Day ${dayN + 1}`, `कल · दिन ${dayN + 1}`)))}</span><ul class="dp-tmr">${up[0].map((u) => `<li class="tk-${u.track === "class" ? "c" : "j"}"><span class="dp-tmr-i" aria-hidden="true">${esc(u.lesson.icon || "📘")}</span><span class="dp-tmr-t">${esc(tx(u.lesson.title))}</span><small>${esc(tx(u.track === "class" ? L2("Class", "कक्षा") : u.track === "english" ? L2("English", "English") : L2("Journey", "यात्रा")))}</small></li>`).join("")}</ul></div>` : ""}
+      <div class="dp-reward ${gamesReady ? "on" : ""}">
+        <span>${gamesReady ? "🎮" : "🔒"}</span>
+        <span>${esc(tx(gamesReady ? L2("Games Reward Unlocked!", "खेल इनाम खुल गया!") : L2("Finish today's lessons and typing to unlock games", "आज के पाठ और टाइपिंग पूरे करो, खेल खुलेंगे")))}</span>
+        ${gamesReady ? `<button class="btn small ok" id="dpGames">${esc(tx(L2("Play", "खेलो")))}</button>` : ""}
+      </div>
+      <div class="dp-lock-box">
+        ${tomLocked
+          ? `<div class="dp-locked-pill">🔒 <span><b>${esc(tx(L2("Tomorrow locked", "कल का लक्ष्य लॉक")))}:</b> ${esc(tx(tomLocked.title))}</span> <button class="sf-link" id="dpLockBtn" type="button">${esc(tx(L2("Edit", "बदलो")))}</button></div>`
+          : !all ? "" : `<button class="btn small ok pulse" id="dpLockBtn" style="width:100%">🔒 ${esc(tx(L2("Lock Tomorrow's Target", "कल का लक्ष्य लॉक करो")))}</button>`}
+      </div>
       ${due ? `<button class="dp-survey" id="dpSurvey">💬 ${esc(tx(L2("3 quick questions for didi", "दीदी के 3 छोटे सवाल")))}</button>` : ""}
       </div>`;
     box.querySelectorAll("[data-dp]").forEach((b) => b.onclick = () => { const x = steps[+b.dataset.dp]; if (x.go) x.go(); });
+    if (P.$("#dpGames")) P.$("#dpGames").onclick = () => P.playGames();
+    if (P.$("#dpLockBtn")) P.$("#dpLockBtn").onclick = () => P.openLockTomorrow();
     if (due) P.$("#dpSurvey").onclick = () => P.go("survey", { wave: due });
   };
-  /** Dynamic home greeting that adapts to streak, yesterday's goal, and open exploration. */
+  /** Dynamic home greeting that adapts to Day 1, locked target, streak, and reward unlock. */
   P.welcomeBack = function (next) {
-    const sum = S.summary || {}, last = (sum.attempts || []).find((a) => a.passed);
-    const lastL = last && P.findLesson(last.lesson_id);
-    const needWarmup = P.warmupDue();
-    const streak = (sum.streak || 0) >= 2 ? L2(` Awesome ${sum.streak}-day streak!`, ` वाह, लगातार ${sum.streak} दिन से सीख रहे हो!`) : L2("", "");
-    const goal = sum.goal_today ? L2(` Today's goal: ${sum.goal_today}.`, ` आज का लक्ष्य: ${sum.goal_today}।`) : L2("", "");
-    const mine = (P.likesHello && P.likesHello()) || L2("", ""); // "future doctor, ready to learn?"
-    const was = lastL ? L2(` Last time you finished ${lastL.title.en}.`, ` पिछली बार तुमने ${lastL.title.hi} पूरा किया था।`) : L2("", "");
-    if (needWarmup) {
-      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, let's do a quick warm-up to get ready, then we will continue with ${next.title.en}.`,
-        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले छोटा-सा वार्म-अप कर लें ताकि दिमाग़ और उंगलियाँ तैयार हो जाएँ, फिर ${next.title.hi} आगे सीखेंगे।`);
+    const sum = S.summary || {};
+    const plan = P.buildDailyTarget();
+    const firstTodo = plan.steps.find((x) => !x.done);
+    if (plan.mode === "day1") {
+      return L2(`Welcome ${name()}! Today is Day 1. Let's finish your laptop tour and first Live Task. Tap the big blue button to start.`,
+        `स्वागत है ${name()}! आज पहला दिन है। चलो लैपटॉप की सैर और पहला लाइव टास्क पूरा करें। शुरू करने के लिए बड़ा नीला बटन दबाओ।`);
     }
-    if (P.gamesOpen()) return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} You can continue with ${next.title.en}, learn new words, or play games.`,
-      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} तुम ${next.title.hi} आगे सीख सकते हो, नए शब्द सीख सकते हो, या खेल खेल सकते हो।`);
-    return L2(`Welcome back ${name()}!${mine.en}${streak.en}${was.en}${goal.en} Today we continue with ${next.title.en}. Tap the big blue button. Games open after the lesson.`,
-      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi}${was.hi}${goal.hi} आज ${next.title.hi} से आगे बढ़ते हैं। बड़ा नीला बटन दबाओ। पाठ के बाद खेल भी खुल जाएँगे।`);
+    if (plan.mode === "locked" && firstTodo) {
+      return L2(`Welcome back ${name()}! Your locked target for today starts with ${tx(firstTodo.t)}. Tap the blue button!`,
+        `फिर से स्वागत है ${name()}! आज का तुम्हारा लॉक किया हुआ लक्ष्य तैयार है: ${tx(firstTodo.t)}। बड़ा नीला बटन दबाओ!`);
+    }
+    const streak = (sum.streak || 0) >= 2 ? L2(` Awesome ${sum.streak}-day streak!`, ` वाह, लगातार ${sum.streak} दिन से सीख रहे हो!`) : L2("", "");
+    const mine = (P.likesHello && P.likesHello()) || L2("", "");
+    if (P.warmupDue() && firstTodo && firstTodo.kind === "warmup") {
+      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, a quick 3-minute warm-up, then ${next.title.en}.`,
+        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले 3 मिनट का छोटा वार्म-अप, फिर ${next.title.hi} सीखेंगे।`);
+    }
+    if (P.gamesOpen()) return L2(`Welcome back ${name()}!${mine.en}${streak.en} Games are unlocked for you today! Finish your target and lock tomorrow's target.`,
+      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} आज के खेल खुल गए हैं! आज का लक्ष्य पूरा करके कल का लक्ष्य लॉक करना।`);
+    return L2(`Welcome back ${name()}!${mine.en}${streak.en} Today's target has ${plan.steps.length} steps. Tap the big blue button to begin.`,
+      `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} आज के लक्ष्य में ${plan.steps.length} आसान कदम हैं। शुरू करने के लिए बड़ा नीला बटन दबाओ।`);
   };
 })();

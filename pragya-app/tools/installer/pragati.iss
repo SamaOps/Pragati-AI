@@ -54,7 +54,7 @@ UninstallDisplayIcon={app}\Pragati.exe
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "autostart"; Description: "Start Computer Didi when Windows starts (recommended for the pilot)"
+Name: "autostart"; Description: "Start Computer Didi automatically when Windows starts (optional — students can open from Desktop anytime)"; Flags: unchecked
 Name: "desktopicon"; Description: "Desktop shortcut"
 
 [Files]
@@ -66,7 +66,7 @@ Source: "{src}\pragya.config.json"; DestDir: "{app}"; Flags: external skipifsour
 [Icons]
 Name: "{group}\Computer Didi"; Filename: "{app}\Pragati.exe"
 Name: "{group}\Computer Didi (lessons)"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"
-Name: "{userdesktop}\Computer Didi"; Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Tasks: desktopicon
+Name: "{userdesktop}\Computer Didi"; Filename: "{app}\Pragati.exe"; Tasks: desktopicon
 
 [InstallDelete]
 ; Shortcuts from installs before 0.1.17 were called "Pragati AI": remove them so there are no doubles.
@@ -81,7 +81,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{src}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/silent /install"; \
   StatusMsg: "Installing Microsoft Edge WebView2 (needed for Computer Didi's window)..."; \
   Check: NeedWebView2 and WebView2InstallerOnUsb; Flags: waituntilterminated
-Filename: "{app}\Pragati.exe"; Parameters: "--with-lessons"; Description: "Start Computer Didi now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Pragati.exe"; Description: "Start Computer Didi now"; Flags: postinstall nowait skipifsilent
 ; An auto-update started by Pragati itself (/STARTAPP) opens Pragati again when it is done.
 Filename: "{app}\Pragati.exe"; Flags: nowait; Check: StartAppAfterUpdate
 

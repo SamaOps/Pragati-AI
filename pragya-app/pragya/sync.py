@@ -55,9 +55,14 @@ class SyncManager:
             self._wake.wait(10.0)
             while not self._stop.is_set():
                 self._wake.clear()
-                self.sync_all()
-                self.fetch_answers()
-                self.fetch_syllabus()
+                try:
+                    self.sync_all()
+                    self.fetch_answers()
+                    self.fetch_syllabus()
+                except Exception as e:  # noqa: BLE001
+                    if "closed" in str(e).lower():  # the app is closing: its database is shut, nothing left to send
+                        return
+                    self.log(f"sync: round skipped ({type(e).__name__})")
                 self._wake.wait(interval_seconds)
 
         threading.Thread(target=loop, name="sync", daemon=True).start()

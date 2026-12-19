@@ -47,9 +47,10 @@ class SileroVAD:
         self._left = x[n * WINDOW:]
         return out
 
-    def is_speech(self, pcm16: bytes) -> bool:
+    def is_speech(self, pcm16: bytes, threshold: float | None = None) -> bool:
         """True if at least two windows in the chunk (~64 ms) look like speech: one alone is often a click."""
-        return sum(p >= self.threshold for p in self.probs(pcm16)) >= 2
+        th = self.threshold if threshold is None else threshold
+        return sum(p >= th for p in self.probs(pcm16)) >= 2
 
 
 def load(models_dir: Path, log=print) -> SileroVAD | None:
