@@ -1,83 +1,54 @@
-# Pragati AI — Current Scope, Usage Backend & Ops Testing Guide
+# AI Didi (Computer Didi) — Current Scope, Usage Backend & Ops Guide
 
 > **Prepared for:** Engineering, Product & Ops Team  
-> **Repo:** `SamaOps/Pragati-AI` (`main`)
+> **Repo:** `SamaOps/Pragati-AI` (`main`) · **Full Architecture:** [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md)
 
 ---
 
-## 1. Backend Code for Usage Data — Status: Implemented & Live
+## 1. Backend & Telemetry Pipeline — Status: Implemented & Live
 
-The offline-first usage telemetry pipeline is **implemented end-to-end**:
+The offline-first usage telemetry and Q&A curation pipeline is **implemented end-to-end**:
 
 - **On each school laptop ([`pragya-app/pragya/store.py`](../pragya-app/pragya/store.py) & [`pragya/sync.py`](../pragya-app/pragya/sync.py)):**
   - All learning activity is saved locally in SQLite (`sync_queue`) so the app works 100% offline.
-  - Whenever internet is available, `SyncManager` uploads batches every 5 minutes to `POST /sync` (Bearer-token authenticated).
-  - **Privacy-safe:** Never sends student names or raw audio.
+  - Whenever internet is available, `SyncManager` uploads batches of 50 every 5 minutes to `POST /sync` (Bearer-token authenticated), pulls team-approved answers (`GET /answers`) and syllabus updates (`GET /syllabus`), and wakes `AutoUpdater` immediately when online or when a newer `latest_version` is reported.
+  - **Privacy-safe:** Raw audio never leaves the laptop; student names stay local unless `"sync_student_names": true` is explicitly configured.
 - **Cloud Backend ([`sync-backend/main.py`](../sync-backend/main.py) on Render + [`sync-backend/schema.sql`](../sync-backend/schema.sql) on Supabase Postgres):**
-  - `GET /health` — service health check.
-  - `POST /sync` — receives batches and stores them in `laptops` and `sync_events` (duplicate-safe via `UNIQUE (laptop_id, local_event_id)`).
-  - `GET /stats` — returns `pilot_summary` (`active_laptops`, `active_students`, `hindi_students`, `english_students`, `total_minutes`, `total_attempts`, `passed_attempts`, `total_voice_turns`, `confused_turns`, `total_ratings`).
-  - **Events collected:**
-    1. `student_profile`: anonymous `student_id`, class (`cls`), language (`hi`/`en`), prior experience.
-    2. `session`: `start` / `end` with `duration_s` (time spent).
-    3. `attempt`: `lesson_id`, `passed`, `stars` (0–3).
-    4. `turn`: `screen` (`lessons`/`desktop`), STT confidence (`conf`), `command`, `source` (`faq`/`ai`/`none`), `latency_ms`, `confused` (whether the child said *"समझ नहीं आया"*).
-    5. `rating`: student smiley feedback per lesson.
+  - `GET /health` — service health check (`"review": "ready"`).
+  - `POST /sync` — idempotent ingestion into 17 PostgreSQL tables (`received_events` prevents duplicate counting on retries), returning `latest_version`.
+  - `GET /analytics` & `GET /report` — interactive analytics dashboard ([`analytics.html`](../sync-backend/analytics.html)), school/student/laptop/session-log views, and CSV/JSON export.
+  - `GET /review` — field question review UI ([`questions.html`](../sync-backend/questions.html)) for approving PII-scrubbed student questions into `didi_answers`.
+  - **Key events collected:** `school_setup`, `student` profiles, `learning_sessions` (`duration_s`), `lesson_attempts` (`passed`, `stars`, `wpm`, `accuracy`, `helped`), `typing_sessions`, `skill_scores`, `help_events`, `student_badges`, `confidence_surveys`, `day_plans`, `mentor_reviews`, and PII-scrubbed `didi_questions`.
 
 ---
 
 ## 2. Current Scope of the Application
 
-### A. What Learning Is Included (31 Lessons across 8 Levels + Live Practice)
-- **L0 — Meet your laptop (2):** Parts of a laptop; Switch on, switch off, take care.
-- **L1 — Mouse and touchpad (5):** Click (pop balloons), Double-click (open gifts), Drag (fill basket), Right-click (magic menu), Scroll (find the star).
-- **L2 — Keyboard (4):** Find the letter; Space/Enter/Backspace/Shift; Type your name; Typing practice.
-- **L3 — The Windows screen (3):** Desktop, taskbar & Start; Open/minimize/maximize/close; Real-laptop practice.
-- **L4 — Files and folders (3):** What are files & folders; Make a real folder; Write & save a file.
-- **L5 — Everyday tools (3):** Draw in Paint; Calculator; Sound and brightness.
-- **L6 — Internet, browser and apps (5):** What is the internet; Use a browser; Download a file; Install an app safely; Stay safe online.
-- **L7 — Daily work skills (6):** Write a leave letter; Fill a job application form; Reply to an employer's email; Read aloud in English; Introduce yourself; Mock job interview.
+### A. Curriculum & Syllabus
+- **Hands-On Digital Literacy ([`curriculum.json`](../pragya-app/ui/content/curriculum.json) — 10 Levels, 84 Lessons):**
+  - **L0–L2:** Meet your laptop, mouse & touchpad games, keyboard & typing practice (`WPM` + accuracy).
+  - **L3–L5:** Windows desktop & taskbar (simulations + real OS tasks), files & folders, everyday tools (Paint, Calculator, Notepad, Settings).
+  - **L6–L8:** Internet, browser, safe app installs, cyber safety, daily work skills (letters, forms, emails, mock interview), and troubleshooting common laptop issues.
+  - **L9:** English Speaking & Grammar (31 lessons across 5 stages, from everyday foundations to Class 8–12 speaking).
+- **Class 5–12 Computer Syllabus ([`syllabus.json`](../pragya-app/ui/content/syllabus.json) — 8 Classes, 61 Units, 283 Cards):**
+  - NCERT/CBSE-aligned lessons in Hindi and English with goals, examples, common mistakes, quizzes, and follow-up questions.
 - **Additional Interactive Modes:**
-  - **Tech Words Glossary:** Simple Hindi/English explanations + everyday examples.
-  - **Live Windows Tasks (Missions):** Guides students directly on the real Windows desktop (checks if they actually opened Paint/Notepad or created a folder).
-  - **Keyboard Trainer:** Interactive key-by-key practice.
+  - **Daily Journey & Warm-up:** Spaced warm-up (sentence typing + games), AI Prompt Coach, Vocabulary Builder, and Tomorrow's Goal.
+  - **Live Windows Tasks:** Guides students directly on the real Windows desktop and verifies completion.
 
-### B. Student Mode
-- **Two-part Desktop Experience:**
-  1. **Floating Desktop Companion (Jarvis-style):** Small always-available assistant that introduces itself, answers questions, and guides students through real Windows tasks.
-  2. **Lessons & Games Window:** Full interactive curriculum with two-way checks (*"समझ आया?"*), simpler re-explanations, everyday examples, and quiz hints.
-- **Offline-first & Auto-updating:** Runs without internet; stages and applies updates on exit when connected (`GitHub Releases`).
+### B. Desktop Experience
+- **Floating Companion (`orb.html`):** Always-available Computer Didi helper for voice/text questions and desktop tasks.
+- **Lessons & Syllabus Window (`index.html`):** Interactive bilingual curriculum, two-way comprehension checks (*"समझ आया?"*), simpler re-explanations, and quiz hints.
+- **Offline-first & Auto-updating:** Runs without internet; downloads verified `ComputerDidiSetup.exe` / delta `ComputerDidiUpdate-*` releases (SHA-256 checked) and installs silently.
 
-### C. Voice Chat (Offline STT + TTS)
-- **Listening (STT):** **Whisper-small** (primary Hindi & English recognition) + **Silero VAD** (filters classroom background noise) + **Vosk** (wake-word & live caption/command backup).
-- **Speaking (TTS):** **SwaraVoice** (offline Hindi + Indian-English voice, bundled inside the app).
-- **Interaction:** Tap mic orb or press `Ctrl+Space` (push-to-talk default for noisy classrooms; optional wake word).
-
-### D. Normal Chat (Text + Curated FAQ + Offline AI Tutor)
-- Text input box + quick-action chips for students or teachers.
-- **Answer pipeline:** Command matcher → Curated bilingual FAQ (`faq.json`) → Offline AI Tutor (**Gemma 4 E2B** on 8 GB RAM laptops, **Qwen 2.5 1.5B** fallback on 4 GB RAM) with strict child-safety filtering (`safety.py`).
-- Per-student & per-screen isolated AI conversation memory.
-
-### E. Teacher Mode (Current Pilot Features — Basic, Not Extensive Yet)
-- **Included today:**
-  - Backend-enforced PIN login (`123456` default, prompt to change) & logout.
-  - Class overview: list of students, stars/progress, and automatic **`stuck:<lesson_id>`** flags.
-  - Per-student attempt history & **CSV export** to `Documents/Pragati/`.
-  - **AI Answer Review:** Approve (`✓`) or reject (`✗`) new answers generated by the offline AI.
-  - Manual **Sync Now** and **Check for Updates** controls.
-- **Not yet built (future scope):** Multi-school cloud web portal, role-based teacher accounts, bulk student CSV import, or rich cloud analytics charts (currently viewed via Supabase SQL/Table Editor or `GET /stats`).
-
-### F. Multiple Profiles
-- Multiple students can share one school laptop.
-- Each profile stores `name` (kept local-only), `cls` (grade), `lang` (`hi` / `en`), `avatar`, and prior laptop `experience`.
-- Progress, stars, session history, and AI chat memory are isolated per student profile.
+### C. Voice & AI Pipeline (100% Offline)
+- **Listening (STT):** `Silero VAD` + `Whisper-small` (`faster-whisper` int8) + `Vosk` (wake word & live captions) + classroom noise/echo filter (`stt.py`).
+- **Speaking (TTS):** Pre-recorded Didi lines → **SwaraVoice** offline Piper-WASM (`.onnx`) → Windows SAPI fallback.
+- **7-Stage Answer Pipeline (≤ 15 s):** Safety filter → small talk/commands → **272 checked answers** (`faq.json` + `school.json`) → Class 5–12 syllabus → team-approved answers → local `llama.cpp` GGUF (`Gemma 4 E2B` on 8 GB RAM, `Qwen 2.5 1.5B` on 4 GB RAM) → output safety & PII-scrubbed question logging.
 
 ---
 
-## 3. Ops Team Real-Device Testing Checklist
-1. **Build / Download `.exe`:** Download `ComputerDidiSetup.exe` from GitHub Releases (`v0.1.0+`).
-2. **Prepare USB folder:** Place `ComputerDidiSetup.exe` + `models\` folder + `pragya.config.json` (with `sync_url`, `sync_token`, `update_github_repo`, `update_token`) together on a USB drive.
-3. **Install on Windows 10/11 (8 GB RAM recommended):** Run `ComputerDidiSetup.exe` (no admin password required).
-4. **Verify:**
-   - Run `Pragati.exe --pilot-check` (or check mic, SwaraVoice TTS, Gemma LLM, and lesson flow).
-   - Test offline mode, then connect Wi-Fi and verify rows appear in Supabase `laptops` and `sync_events`.
+## 3. Teacher / Ops Controls & Pilot Verification
+
+- **Teacher Dashboard:** Protected by backend-verified Teacher PIN (`teacher_pin_hash`), showing per-student progress, stars, typing speed, and CSV export.
+- **Windows Ops Verification:** Run `Pragati.exe --pilot-check` (or `python -m pragya --pilot-check`) on a pilot laptop to verify mic/STT, SwaraVoice TTS, local LLM, and sync configuration end-to-end.
