@@ -1,4 +1,4 @@
-/* Pragati didi's everyday conversation (content/chat.json). Same rules as pragya/chat.py (tests check
+/* Computer Didi's everyday conversation (content/chat.json). Same rules as pragya/chat.py (tests check
    that both agree). Used by the browser fallback; the laptop app answers from Python.
    1. clean like the answer bank (qa.js) and treat ँ as ं;  2. whole-word phrases, the longest wins;
    3. "dream"/"interest" also match a trigger plus an answer ("doctor banna hai");

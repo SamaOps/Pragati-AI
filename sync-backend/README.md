@@ -1,119 +1,102 @@
-# Pragati AI — Lightweight Sync Backend (Render + Supabase Postgres)
+# AI Didi (Computer Didi) — Sync, Analytics & Question Review Backend
 
-Receives pseudonymous offline usage batches (`attempt`, `turn`, `rating`) from `pragya/sync.py` whenever a registered pilot laptop comes online. Payloads contain stable student IDs and learning-use details, but no student names, raw audio, or speech transcripts. No EC2 or SSH needed.
+FastAPI + PostgreSQL backend (Render + Supabase Postgres in pilot; AWS ECS Fargate + RDS in production) that receives pseudonymous offline usage batches from `pragya/sync.py`, serves the Analytics & Question Review dashboards, distributes team-approved Q&A and syllabus updates back to laptops, and broadcasts the latest release version.
 
-## Setup Steps (5 minutes)
+**Privacy by design:** Payloads include pseudonymous laptop-generated `student_id`s, session durations, lesson attempts, typing metrics, help events, and PII-scrubbed field questions (`didi_questions`). Raw audio never leaves the laptop, and student names are synced only if `"sync_student_names": true` is explicitly enabled.
 
-### 1. Create the Database on Supabase (Free)
-1. Go to [supabase.com](https://supabase.com) → **New Project**.
-2. Go to **Project Settings → Database → Connection string (URI)** (use **Session pooler** URI for IPv4 compatibility on Render) and copy `DATABASE_URL`.
-   - *(Optional)* You can also paste `schema.sql` into **Supabase SQL Editor** and click **Run** — or let `main.py` create the tables automatically on startup.
+---
 
-### 2. Deploy the API on Render
-1. Push this repo (`sync-backend/` included) to GitHub.
-2. Go to [render.com](https://render.com) → **New + → Web Service** → connect `Pragati-AI`.
-3. Set:
+## 1. Quick Setup (Supabase + Render)
+
+### 1. Create the Database on Supabase
+1. Create a project on [supabase.com](https://supabase.com).
+2. Copy the **Session pooler** URI (`DATABASE_URL`) from **Project Settings → Database → Connection string** (for IPv4 compatibility on Render).
+   - `main.py` applies `schema.sql` automatically on startup (or you can run `schema.sql` manually in Supabase SQL Editor).
+
+### 2. Deploy on Render
+1. Connect `SamaOps/Pragati-AI` on [render.com](https://render.com) → **New Web Service**.
+2. Set:
    - **Root Directory:** `sync-backend`
    - **Runtime:** `Python 3`
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
-4. Under **Environment Variables**, add:
-   - `DATABASE_URL` = your Supabase Postgres URI
-   - `SYNC_TOKEN` = a secret random token the laptops use to upload (it is in every laptop's config)
-   - `REPORT_TOKEN` = a different secret, only for the team, to read reports (`/report`, `/stats`, `/schools`,
-     `/daily`) and to answer children's questions on `/review`. Never put it on a laptop. Make one with
-     `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` and keep it in the team's password manager.
-     Until it is set, `SYNC_TOKEN` also reads reports, but `/review` stays closed (it changes what every laptop
-     says, so the laptops' token must never open it). Check after deploying: `GET /health` shows
-     `"review": "ready"`.
-5. Click **Deploy Web Service** and copy your Render URL (e.g. `https://pragati-sync.onrender.com`).
+3. Add **Environment Variables**:
+   - `DATABASE_URL` — Supabase Postgres URI
+   - `SYNC_TOKEN` — token used by laptops for `POST /sync`, `GET /answers`, `GET /syllabus`, and `POST /ask`
+   - `REPORT_TOKEN` — separate team-only secret (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) for `/report`, `/stats`, `/schools`, `/daily`, `/questions`, and `/review`. Never put `REPORT_TOKEN` on a laptop. Verify `GET /health` shows `"review": "ready"`.
+   - `GITHUB_RELEASE_REPO` *(optional, defaults to `SamaOps/Pragati-AI`)* — used to include `latest_version` in `POST /sync` responses
+   - `GROQ_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY` *(optional)* — enables `POST /ask` online fallback
 
-### 3. Connect Pilot Laptops (`pragya.config.json`)
-Add your deployed URL and token to `pragya.config.json` on the laptops:
+### 3. Run Locally
+```bash
+cd sync-backend
+python3 -m uvicorn main:app --env-file .env --reload --host 127.0.0.1 --port 8000
+```
+
+### 4. Connect Pilot Laptops (`pragya.config.json`)
 ```json
 {
-  "sync_url": "https://pragati-sync.onrender.com/sync",
-  "sync_token": "pragati-pilot-secret-2026"
+  "sync_url": "https://pragati-ai-ke14.onrender.com/sync",
+  "sync_token": "<SYNC_TOKEN>"
 }
 ```
 
-### 4. View Usage Data
-- **Supabase Dashboard:** Open **Table Editor** or run these in **SQL Editor**:
-  - `SELECT * FROM pilot_summary;` totals: schools, laptops, children, active this week, sessions, minutes, lessons done
-  - `SELECT * FROM school_summary;` per school: laptops, children, active this week, sessions, minutes, lessons done
-  - `SELECT * FROM student_summary WHERE udise = '03170513903';` each child of one school: avatar, class,
-    language, sessions, minutes, lessons done, stars, last time used
-  - `SELECT * FROM student_progress WHERE student_id = '...';` one child, lesson by lesson
-  - `SELECT * FROM daily_school_usage ORDER BY day DESC;` day by day (India time) per school: laptops used,
-    children active, times used (sessions), minutes, lesson tries, lessons passed
-  - `SELECT * FROM daily_student_usage WHERE udise = '03170513903' ORDER BY day DESC;` the same per child
-  - `SELECT * FROM laptop_directory;` every laptop with its serial number, MAC, model and current school
-- **One report API: `GET /report`** (header `Authorization: Bearer <REPORT_TOKEN>`). Everything up to the
-  laptops' latest sync, in one JSON, times in India time (`2026-12-10T12:29:00+05:30`):
+---
 
-  ```
-  summary            schools, laptops, students, active_last_7_days, sessions, minutes, lessons_done, last_sync_at
-  daily[]            day, schools_active, students_active, sessions, minutes, lessons_passed
-  schools[]          udise, school, district, state, partner_name, laptops_now, student_count, active_last_7_days,
-                     sessions, minutes, lessons_done, avg_lessons_per_student, last_activity_at, last_sync_at
-    laptops[]        laptop_id, serial_number, model, ram_gb, app_version, last_sync_at, assigned_at
-    daily[]          day, laptops_used, students_active, sessions, minutes, attempts, lessons_passed
-    students[]       student_id, name (only from laptops with "sync_student_names": true), avatar, cls, lang, experience, sessions,
-                     minutes, last_session_at, stage (1-9), lessons_done, lessons_already_known, stars,
-                     attempts, lessons_done_list
-      daily[]        day, sessions, minutes, attempts, lessons_passed, stars
-  unassigned_laptops[]  laptops that synced but have no school yet
-  ```
+## 2. API Endpoints (`main.py`)
 
-  Options: `?udise=03170513903` one school, `?days=30` how many days of day-by-day rows (1-366),
-  `?since=2026-12-10` only schools whose laptops synced at or after that time (what is new),
-  `?format=csv` one row per child for Excel. Example:
+### Laptop Sync & Content Endpoints (`SYNC_TOKEN`)
+| Endpoint | Purpose |
+| :--- | :--- |
+| `POST /sync` | Ingests batches of up to 50 queued events (`received_events` deduplicates retries), updates laptop `app_version` + `update_status`, and returns `{"ok", "received", "skipped", "latest_version"}`. |
+| `GET /answers` | Returns team-approved bilingual Q&As (`didi_answers`) synced back to all laptops. |
+| `GET /syllabus` | Serves updated Class 5–12 `syllabus.json` when changed. |
+| `POST /ask` | Optional online AI fallback (Groq / Mistral / Gemini) when a laptop has internet and no local GGUF answer. |
 
-  ```bash
-  curl -H "Authorization: Bearer $REPORT_TOKEN" "https://pragati-ai-ke14.onrender.com/report?days=7"
-  ```
+### Team Dashboards & Reporting (`REPORT_TOKEN`)
+| Endpoint | Purpose |
+| :--- | :--- |
+| `GET /analytics` · `GET /dashboard` | Serves [`analytics.html`](analytics.html) — School, Student, Session Logs, Typing WPM, Laptop Update Status, and CSV export. |
+| `GET /review` | Serves [`questions.html`](questions.html) — Question Review tool for curating unanswered student questions (`didi_questions`). |
+| `GET /questions` · `POST /answers` · `POST /answers/remove` · `POST /questions/ignore` | API endpoints powering the question review & approval workflow. |
+| `GET /report` | Complete JSON report (IST timestamps) or Excel CSV (`?format=csv`). Supports `?udise=`, `?days=30`, and `?since=2026-12-15`. |
+| `GET /stats` · `GET /schools` · `GET /schools/{udise}/students` · `GET /daily` | Lightweight JSON summary endpoints. |
+| `GET /health` | Health check showing DB connectivity and `"review": "ready"`. |
 
-  The smaller calls still work: `GET /stats`, `GET /schools`, `GET /schools/<udise>/students`,
-  `GET /daily?udise=<udise>&days=30`.
+Example report export:
+```bash
+curl -H "Authorization: Bearer $REPORT_TOKEN" "https://pragati-ai-ke14.onrender.com/report?days=7"
+```
 
-### Database design (`schema.sql`)
+---
 
-Only what the pilot needs: which school, which laptop, which children, how often they learn, how far they got.
+## 3. Database Schema (`schema.sql` — 17 Tables)
 
 ```
 partners ─< schools ─< laptop_assignments >─ laptops
                └──────────< students >──────────┘
-                              ├─< learning_sessions
-                              └─< lesson_attempts
+                              ├─< learning_sessions, lesson_attempts, typing_sessions
+                              └─< skill_scores, help_events, student_badges, confidence_surveys, day_plans
 ```
 
-| Table | One row per | Key fields |
-|---|---|---|
-| `partners` | NGO partner | `ngo_id` (SAM-130), name |
-| `schools` | school, as the laptops registered it from Sama's UDISE list | `udise` (11 digits), Sama school ID, type, state, district, city, pincode, `ngo_id` |
-| `laptops` | laptop | random `laptop_id`, `serial_number`, `mac_address`, maker, model, RAM, app version, last seen |
-| `laptop_assignments` | time a laptop belonged to a school | `laptop_id`, `udise`, `assigned_at`, `ended_at` (empty = now), `assigned_by` |
-| `students` | child | `laptop_id` + random `student_id`, `udise`, `avatar`, class, language, laptop experience; `name` only if allowed (below) |
-| `learning_sessions` | time a child used Pragati | `student_id`, `udise`, `started_at`, `ended_at`, `duration_s` |
-| `lesson_attempts` | finished lesson try | `student_id`, `udise`, `lesson_id`, `passed`, `stars` (0-3), `mistakes`, `placed` (skipped as already known) |
-| `received_events` | upload already applied | `laptop_id`, `local_event_id` (so a resent batch changes nothing) |
+| Table | One Row Per | Key Fields |
+| :--- | :--- | :--- |
+| `partners` | NGO partner | `ngo_id` (e.g. `SAM-130`), `name` |
+| `schools` | School (by UDISE) | 11-digit `udise`, `sama_school_id`, `school_type`, `state`, `district`, `city`, `ngo_id` |
+| `laptops` | Laptop | `laptop_id`, `serial_number`, `mac_address`, `manufacturer`, `model`, `ram_gb`, `app_version`, `update_status` (JSONB), `last_seen_at` |
+| `laptop_assignments` | School assignment period | `laptop_id`, `udise`, `assigned_at`, `ended_at` (`NULL` = current), `assigned_by` |
+| `students` | Student profile | `(laptop_id, student_id)`, `udise`, `avatar`, `cls`, `lang`, `experience`, `name` (only if `sync_student_names` is enabled) |
+| `learning_sessions` | App sitting | `(laptop_id, session_id)`, `student_id`, `udise`, `started_at`, `ended_at`, `duration_s` |
+| `lesson_attempts` | Finished lesson try | `(laptop_id, attempt_id)`, `student_id`, `lesson_id`, `passed`, `stars`, `mistakes`, `placed`, `wpm`, `accuracy`, `helped` |
+| `typing_sessions` | Typing practice run | `(laptop_id, session_id)`, `source`, `active_seconds`, `wpm`, `accuracy`, `best_wpm`, `tricky_keys` |
+| `skill_scores` | Measured skill metric | `(laptop_id, score_id)`, `skill`, `metric`, `value`, `lesson_id` |
+| `help_events` | Stuck/hint escalation | `(laptop_id, help_id)`, `lesson_id`, `step`, `kind` (`hint` \| `together` \| `mentor`), `seconds` |
+| `student_badges` | Earned milestone badge | `(laptop_id, student_id, badge_id)`, `earned_at` |
+| `confidence_surveys` | Confidence / feedback check | `(laptop_id, student_id, wave)`, `answers` (JSONB), `score` |
+| `day_plans` | Daily summary & goal | `(laptop_id, student_id, day)`, `lessons`, `warmup`, `goal_next`, `closed_at` |
+| `mentor_reviews` | Weekly teacher check-in | `(laptop_id, review_id)`, `udise`, `students`, `note`, `reviewed_at` |
+| `received_events` | Idempotency ledger | `(laptop_id, local_event_id)` — prevents duplicate counting on retries |
+| `didi_questions` | Unanswered field question | `key`, `question`, `variants`, `asked`, `laptops`, `classes`, `ai_answer`, `status` (`new` \| `answered` \| `ignored`) |
+| `didi_answers` | Team-approved answer | `key`, `questions`, `answer_hi`, `answer_en`, `status` (`approved` \| `removed`) |
 
-**Not collected:** what children said, voice recordings, typed text, voice-turn timings, smiley ratings
-(the last two stay on the laptop for the teacher screen). Student names are sent only if the laptop's
-`pragya.config.json` has `"sync_student_names": true`; use that only where the school and parents agreed.
-
-**School of each row:** a child belongs to the school the laptop was in when the profile was made, and
-their sessions and lessons count for that school even if the laptop is moved later. Rows that arrive
-before the laptop's registration are linked to its first school as soon as it arrives.
-
-A laptop has one open assignment at a time (a unique index enforces it).
-
-**Full history:** the first time an updated laptop syncs, it sends everything it has ever recorded (every
-child, every finished session, every lesson try), not only what happened after the update. A `history`
-event comes first; the backend then removes the laptop's attempt copies from the old upload format, so
-nothing is counted twice. Sessions and attempts keep their laptop ids, so a resend never doubles them.
-
-**Upgrading an existing database:** run `schema.sql` again (safe to repeat). It creates the new tables and
-copies the old JSON `sync_events` (profiles, finished sessions, lesson attempts) into them. After checking
-the reports, the old table and column can be removed by hand:
-`DROP TABLE sync_events CASCADE; ALTER TABLE laptops DROP COLUMN IF EXISTS school;`
+All core tables have PostgreSQL Row-Level Security (RLS) enabled.

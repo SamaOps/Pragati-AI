@@ -1,4 +1,4 @@
-/* Pragati didi's voice, shared by the lessons window and the floating helper.
+/* Computer Didi's voice, shared by the lessons window and the floating helper.
    ONE voice, everywhere: the Swara voice (ui/swara-voice, Piper running inside the app, offline) speaks
    every Hindi and English line, in both windows.
    - Hindi lines: English words in them are respelled in Devanagari first (ui/content/pronounce.json,

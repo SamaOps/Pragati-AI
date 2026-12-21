@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS mentor_reviews (
   PRIMARY KEY (laptop_id, review_id)
 );
 
--- Pragati didi (Computer Didi concept note): badges, skill scores, help when stuck, confidence surveys, days.
+-- Computer Didi: badges, skill scores, help when stuck, confidence surveys, days.
 CREATE TABLE IF NOT EXISTS student_badges (
   laptop_id  TEXT NOT NULL REFERENCES laptops(laptop_id) ON DELETE CASCADE,
   student_id TEXT NOT NULL,

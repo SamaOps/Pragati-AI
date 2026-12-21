@@ -1,4 +1,4 @@
-/* Pragati didi: the daily journey from the AI Didi concept note and first-day script.
+/* Computer Didi: the daily journey from the AI Didi concept note and first-day script.
    - firstday: the 15-minute first day (welcome, safe promise, touchpad, open a page, type your name, save, goodbye)
    - the daily session on home: greeting -> warm-up -> new skill -> mini-win -> goal for tomorrow
    - warmup, games (playground with personal bests), goodbye (tomorrow's goal + English word), survey (confidence)

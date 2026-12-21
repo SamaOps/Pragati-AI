@@ -1,4 +1,4 @@
-/* Pragati didi's face (ui/js/mascot.js). The holder element carries the state class and data-mood. */
+/* Computer Didi's face (ui/js/mascot.js). The holder element carries the state class and data-mood. */
 .pm{width:100%;height:100%;display:block;overflow:visible}
 .pm-head{transform-origin:60px 62px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .pm-eyes{transform:translate(calc(var(--px,0)*3.2px),calc(var(--py,0)*2.4px));transition:transform .12s}
