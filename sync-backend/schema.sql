@@ -346,7 +346,7 @@ DROP VIEW IF EXISTS pilot_summary, school_summary, student_summary, student_prog
 -- Each child x lesson: tries, done or not, best stars, when first done.
 CREATE VIEW student_progress AS
 SELECT a.laptop_id, a.student_id, a.lesson_id, split_part(a.lesson_id, '_', 1) AS level,
-       COUNT(*) AS attempts, bool_or(a.passed) AS done, bool_or(a.placed) AS placed,
+       COUNT(*) AS attempts, bool_or(a.passed) AS done, bool_and(a.placed) AS placed,
        MAX(a.stars) FILTER (WHERE a.passed) AS best_stars, MIN(a.attempted_at) AS first_try_at,
        MIN(a.attempted_at) FILTER (WHERE a.passed) AS done_at
 FROM lesson_attempts a
@@ -384,7 +384,7 @@ WITH s AS (
          SUM(tries) AS attempts, COUNT(*) FILTER (WHERE passed AND NOT placed) AS lessons_passed,
          COALESCE(SUM(best_stars), 0) AS stars
   FROM (SELECT laptop_id, student_id, udise, attempted_at, lesson_id, COUNT(*) OVER w AS tries,
-               bool_or(passed) OVER w AS passed, bool_or(placed) OVER w AS placed,
+               bool_or(passed) OVER w AS passed, bool_and(placed) OVER w AS placed,
                MAX(stars) FILTER (WHERE passed) OVER w AS best_stars,
                ROW_NUMBER() OVER (PARTITION BY laptop_id, student_id, lesson_id,
                                   (attempted_at AT TIME ZONE 'Asia/Kolkata')::date ORDER BY attempted_at) AS n
