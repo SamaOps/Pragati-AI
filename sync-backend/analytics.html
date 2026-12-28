@@ -1044,7 +1044,11 @@
         return [l.laptop_id, l.serial_number, l.manufacturer, l.model, l.school].some((v) => String(v || "").toLowerCase().includes(q));
       });
       $("tabLaptopsCount").textContent = rows.length;
-      $("unassignedNote").textContent = unassigned.length ? `${unassigned.length} unassigned laptop(s)` : "All laptops assigned";
+      $("unassignedNote").textContent = [
+        unassigned.length ? `${unassigned.length} unassigned laptop(s)` : "All laptops assigned",
+        `${rows.filter((l) => l.own_key).length} of ${rows.length} shown have their own key`,
+        reportData && reportData.records_not_saved ? `${reportData.records_not_saved} record(s) could not be saved (kept for checking)` : "",
+      ].filter(Boolean).join(" · ");
       $("laptopsTableBody").innerHTML = rows.length ? rows.map((l) => {
         const u = l.update_status || {}; const st = u.status || "—";
         const latest = u.latest && u.latest !== l.app_version ? ` → ${u.latest}` : "";
@@ -1072,7 +1076,7 @@
     let lastFilteredLogs = [];
     function exportLogsCsv() {
       const cols = ["Device ID", "Student Name", "Partner Name", "Session Date", "School Name", "State", "District", "Grade", "Sessions", "Minutes", "Time Used", "Lessons Passed", "Typing WPM", "Stars", "Status"];
-      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const q = (v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;  // a name like "=..." must not run as a formula in Excel
       const lines = [cols.map(q).join(",")];
       for (const { st, d, status } of lastFilteredLogs) {
         const tp = st.typing || {};

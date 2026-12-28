@@ -49,6 +49,8 @@ ALTER TABLE laptops ADD COLUMN IF NOT EXISTS manufacturer  TEXT NOT NULL DEFAULT
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS model         TEXT NOT NULL DEFAULT '';
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS ram_gb        REAL;
 ALTER TABLE laptops ADD COLUMN IF NOT EXISTS update_status JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE laptops ADD COLUMN IF NOT EXISTS key_hash TEXT NOT NULL DEFAULT '';        -- SHA-256 of the laptop's own key
+ALTER TABLE laptops ADD COLUMN IF NOT EXISTS key_ok   BOOLEAN NOT NULL DEFAULT false;  -- its last upload showed that key
 
 CREATE TABLE IF NOT EXISTS laptop_assignments (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -189,6 +191,20 @@ CREATE TABLE IF NOT EXISTS day_plans (
   goal_next  TEXT,                                       -- the goal didi gave for the next day
   closed_at  TIMESTAMPTZ,
   PRIMARY KEY (laptop_id, student_id, day)
+);
+ALTER TABLE day_plans ADD COLUMN IF NOT EXISTS target    JSONB;        -- the target fixed for this day (lesson ids and titles)
+ALTER TABLE day_plans ADD COLUMN IF NOT EXISTS locked_at TIMESTAMPTZ;
+
+-- Records that could not be saved, as they came (text: they may be broken). The laptop has marked them as sent.
+CREATE TABLE IF NOT EXISTS rejected_events (
+  laptop_id      TEXT NOT NULL,
+  local_event_id TEXT NOT NULL,
+  kind           TEXT NOT NULL DEFAULT '',
+  payload        TEXT NOT NULL DEFAULT '',
+  created_at     TEXT NOT NULL DEFAULT '',
+  reason         TEXT NOT NULL DEFAULT '',
+  received_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (laptop_id, local_event_id)
 );
 
 -- Which uploads were already applied, so a laptop that sends the same batch twice changes nothing.
@@ -427,7 +443,7 @@ GROUP BY s.udise, s.sama_school_id, s.name, s.district, s.state, p.name;
 -- Laptops with their current school
 CREATE VIEW laptop_directory AS
 SELECT l.laptop_id, l.serial_number, l.mac_address, l.manufacturer, l.model, l.ram_gb, l.app_version,
-       l.update_status, l.last_seen_at, s.udise, s.name AS school, s.district, s.state, p.name AS partner_name, a.assigned_at
+       l.update_status, l.last_seen_at, l.key_ok AS own_key, s.udise, s.name AS school, s.district, s.state, p.name AS partner_name, a.assigned_at
 FROM laptops l
 LEFT JOIN laptop_assignments a ON a.laptop_id = l.laptop_id AND a.ended_at IS NULL
 LEFT JOIN schools s ON s.udise = a.udise
@@ -443,3 +459,30 @@ SELECT
   (SELECT COUNT(*) FROM learning_sessions) AS sessions,
   (SELECT ROUND(COALESCE(SUM(duration_s), 0) / 60.0, 1) FROM learning_sessions) AS minutes,
   (SELECT COUNT(*) FROM student_progress WHERE done AND NOT placed) AS lessons_done;
+
+-- ---------------------------------------------------------------- closed to Supabase's public API
+-- Only this server reads the database (as the owner, which these rules do not limit). Supabase also opens every table
+-- and view to its public "anon" key unless told not to; views ignore row security unless security_invoker is on.
+-- If this database user may not change something here, the server still starts and says so in its log.
+DO $$
+DECLARE t TEXT; r TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['mentor_reviews', 'student_badges', 'typing_sessions', 'skill_scores', 'help_events',
+                           'confidence_surveys', 'day_plans', 'rejected_events'] LOOP
+    BEGIN
+      EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXCEPTION WHEN insufficient_privilege THEN RAISE WARNING 'row security not set on %', t;
+    END;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['student_progress', 'student_summary', 'daily_student_usage', 'daily_school_usage',
+                           'school_summary', 'laptop_directory', 'pilot_summary'] LOOP
+    IF current_setting('server_version_num')::int >= 150000 THEN
+      EXECUTE format('ALTER VIEW %I SET (security_invoker = true)', t);
+    END IF;
+    FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+        EXECUTE format('REVOKE ALL ON %I FROM %I', t, r);
+      END IF;
+    END LOOP;
+  END LOOP;
+END $$;

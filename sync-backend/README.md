@@ -23,6 +23,7 @@ FastAPI + PostgreSQL backend (Render + Supabase Postgres in pilot; AWS ECS Farga
 3. Add **Environment Variables**:
    - `DATABASE_URL` — Supabase Postgres URI
    - `SYNC_TOKEN` — token used by laptops for `POST /sync`, `GET /answers`, `GET /syllabus`, and `POST /ask`
+   - `SYNC_TOKEN_OLD` *(only while changing the token)* — the token installed laptops already have; see "Changing the laptops' token"
    - `REPORT_TOKEN` — separate team-only secret (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) for `/report`, `/stats`, `/schools`, `/daily`, `/questions`, and `/review`. Never put `REPORT_TOKEN` on a laptop. Verify `GET /health` shows `"review": "ready"`.
    - `GITHUB_RELEASE_REPO` *(optional, defaults to `SamaOps/Pragati-AI`)* — used to include `latest_version` in `POST /sync` responses
    - `GROQ_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY` *(optional)* — enables `POST /ask` online fallback
@@ -61,6 +62,8 @@ python3 -m uvicorn main:app --env-file .env --reload --host 127.0.0.1 --port 800
 | `GET /questions` · `POST /answers` · `POST /answers/remove` · `POST /questions/ignore` | API endpoints powering the question review & approval workflow. |
 | `GET /report` | Complete JSON report (IST timestamps) or Excel CSV (`?format=csv`). Supports `?udise=`, `?days=30`, and `?since=2026-12-15`. |
 | `GET /stats` · `GET /schools` · `GET /schools/{udise}/students` · `GET /daily` | Lightweight JSON summary endpoints. |
+| `GET /problems` | Records from laptops that could not be saved, kept as they came (`rejected_events`). |
+| `POST /laptops/reset-key` | Forgets one laptop's own key (`{"laptop_id": "..."}`), after its Windows or its data was set up again. |
 | `GET /health` | Health check showing DB connectivity and `"review": "ready"`. |
 
 Example report export:
@@ -68,9 +71,15 @@ Example report export:
 curl -H "Authorization: Bearer $REPORT_TOKEN" "https://pragati-ai-ke14.onrender.com/report?days=7"
 ```
 
+### Changing the laptops' token without cutting any laptop off
+Each laptop makes its own key and registers it at its first upload (app versions after 0.1.22; the server keeps only its SHA-256). A laptop with a key keeps working when the shared token changes. Older versions know only the shared token.
+1. In Render set `SYNC_TOKEN_OLD` to the present token and `SYNC_TOKEN` to a new one. Both work. Put the new token in the setup folder for new laptops.
+2. Wait until the dashboard (Laptops tab) shows that every laptop has its own key.
+3. Remove `SYNC_TOKEN_OLD`. A laptop that was missed gets 401 and keeps its records until its `pragya.config.json` has the new token.
+
 ---
 
-## 3. Database Schema (`schema.sql` — 17 Tables)
+## 3. Database Schema (`schema.sql` — 18 Tables)
 
 ```
 partners ─< schools ─< laptop_assignments >─ laptops
@@ -93,10 +102,11 @@ partners ─< schools ─< laptop_assignments >─ laptops
 | `help_events` | Stuck/hint escalation | `(laptop_id, help_id)`, `lesson_id`, `step`, `kind` (`hint` \| `together` \| `mentor`), `seconds` |
 | `student_badges` | Earned milestone badge | `(laptop_id, student_id, badge_id)`, `earned_at` |
 | `confidence_surveys` | Confidence / feedback check | `(laptop_id, student_id, wave)`, `answers` (JSONB), `score` |
-| `day_plans` | Daily summary & goal | `(laptop_id, student_id, day)`, `lessons`, `warmup`, `goal_next`, `closed_at` |
+| `day_plans` | Daily summary & goal | `(laptop_id, student_id, day)`, `lessons`, `warmup`, `goal_next`, `closed_at`, `target` (JSONB), `locked_at` |
 | `mentor_reviews` | Weekly teacher check-in | `(laptop_id, review_id)`, `udise`, `students`, `note`, `reviewed_at` |
 | `received_events` | Idempotency ledger | `(laptop_id, local_event_id)` — prevents duplicate counting on retries |
+| `rejected_events` | Record that could not be saved | `(laptop_id, local_event_id)`, `kind`, `payload` (as it came), `reason` |
 | `didi_questions` | Unanswered field question | `key`, `question`, `variants`, `asked`, `laptops`, `classes`, `ai_answer`, `status` (`new` \| `answered` \| `ignored`) |
 | `didi_answers` | Team-approved answer | `key`, `questions`, `answer_hi`, `answer_en`, `status` (`approved` \| `removed`) |
 
-All core tables have PostgreSQL Row-Level Security (RLS) enabled.
+All tables have PostgreSQL Row-Level Security (RLS) enabled, and the report views are closed to Supabase's public API keys.

@@ -5,24 +5,31 @@ Deployable on Render (connected to Supabase Postgres or Render Postgres) with ze
 from __future__ import annotations
 
 import csv
+import hashlib
 import hmac
 import io
 import json
 import os
 import re
+import threading
+import time
 import urllib.request
+from collections import deque
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 import psycopg
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel, BeforeValidator, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
+# While the laptops' token is being changed: the token installed laptops already have. Both work until this is removed.
+# A laptop that has registered its own key (see _check_laptop) keeps working after that too.
+SYNC_TOKEN_OLD = os.environ.get("SYNC_TOKEN_OLD", "").strip()
 # Reading reports (children's data, names) needs its own token, which never goes on a laptop. Until it is
 # set on the server, the laptops' SYNC_TOKEN still works for reading (as before).
 REPORT_TOKEN = os.environ.get("REPORT_TOKEN", "").strip()
@@ -34,41 +41,101 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "").strip()
 ALLOWED_KINDS = {"attempt", "turn", "rating", "student_profile", "session", "school_setup", "school", "history",
-                 "badge", "skill", "help", "survey", "day", "review", "typing", "question"}
+                 "badge", "skill", "help", "survey", "day", "day_lock", "review", "typing", "question"}
+MAX_BODY = 8_000_000  # bytes; a laptop's batch of 50 records is about 20 KB
+
+
+def _cut(limit: int):
+    """Text cut to `limit`, never refused: a long school or city name must not stop a laptop's uploads for ever."""
+    return Annotated[str, BeforeValidator(lambda v: str("" if v is None else v)[:limit])]
 
 
 class SyncEventIn(BaseModel):
     id: int
     kind: str
-    payload: dict[str, Any] = Field(default_factory=dict)
-    created_at: str | None = None
+    payload: Any = Field(default_factory=dict)  # anything but a dict is kept in rejected_events
+    created_at: Any = None
 
 
 class SyncBatchIn(BaseModel):
     laptop_id: str = Field(min_length=1, max_length=120)
-    school: str = Field(default="", max_length=200)
-    udise: str = Field(default="", max_length=40)
-    school_id: str = Field(default="", max_length=40)
-    city: str = Field(default="", max_length=80)
-    district: str = Field(default="", max_length=80)
-    state: str = Field(default="", max_length=80)
-    partner_name: str = Field(default="", max_length=120)
+    school: _cut(200) = ""
+    udise: _cut(40) = ""
+    school_id: _cut(40) = ""
+    city: _cut(80) = ""
+    district: _cut(80) = ""
+    state: _cut(80) = ""
+    partner_name: _cut(120) = ""
     school_details: dict[str, Any] = Field(default_factory=dict)
     device: dict[str, Any] = Field(default_factory=dict)
-    app_version: str = Field(default="", max_length=40)
+    app_version: _cut(40) = ""
     update_status: dict[str, Any] | str = Field(default_factory=dict)
     events: list[SyncEventIn] = Field(default_factory=list, max_length=200)
-    sent_at: str = Field(default="", max_length=40)  # the laptop's clock when it sent this (newer laptops)
+    sent_at: _cut(40) = ""  # the laptop's clock when it sent this (newer laptops)
 
 
 def _token_ok(authorization: str | None, token: str) -> bool:
     return bool(authorization) and hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode())
 
 
-def _check_auth(authorization: str | None) -> None:
-    """Laptops uploading (POST /sync)."""
-    if SYNC_TOKEN and not _token_ok(authorization, SYNC_TOKEN):
-        raise HTTPException(status_code=401, detail="unauthorized")
+def _shared_ok(authorization: str | None) -> bool:
+    """The laptops' shared token: the one in use, or the one being phased out."""
+    return any(_token_ok(authorization, t) for t in (SYNC_TOKEN, SYNC_TOKEN_OLD) if t)
+
+
+def _key_hash(key: str | None) -> str:
+    """What the server keeps of a laptop's own key: only its SHA-256 (the key is 32 random bytes)."""
+    key = (key or "").strip()
+    return hashlib.sha256(key.encode("utf-8", "replace")).hexdigest() if 32 <= len(key) <= 200 else ""
+
+
+def _check_laptop(authorization: str | None, laptop_id: str | None, laptop_key: str | None) -> None:
+    """A laptop may use the shared token (every installed version does), or the key it made itself and registered at
+    an earlier upload. So the shared token can be changed without cutting off laptops that have a key."""
+    if not SYNC_TOKEN or _shared_ok(authorization):
+        return
+    given = _key_hash(laptop_key)
+    if given and laptop_id:
+        with _connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT key_hash FROM laptops WHERE laptop_id = %s", (_txt(laptop_id, 120),))
+            row = cur.fetchone()
+        if row and row[0] and hmac.compare_digest(row[0], given):
+            return
+    raise HTTPException(status_code=401, detail="unauthorized")
+
+
+class _Limit:
+    """At most `most` uses per `per` seconds for each name. In memory: one server process, forgotten on restart."""
+
+    def __init__(self, most: int, per: float):
+        self.most, self.per, self._seen, self._lock = most, per, {}, threading.Lock()
+
+    def ok(self, name: str) -> bool:
+        t = time.monotonic()
+        with self._lock:
+            if len(self._seen) > 20000:  # forget names not seen lately
+                self._seen = {k: q for k, q in self._seen.items() if q and t - q[-1] < self.per}
+            q = self._seen.setdefault(name, deque())
+            while q and t - q[0] >= self.per:
+                q.popleft()
+            if len(q) >= self.most:
+                return False
+            q.append(t)
+            return True
+
+
+# Far above real use: a laptop that was offline for months sends 200 batches in a round, and a whole school shares one
+# internet address. A laptop told to wait (429) keeps its records and sends them at its next round.
+SYNC_LIMIT = _Limit(1000, 600)
+SYNC_IP_LIMIT = _Limit(12000, 600)
+ASK_IP_LIMIT = _Limit(240, 60)
+ASK_ALL_LIMIT = _Limit(1200, 60)
+
+
+def _ip(request: Request) -> str:
+    """The caller's address (the server is behind Render's proxy)."""
+    return (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            or (request.client.host if request.client else ""))[:64]
 
 
 def _check_read(authorization: str | None) -> None:
@@ -80,7 +147,7 @@ def _check_read(authorization: str | None) -> None:
 
 def _team_ready() -> bool:
     """The review page works only with its own long secret, never the laptops' token."""
-    return len(REPORT_TOKEN) >= 16 and REPORT_TOKEN != SYNC_TOKEN
+    return len(REPORT_TOKEN) >= 16 and REPORT_TOKEN not in (SYNC_TOKEN, SYNC_TOKEN_OLD)
 
 
 def _check_team(authorization: str | None) -> None:
@@ -111,7 +178,16 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan)
+# No public /docs page: it lists every address of this server.
+app = FastAPI(title="Pragati Sync Backend", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def _limit_size(request: Request, call_next):
+    size = request.headers.get("content-length", "")
+    if size.isdigit() and int(size) > MAX_BODY:
+        return JSONResponse({"detail": "too large"}, status_code=413)
+    return await call_next(request)
 
 
 @app.get("/")
@@ -214,9 +290,12 @@ def _call_mistral(messages: list[dict[str, str]]) -> str:
 
 
 @app.post("/ask")
-def ask_ai(body: AskIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def ask_ai(body: AskIn, request: Request, authorization: str | None = Header(default=None),
+           x_laptop_id: str | None = Header(default=None), x_laptop_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Free lightweight online AI fallback (Groq / Mistral / Gemini) for laptops without a local GGUF model."""
-    _check_auth(authorization)
+    _check_laptop(authorization, x_laptop_id, x_laptop_key)
+    if not (ASK_IP_LIMIT.ok(_ip(request)) and ASK_ALL_LIMIT.ok("all")):
+        return {"ok": False, "error": "busy"}  # the laptop then answers offline, as without internet
     language = "Hindi" if body.lang == "hi" else "English"
     system = _DIDI_PROMPT.format(language=language)
     if body.level:
@@ -277,9 +356,11 @@ def _answer_items(cur) -> tuple[str, list[dict[str, Any]]]:
 
 
 @app.get("/answers")
-def approved_answers(since: str = "", authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def approved_answers(since: str = "", authorization: str | None = Header(default=None),
+                     x_laptop_id: str | None = Header(default=None),
+                     x_laptop_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Laptops download the team's approved answers (works with the laptops' sync token)."""
-    _check_auth(authorization)
+    _check_laptop(authorization, x_laptop_id, x_laptop_key)
     with _connect() as conn, conn.cursor() as cur:
         version, items = _answer_items(cur)
     if since and since == version:
@@ -317,10 +398,11 @@ def _lesson_titles() -> dict[str, str]:
 
 
 @app.get("/syllabus")
-def syllabus(since: str = "", authorization: str | None = Header(default=None)) -> Response:
+def syllabus(since: str = "", authorization: str | None = Header(default=None),
+             x_laptop_id: str | None = Header(default=None), x_laptop_key: str | None = Header(default=None)) -> Response:
     """Laptops download the Class 5-12 computer syllabus when the server has another version. The laptop checks
     the file and only keeps a newer one."""
-    _check_auth(authorization)
+    _check_laptop(authorization, x_laptop_id, x_laptop_key)
     version, text = _syllabus_text()
     if not text or since == version:
         text = json.dumps({"unchanged": True, "version": version})
@@ -681,6 +763,30 @@ def _save_didi(cur, kind: str, laptop_id: str, student_id: str, p: dict[str, Any
                     "warmup = COALESCE(NULLIF(EXCLUDED.warmup, ''), day_plans.warmup)",
                     (laptop_id, student_id, day, max(0, min(99, _int(p.get("lessons")) or 0)), _txt(p.get("warmup"), 40),
                      _txt(p.get("goal_next"), 120), when, at))
+    elif kind == "day_lock":  # the target fixed for a day (usually tomorrow); the newest one counts
+        day, plan = _txt(p.get("day"), 10), p.get("plan")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or "") or not isinstance(plan, dict):
+            raise ValueError("not a day target")
+        cur.execute("INSERT INTO day_plans (laptop_id, student_id, day, target, locked_at) "
+                    f"VALUES (%s, %s, %s, %s::jsonb, {ts}) ON CONFLICT (laptop_id, student_id, day) DO UPDATE SET "
+                    "target = EXCLUDED.target, locked_at = EXCLUDED.locked_at "
+                    "WHERE day_plans.locked_at IS NULL OR day_plans.locked_at <= EXCLUDED.locked_at",
+                    (laptop_id, student_id, day, _json(plan), when, at))
+
+
+def _json(value: Any) -> str:
+    """JSON text Postgres accepts (jsonb cannot hold \\u0000)."""
+    return json.dumps(value).replace("\\u0000", "")
+
+
+def _keep_rejected(cur, laptop_id: str, ev: SyncEventIn, reason: str) -> None:
+    """A record that could not be saved is kept as it came, so nothing is lost: the laptop marks it as sent."""
+    cur.execute("SELECT COUNT(*) FROM rejected_events WHERE laptop_id = %s", (laptop_id,))
+    if cur.fetchone()[0] >= 5000:  # a broken or fake laptop cannot fill the database
+        return
+    cur.execute("INSERT INTO rejected_events (laptop_id, local_event_id, kind, payload, created_at, reason) "
+                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                (laptop_id, str(ev.id)[:40], _txt(ev.kind, 40), json.dumps(ev.payload)[:20000], _txt(ev.created_at, 40), reason[:60]))
 
 
 def _save_question(cur, laptop_id: str, p: dict[str, Any]) -> None:
@@ -760,6 +866,8 @@ def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
         "ON CONFLICT DO NOTHING RETURNING received_at", (batch.laptop_id, int(ev.id)))
     if cur.fetchone() is None:
         return  # already applied from an earlier upload
+    if ev.payload and not isinstance(ev.payload, dict):
+        raise ValueError("payload is not an object")
     p = dict(ev.payload or {})
     skew = _clock_skew(batch)
     for k in TIME_KEYS:
@@ -794,7 +902,7 @@ def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
         _save_session(cur, batch.laptop_id, student_id, p, at)
     elif ev.kind == "attempt":
         _save_attempt(cur, batch.laptop_id, student_id, p, at, int(ev.id))
-    elif ev.kind in ("badge", "skill", "help", "survey", "day", "typing"):
+    elif ev.kind in ("badge", "skill", "help", "survey", "day", "day_lock", "typing"):
         _save_didi(cur, ev.kind, batch.laptop_id, student_id, p, at, int(ev.id))
     # "turn" and "rating": not kept
 
@@ -802,11 +910,18 @@ def _save_event(cur, batch: SyncBatchIn, ev: SyncEventIn, current: str) -> None:
 @app.post("/sync")
 def ingest_sync(
     batch: SyncBatchIn,
+    request: Request,
     authorization: str | None = Header(default=None),
+    x_laptop_key: str | None = Header(default=None),
 ) -> dict[str, Any]:
     """Store what matters from a laptop's batch: school, laptop, children, sessions, lesson attempts.
     Voice turns and ratings from older laptops are acknowledged and dropped."""
-    _check_auth(authorization)
+    busy = HTTPException(status_code=429, detail="too many uploads, try again later", headers={"Retry-After": "300"})
+    if not SYNC_IP_LIMIT.ok(_ip(request)):
+        raise busy
+    _check_laptop(authorization, batch.laptop_id, x_laptop_key)
+    if not SYNC_LIMIT.ok(batch.laptop_id):
+        raise busy
 
     dev = batch.device or {}
     school = dict(batch.school_details or {})
@@ -837,22 +952,40 @@ def ingest_sync(
                     _txt(dev.get("manufacturer"), 60), _txt(dev.get("model"), 80),
                     dev.get("ram_gb") if isinstance(dev.get("ram_gb"), (int, float)) else None,
                     batch.app_version,
-                    json.dumps({"status": batch.update_status} if isinstance(batch.update_status, str) and batch.update_status else (batch.update_status if isinstance(batch.update_status, dict) else {})),
+                    _json({"status": batch.update_status} if isinstance(batch.update_status, str) and batch.update_status else (batch.update_status if isinstance(batch.update_status, dict) else {})),
                 ),
             )
+            # The first key a laptop shows is its key. Another one later is not taken (it could be someone else's);
+            # the upload still counts with the shared token, and the team can clear the key (POST /laptops/reset-key).
+            key_hash = _key_hash(x_laptop_key)
+            if key_hash:
+                cur.execute("UPDATE laptops SET key_hash = %s WHERE laptop_id = %s AND key_hash = ''", (key_hash, batch.laptop_id))
+            cur.execute("SELECT key_hash FROM laptops WHERE laptop_id = %s", (batch.laptop_id,))
+            key_ok = bool(key_hash) and cur.fetchone()[0] == key_hash
+            cur.execute("UPDATE laptops SET key_ok = %s WHERE laptop_id = %s AND key_ok IS DISTINCT FROM %s", (key_ok, batch.laptop_id, key_ok))
             # School first, so this batch's children and lessons can link to it.
-            current = _upsert_school(cur, school) if school else ""
+            current = ""
+            if school:
+                try:
+                    with conn.transaction():
+                        current = _upsert_school(cur, school)
+                except (psycopg.DataError, psycopg.IntegrityError) as e:
+                    print(f"sync: {batch.laptop_id} school details not saved: {type(e).__name__}")
             for ev in sorted(batch.events, key=lambda e: e.id):
-                if ev.kind not in ALLOWED_KINDS:
+                if ev.kind not in ALLOWED_KINDS:  # from a newer app than this server: keep it, do not lose it
+                    skipped += 1
+                    _keep_rejected(cur, batch.laptop_id, ev, "unknown kind")
                     continue
                 accepted += 1
-                # A record the database refuses (a broken date, an impossible number) is skipped and logged. Without
-                # this the whole batch failed, the laptop sent it again for ever, and nothing after it arrived.
+                # A record that cannot be saved (a broken date, an impossible number) is put aside in rejected_events.
+                # Without this the whole batch failed, the laptop sent it again for ever, and nothing after it arrived.
+                # Trouble with the database itself still fails the batch: the laptop then sends it again.
                 try:
                     with conn.transaction():
                         _save_event(cur, batch, ev, current)
-                except (psycopg.DataError, psycopg.IntegrityError) as e:
+                except (psycopg.DataError, psycopg.IntegrityError, ValueError, TypeError, AttributeError, KeyError, OverflowError) as e:
                     skipped += 1
+                    _keep_rejected(cur, batch.laptop_id, ev, type(e).__name__)
                     print(f"sync: {batch.laptop_id} record {ev.id} ({ev.kind}) not saved: {type(e).__name__}")
             if current:
                 cur.execute("SELECT 1 FROM laptop_assignments WHERE laptop_id = %s LIMIT 1", (batch.laptop_id,))
@@ -860,7 +993,33 @@ def ingest_sync(
                     _assign(cur, batch.laptop_id, current, None, "sync")
             _link_unschooled(cur, batch.laptop_id)
         conn.commit()
-    return {"ok": True, "received": accepted, "skipped": skipped, "latest_version": _latest_release_version()}
+    return {"ok": True, "received": accepted, "skipped": skipped, "latest_version": _latest_release_version(),
+            "accepts": sorted(ALLOWED_KINDS)}
+
+
+class LaptopIn(BaseModel):
+    laptop_id: str = Field(min_length=1, max_length=120)
+
+
+@app.post("/laptops/reset-key")
+def reset_laptop_key(body: LaptopIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """The team: forget a laptop's key (its Windows or its data was set up again). It registers a new one at its next upload."""
+    _check_team(authorization)
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE laptops SET key_hash = '', key_ok = false WHERE laptop_id = %s", (body.laptop_id,))
+            n = cur.rowcount
+        conn.commit()
+    return {"ok": bool(n)}
+
+
+@app.get("/problems")
+def problems(limit: int = 200, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+    """The team: records from laptops that could not be saved, newest first, as they came."""
+    _check_team(authorization)
+    with _connect() as conn, conn.cursor() as cur:
+        return _rows(cur, "SELECT laptop_id, local_event_id, kind, payload, created_at, reason, received_at FROM rejected_events "
+                          "ORDER BY received_at DESC LIMIT %s", [max(1, min(1000, int(limit)))])
 
 
 _LATEST_CACHE: dict[str, Any] = {"ver": "", "at": 0.0}
@@ -958,6 +1117,13 @@ def _out(v: Any) -> Any:
     return v
 
 
+def _cell(v: Any) -> Any:
+    """A CSV cell Excel shows as text: a name typed as "=..." must not run as a formula."""
+    if v is None:
+        return ""
+    return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 def _rows(cur, sql: str, args: list[Any]) -> list[dict[str, Any]]:
     cur.execute(sql, args)
     cols = [d.name for d in cur.description]
@@ -1048,7 +1214,7 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
     with _connect() as conn, conn.cursor() as cur:
         laptops = _rows(cur, """
             SELECT d.udise, d.laptop_id, d.serial_number, d.manufacturer, d.model, d.ram_gb, d.app_version,
-                   d.update_status, d.last_seen_at AS last_sync_at, d.assigned_at
+                   d.update_status, d.last_seen_at AS last_sync_at, d.assigned_at, d.own_key
             FROM laptop_directory d
             WHERE (%s = '' OR d.udise = %s) AND NOT %s
             ORDER BY d.last_seen_at DESC""", [code, code, only_unassigned])
@@ -1161,8 +1327,10 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             FROM confidence_surveys c JOIN students s ON s.laptop_id = c.laptop_id AND s.student_id = c.student_id
             WHERE {s_filter_s} GROUP BY 1, 2""", [wanted, include_unassigned])
         unassigned = [] if (code and not only_unassigned) else _rows(cur, """
-            SELECT laptop_id, serial_number, manufacturer, model, ram_gb, app_version, update_status, last_seen_at AS last_sync_at
+            SELECT laptop_id, serial_number, manufacturer, model, ram_gb, app_version, update_status, last_seen_at AS last_sync_at, own_key
             FROM laptop_directory WHERE udise IS NULL ORDER BY last_seen_at DESC""", [])
+        cur.execute("SELECT COUNT(*) FROM rejected_events")
+        not_saved = cur.fetchone()[0]
 
     extra: dict[tuple, dict[str, Any]] = {}
     for rows in (typing, acc, badges, helps, surveys, alone, capstones, typing_days, practice, lesson_wpm):
@@ -1227,7 +1395,7 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             flat = dict(st, **(st.get("typing") or {}), badges=" ".join(st.get("badges") or []),
                         capstone=" ".join(st.get("capstone") or []),
                         **{f"confidence_{k}": v for k, v in (st.get("confidence") or {}).items()})
-            w.writerow([names.get(st["udise"], "") if c == "school" else ("" if flat.get(c) is None else flat.get(c)) for c in cols])
+            w.writerow([_cell(names.get(st["udise"], "") if c == "school" else flat.get(c)) for c in cols])
         return Response(buf.getvalue().encode("utf-8-sig"), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="pragati-report.csv"'})
 
@@ -1305,5 +1473,6 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
         "daily": sorted(total_days.values(), key=lambda x: x["day"], reverse=True),
         "schools": schools,
         "unassigned_laptops": unassigned,
+        "records_not_saved": not_saved,
         "lesson_titles": _lesson_titles(),
     }
