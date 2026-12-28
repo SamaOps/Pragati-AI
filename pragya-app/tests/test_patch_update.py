@@ -1,6 +1,8 @@
+import contextlib
 import hashlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -133,6 +135,75 @@ class ReleaseFilesTest(unittest.TestCase):
             got = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
             self.assertEqual(got, ["Pragati.exe", "_internal/ui/chat.js", "_internal/ui/core.js"])
             self.assertLess(small, release_files.WORTH_IT * full)
+
+    def builds(self, t):
+        """Four releases of a small app: each changes one more file. The newest one is left in <t>/app."""
+        app, lists = Path(t) / "app", Path(t) / "lists"
+        (app / "ui").mkdir(parents=True); lists.mkdir()
+        (app / "big.dll").write_bytes(b"x" * 10000); (app / "ui" / "old.js").write_bytes(b"gone later")
+        kept = {}
+        for i, v in enumerate(("0.1.17", "0.1.18", "0.1.19", "0.2.10")):
+            (app / "Pragati.exe").write_bytes(v.encode()); (app / "ui" / f"new{i}.js").write_bytes(f"feature {i}".encode())
+            if i == 2:
+                (app / "ui" / "old.js").unlink()
+            kept[v] = {p.relative_to(app).as_posix(): p.read_bytes() for p in app.rglob("*") if p.is_file()}
+            if v != "0.2.10":
+                (lists / f"{v}.json").write_text(json.dumps(release_files.listing(app)))
+        return app, lists, kept
+
+    def test_every_older_version_becomes_the_newest_build(self):
+        with tempfile.TemporaryDirectory() as t:
+            app, lists, kept = self.builds(t)
+            made = release_files.make_patches(lists, app, Path(t) / "patches")
+            self.assertEqual([v for v, _ in made], ["0.1.19", "0.1.18", "0.1.17"])
+            want = release_files.listing(app)
+            for v, _ in made:
+                laptop = Path(t) / f"laptop-{v}"
+                for rel, data in kept[v].items():
+                    (laptop / rel).parent.mkdir(parents=True, exist_ok=True); (laptop / rel).write_bytes(data)
+                base = dict(reversed(l.split("|")) for l in (Path(t) / "patches" / v / "base.txt").read_text().splitlines())
+                self.assertEqual({r: str((laptop / r).stat().st_size) for r in base}, base)  # what the installer checks
+                src = Path(t) / "patches" / v / "src"
+                self.assertFalse((src / "big.dll").exists())
+                shutil.copytree(src, laptop, dirs_exist_ok=True)
+                self.assertEqual(release_files.compare(want, release_files.listing(laptop)), [], v)
+                self.assertEqual(set(base) | set(release_files.listing(src)["files"]), set(want["files"]))
+
+    def test_no_patch_when_almost_everything_changed(self):
+        with tempfile.TemporaryDirectory() as t:
+            app, lists, _ = self.builds(t)
+            (app / "big.dll").write_bytes(b"y" * 10000)
+            self.assertEqual(release_files.make_patches(lists, app, Path(t) / "patches"), [])
+
+    def test_check_finds_a_missing_or_changed_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            app, _, _ = self.builds(t)
+            want = Path(t) / "files.json"
+            want.write_text(json.dumps(release_files.listing(app)))
+            (app / "models").mkdir(); (app / "models" / "m.bin").write_bytes(b"m")  # extra files are fine
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(release_files.main(["check", str(want), str(app)]), 0)
+                (app / "ui" / "new3.js").unlink()
+                self.assertEqual(release_files.main(["check", str(want), str(app)]), 1)
+
+
+class SkippedReleasesTest(RenameToComputerDidiTest):
+    def test_a_laptop_five_versions_behind_takes_its_own_small_patch(self):
+        names = ["ComputerDidiSetup.exe", "files.json"] + [f"ComputerDidiUpdate-0.1.{v}-to-0.1.23.exe" for v in range(17, 23)]
+        for v in range(17, 23):
+            m = self.manifest(gh_assets(*names), "v0.1.23", f"0.1.{v}")
+            self.assertTrue(m["url"].endswith(f"/ComputerDidiUpdate-0.1.{v}-to-0.1.23.exe")); self.assertTrue(m["patch"])
+        self.assertEqual(pick_like_0_1_16(gh_assets(*names), "0.1.16"), "ComputerDidiSetup.exe")
+
+
+class LockedVersionsTest(unittest.TestCase):
+    def test_every_library_has_one_fixed_version(self):
+        root = Path(__file__).resolve().parents[1]
+        clean = lambda f: [l.split("#")[0].strip() for l in (root / f).read_text().splitlines() if l.split("#")[0].strip()]  # noqa: E731
+        lock = dict(l.split("==") for l in clean("requirements-windows.lock"))
+        for need in clean("requirements.txt"):
+            self.assertIn(need.split(">=")[0], lock)
+        self.assertIn("-c requirements-windows.lock", (root / "tools" / "build_windows.ps1").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -332,6 +332,7 @@ class Helper:
         self.on_question = None  # called with (question, lang, result, scope, name) when the bank had no answer
         self._ask_url = ""
         self._ask_token = ""
+        self._ask_headers = None
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------ model server
@@ -531,7 +532,7 @@ class Helper:
                     return t
         return None
 
-    def configure_online(self, sync_url: str = "", sync_token: str = "") -> None:
+    def configure_online(self, sync_url: str = "", sync_token: str = "", laptop_headers=None) -> None:
         """Derive /ask endpoint from sync_url so online laptops without a local GGUF model can answer open questions."""
         u = (sync_url or "").strip().rstrip("/")
         if u.endswith("/sync"):
@@ -541,6 +542,7 @@ class Helper:
         else:
             self._ask_url = ""
         self._ask_token = (sync_token or "").strip()
+        self._ask_headers = laptop_headers  # () -> this laptop's id and own key, for the server only
 
     FOLLOW_UP = re.compile(r"\b(example|udaharan|aur batao|aur bataiye|samjha(o|iye)|phir se|again|simple|explain|kaise|kyu|kyon|why|how)\b|"
                            r"उदाहरण|और बताओ|समझाओ|फिर से|आसान|कैसे|क्यों|मतलब", re.I)
@@ -562,6 +564,8 @@ class Helper:
         payload = json.dumps({"question": question[:350], "lang": lang, "history": turns,
                               "level": int(level or 0)}, ensure_ascii=False).encode("utf-8")
         try:
+            if self._ask_headers:
+                headers.update(self._ask_headers())
             req = urllib.request.Request(self._ask_url, data=payload, headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=3.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))

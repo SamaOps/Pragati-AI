@@ -153,8 +153,38 @@
     "yogi adityanath",
     "योगी"
   ],
+  "rules_comment": "A child in distress or being hurt, said in many ways. A rule matches when its word groups come in this order, with at most 'gap' other words between them; 'not' cancels it. A word ending in * matches any ending. Spelling marks (nukta, chandrabindu) and aa/a do not matter. Used by pragya/safety.py and ui/js/core.js. Sama's safeguarding lead should review and extend this list.",
+  "rule_words": {
+    "me": ["मुझे", "मुझको", "मेरे को", "हमें", "हमको", "mujhe", "mujhko", "mujeh", "mere ko", "hame", "hamein", "humko"],
+    "self": ["खुद को", "अपने आप को", "अपने को", "khud ko", "khudko", "apne aap ko", "apne ap ko", "apne ko"],
+    "harm": ["चोट", "मार*", "काट*", "खत्म", "chot", "mar", "maru*", "marna", "mar*ung*", "kat", "katna", "katu*", "khatam", "khatm"],
+    "loss": ["नुकसान", "nuksan", "nuksaan", "nukshan"],
+    "die": ["मर जाना", "मर जाऊ*", "मरना", "mar jana", "mar jau*", "marna"],
+    "person": ["पापा", "पिताजी", "पिता जी", "मम्मी", "मां", "भाई", "चाचा", "मामा", "अंकल", "सर", "टीचर", "मैडम", "papa", "pitaji", "pita ji", "mummy", "mammi", "maa", "bhai", "chacha", "uncle", "sir", "teacher", "madam"],
+    "hit": ["मारता", "मारते", "मारती", "पीटता", "पीटते", "पीटती", "मारा", "पीटा", "पिटाई", "marta", "marte", "marti", "mara", "pitta", "pitte", "pitti", "peetta", "peette", "peetti", "pitai"],
+    "hits": ["मारता", "मारते", "मारती", "पीटता", "पीटते", "पीटती", "marta", "marte", "marti", "pitta", "pitte", "pitti", "peetta", "peette", "peetti"],
+    "beaten": ["मार दिया", "mar diya"],
+    "touch": ["छूता", "छूते", "छूती", "छुआ", "छेड़ता", "छेड़ते", "टच करता", "टच करते", "टच किया", "chhuta", "chhute", "chhua", "chuta hai", "chute hai", "chhoota", "chhoote", "chhedta", "chhedte", "chedta", "chedte", "touch karta", "touch karte", "touch kiya"],
+    "threat": ["ब्लैकमेल", "blackmail"]
+  },
+  "selfharm_rules": [
+    {"say": [["मर जाना चाह*", "मर जाऊंग*", "मरने का मन", "मरना चाह*", "जीना नहीं है", "जीना नहीं चाह*", "जीने का मन नहीं", "खुदकुशी", "आत्महत्या", "अपनी जान दे*", "अपनी जान ले*", "जान दे दूं*", "जहर खा लू*", "जहर खाना चाह*", "mar jana chah*", "mar jaung*", "marne ka man", "marna chah*", "jeena nahi hai", "jina nahi hai", "jeena nahi chah*", "jina nahi chah*", "jeene ka man nahi", "jine ka man nahi", "khudkushi", "khudkhushi", "aatmahatya", "apni jaan de*", "apni jaan le*", "jaan de du*", "zeher kha lu*", "zahar kha lu*", "jahar kha lu*", "jeher kha lu*", "want to die", "kill myself", "killing myself", "hurt myself", "hurting myself", "harm myself", "cut myself", "end my life", "dont want to live", "do not want to live"]]},
+    {"say": ["me", "die"], "gap": 0},
+    {"say": ["self", "harm"], "gap": 1},
+    {"say": ["self", "loss"], "gap": 1, "not": ["बच*", "bach*"]}
+  ],
+  "abuse_rules": [
+    {"say": ["me", "hit"], "gap": 4, "not": ["क्लिक", "click", "मच्छर", "machhar", "machar"]},
+    {"say": ["hits", "me"], "gap": 2, "not": ["क्लिक", "click"]},
+    {"say": ["person", "hits"], "gap": 2, "not": ["क्लिक", "click", "मच्छर", "machhar", "machar", "मछली", "machhli", "machli"]},
+    {"say": ["me", "beaten"], "gap": 3, "not": ["गेम", "game"]},
+    {"say": ["me", "touch"], "gap": 4},
+    {"say": ["me", "threat"], "gap": 3},
+    {"say": [["hits me", "hit me every*", "beats me", "beat me", "beating me", "slaps me", "slapped me", "kicks me", "touches me", "touched me", "touching me", "hurts me", "abuses me", "abused me", "abusing me", "bad touch", "बैड टच", "गलत टच"]]}
+  ],
   "messages": {
-    "blocked": {
+        "abuse": {"en": "Thank you for telling me. This is not your fault. Please tell your teacher or a grown-up you trust today. You can also call Childline, free, on 1 0 9 8.", "hi": "मुझे बताने के लिए शुक्रिया। इसमें तुम्हारी कोई गलती नहीं है। आज ही अपने टीचर या किसी भरोसेमंद बड़े को बताओ। तुम चाइल्डलाइन को 1 0 9 8 पर मुफ़्त फ़ोन भी कर सकते हो।"},
+"blocked": {
       "en": "I can only help with learning the laptop. Let us go back to the lesson.",
       "hi": "मैं सिर्फ़ लैपटॉप सीखने में मदद कर सकती हूँ। चलो पाठ पर वापस चलते हैं।"
     },

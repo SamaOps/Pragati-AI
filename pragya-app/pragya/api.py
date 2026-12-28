@@ -64,6 +64,7 @@ class Api:
         self._helper.configure_online(
             os.environ.get("PRAGYA_SYNC_URL") or cfg.get("sync_url") or "",
             os.environ.get("PRAGYA_SYNC_TOKEN") or cfg.get("sync_token") or "",
+            laptop_headers=lambda: {"X-Laptop-Id": store.get_setting("laptop_id"), "X-Laptop-Key": store.laptop_key()},
         )
         self._updater = AutoUpdater(paths.install_dir(), paths.UI_DIR, cfg, log=log)
         self._sync = SyncManager(store, cfg, log=log, update_state=lambda: dict(self._updater.state),

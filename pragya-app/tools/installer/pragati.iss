@@ -16,12 +16,14 @@
   #define AppVer "0.0.0"
 #endif
 ; A patch installer (small auto-update) holds only the files changed since PRAGATI_PATCH_BASE, taken from
-; PRAGATI_APP_SRC (see tools/release_files.py). It refuses to run on any other installed version.
+; PRAGATI_APP_SRC (see tools/release_files.py). It refuses to run on any other installed version, or when a file it
+; counts on (PRAGATI_PATCH_FILES: "size|path" lines) is missing or different: that laptop then takes the full installer.
 #define AppSrc GetEnv("PRAGATI_APP_SRC")
 #if AppSrc == ""
   #define AppSrc "..\..\dist\Pragati"
 #endif
 #define PatchBase GetEnv("PRAGATI_PATCH_BASE")
+#define PatchFiles GetEnv("PRAGATI_PATCH_FILES")
 #define OutName GetEnv("PRAGATI_SETUP_NAME")
 #if OutName == ""
   #define OutName "ComputerDidiSetup"
@@ -58,6 +60,9 @@ Name: "autostart"; Description: "Start Computer Didi automatically when Windows 
 Name: "desktopicon"; Description: "Desktop shortcut"
 
 [Files]
+#if PatchFiles != ""
+Source: "{#PatchFiles}"; Flags: dontcopy
+#endif
 ; The app itself (built by PyInstaller). Models are NOT inside the setup file: they come from the USB.
 Source: "{#AppSrc}\*"; DestDir: "{app}"; Excludes: "\models\*,\pragya.config.json"; Flags: recursesubdirs ignoreversion
 Source: "{src}\models\*"; DestDir: "{app}\models"; Excludes: "._*,.DS_Store,Thumbs.db"; Flags: external recursesubdirs skipifsourcedoesntexist ignoreversion
@@ -124,8 +129,43 @@ begin
     'DisplayVersion', Result);
 end;
 
+#if PatchFiles != ""
+function InstalledDir(): String;
+begin
+  Result := '';
+  RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}_is1',
+    'InstallLocation', Result);
+  if Result = '' then
+    Result := ExpandConstant('{localappdata}\Programs\Pragati');
+  Result := AddBackslash(Result);
+end;
+
+// Are all the files this patch does not bring already here, with the right size?
+function BaseFilesOk(): Boolean;
+var Lines: TArrayOfString; i, p, Size: Integer; Name, Dir: String;
+begin
+  Result := False;
+  ExtractTemporaryFile('base.txt');
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\base.txt'), Lines) then
+    Exit;
+  Dir := InstalledDir();
+  for i := 0 to GetArrayLength(Lines) - 1 do begin
+    p := Pos('|', Lines[i]);
+    if p = 0 then
+      Continue;
+    Name := Copy(Lines[i], p + 1, Length(Lines[i]));
+    StringChangeEx(Name, '/', '\', True);
+    if not FileSize(Dir + Name, Size) or (Size <> StrToIntDef(Copy(Lines[i], 1, p - 1), -1)) then begin
+      Log('Patch refused: missing or different file ' + Name);
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+#endif
+
 function InitializeSetup(): Boolean;
-var FreeBytes, TotalBytes: Int64;
+var FreeBytes, TotalBytes: Int64; Code: Integer;
 begin
   Result := True;
   if '{#PatchBase}' <> '' then begin
@@ -133,6 +173,15 @@ begin
     Result := InstalledVersion() = '{#PatchBase}';
     if not Result then
       Log('Patch for {#PatchBase} refused: installed version is ' + InstalledVersion());
+#if PatchFiles != ""
+    if Result then
+      Result := BaseFilesOk();
+    // Refused at app start: open Computer Didi again. After 2 tries it downloads the full installer instead.
+    if not Result and StartAppAfterUpdate() then begin
+      Sleep(3000);
+      Exec(InstalledDir() + 'Pragati.exe', '', '', SW_SHOWNORMAL, ewNoWait, Code);
+    end;
+#endif
     Exit;
   end;
   if WizardSilent() then

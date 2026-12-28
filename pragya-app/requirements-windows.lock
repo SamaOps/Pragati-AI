@@ -1,0 +1,51 @@
+# The exact library versions of the Windows release (Python 3.11, 64-bit), used by tools/build_windows.ps1 as
+#   pip install -r requirements.txt -c requirements-windows.lock
+# Without this, each release took whatever was newest that day: in 0.1.22 one speech library moved by itself and
+# every laptop had to download 12 MB more. These are the versions inside 0.1.22 (checked against its files.json).
+# Change a version here only on purpose, and test that release on a real laptop.
+altgraph==0.17.5
+anyio==4.16.0
+av==18.1.1
+bottle==0.13.5
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+clr-loader==0.3.1
+colorama==0.4.6
+comtypes==1.5.0
+ctranslate2==4.9.4
+faster-whisper==1.2.1
+filelock==4.7.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.2
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface-hub==2.8.0
+idna==3.22
+numpy==2.4.6
+onnxruntime==1.32.0
+packaging==26.4
+pefile==2024.8.26
+protobuf==7.37.1
+proxy-tools==0.1.0
+pycparser==3.12
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pythonnet==3.2.1
+pywebview==6.2.1
+pywin32-ctypes==0.2.3
+pyyaml==6.0.5
+requests==2.34.2
+sounddevice==0.5.6
+srt==3.5.3
+tokenizers==0.23.3
+tqdm==4.70.2
+truststore==0.10.5
+typing-extensions==4.16.0
+uiautomation==2.0.29
+urllib3==2.8.1
+vosk==0.3.45
+websockets==17.4

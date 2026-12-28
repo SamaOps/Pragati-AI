@@ -33,24 +33,31 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
 
-      # The previous release's file list, so this build can also make a small patch installer for laptops
-      # on that version (first release with files.json: no patch, the full installer as before).
-      - name: Previous release's file list
+      # The file lists of the last 10 releases, so this build can make a small patch installer for each of them: a
+      # laptop that missed several releases still downloads one small file. Older laptops take the full installer.
+      # (Before 0.1.17 the app had other file names: no patches from there.)
+      - name: File lists of older releases
         id: prevfiles
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $rels = gh release list -R ${{ github.repository }} --exclude-drafts --exclude-pre-releases --json tagName --limit 20 | ConvertFrom-Json
-          $prev = $rels | Where-Object { $_.tagName -ne "${{ github.ref_name }}" } | Select-Object -First 1
-          if (-not $prev) { Write-Host "No previous release."; exit 0 }
-          gh release download $prev.tagName -R ${{ github.repository }} -p files.json -D prevfiles 2>$null
-          if (Test-Path prevfiles\files.json) {
-            "path=$((Resolve-Path prevfiles\files.json).Path)" >> $env:GITHUB_OUTPUT
-            "version=$($prev.tagName -replace '^[vV]', '')" >> $env:GITHUB_OUTPUT
-            Write-Host "Patch base: $($prev.tagName)"
-          } else { Write-Host "$($prev.tagName) has no files.json: full installer only." }
-          exit 0  # a missing files.json is normal (older release); never let gh's exit code fail the build
+          New-Item -ItemType Directory prevlists -Force | Out-Null
+          $new = [version]"${{ steps.ver.outputs.version }}"
+          $rels = gh release list -R ${{ github.repository }} --exclude-drafts --exclude-pre-releases --json tagName --limit 50 | ConvertFrom-Json
+          $olds = $rels | ForEach-Object { $_.tagName -replace '^[vV]', '' } | Where-Object { $_ -match '^\d+(\.\d+)+$' } |
+            Where-Object { [version]$_ -lt $new -and [version]$_ -ge [version]"0.1.17" } | Sort-Object { [version]$_ } -Descending | Select-Object -First 10
+          foreach ($v in $olds) {
+            foreach ($try in 1..3) {
+              gh release download "v$v" -R ${{ github.repository }} -p files.json -O "prevlists\$v.json" --clobber
+              if ($LASTEXITCODE -eq 0) { break }
+              Remove-Item "prevlists\$v.json" -ErrorAction SilentlyContinue
+              Start-Sleep 5
+            }
+            if (Test-Path "prevlists\$v.json") { Write-Host "Small update from $v" } else { Write-Host "::warning::no files.json for $($v): laptops on it take the full installer" }
+          }
+          "path=$((Resolve-Path prevlists).Path)" >> $env:GITHUB_OUTPUT
+          exit 0  # a missing files.json is normal; never let gh's exit code fail the build
 
       - name: Build installer
         shell: powershell
@@ -58,8 +65,7 @@ jobs:
         env:
           PRAGATI_PYTHON: python
           PRAGATI_VERSION: ${{ steps.ver.outputs.version }}
-          PRAGATI_PREV_FILES: ${{ steps.prevfiles.outputs.path }}
-          PRAGATI_PREV_VERSION: ${{ steps.prevfiles.outputs.version }}
+          PRAGATI_PREV_LISTS: ${{ steps.prevfiles.outputs.path }}
         run: powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Installer
 
       - name: Checksum
@@ -85,9 +91,14 @@ jobs:
             pragya-app/dist/ComputerDidiUpdate-*.exe.sha256
             pragya-app/dist/files.json
 
+  # Two laptops: one on the previous release, and one on the oldest release that has a small update.
   update-test:
     needs: build
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [previous, oldest]
     permissions:
       contents: read
     env:
@@ -95,15 +106,27 @@ jobs:
       NEW: ${{ needs.build.outputs.version }}
       UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0F2C7E-6A3B-4C55-9B7E-5D1A2F9C3E11}_is1
     steps:
-      - name: Find the previous release
+      - uses: actions/checkout@v4
+
+      - name: Find the release to update from
         id: prev
         shell: pwsh
         run: |
           $rels = gh release list -R ${{ github.repository }} --exclude-drafts --exclude-pre-releases --json tagName --limit 20 | ConvertFrom-Json
           $prev = $rels | Where-Object { $_.tagName -ne "${{ github.ref_name }}" } | Select-Object -First 1
           if (-not $prev) { Write-Host "First release: nothing to update from, skipping."; "tag=" >> $env:GITHUB_OUTPUT; exit 0 }
-          Write-Host "Updating from $($prev.tagName) to ${{ github.ref_name }}"
-          "tag=$($prev.tagName)" >> $env:GITHUB_OUTPUT
+          $tag = $prev.tagName
+          $names = @((gh release view "${{ github.ref_name }}" -R ${{ github.repository }} --json assets | ConvertFrom-Json).assets.name)
+          if ($LASTEXITCODE -ne 0) { throw "could not read the new release" }
+          if ("${{ matrix.from }}" -eq "oldest") {
+            $oldest = $names | ForEach-Object { if ($_ -match '^ComputerDidiUpdate-([\d.]+)-to-.*\.exe$') { $Matches[1] } } | Sort-Object { [version]$_ } | Select-Object -First 1
+            if (-not $oldest -or "v$oldest" -eq $tag) { Write-Host "No older small update to test."; "tag=" >> $env:GITHUB_OUTPUT; exit 0 }
+            $tag = "v$oldest"
+          }
+          $patch = $names -contains "ComputerDidiUpdate-$($tag -replace '^[vV]', '')-to-$env:NEW.exe"
+          Write-Host "Updating from $tag to ${{ github.ref_name }} (small update: $patch)"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "patch=$patch" >> $env:GITHUB_OUTPUT
 
       - name: Install the previous release (silent)
         if: steps.prev.outputs.tag != ''
@@ -161,6 +184,14 @@ jobs:
           if ($v -ne $env:NEW) { throw "still on $v, expected $env:NEW" }
 
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Pragati\bin\llama\llama-server.exe")) { throw "the update did not bring the offline AI engine" }
+
+          # Nothing may be missing: every file on this laptop must be the new release's file.
+          gh release download "${{ github.ref_name }}" -R ${{ github.repository }} -p files.json -D newlist
+          python pragya-app\tools\release_files.py check newlist\files.json "$env:LOCALAPPDATA\Programs\Pragati"
+          if ($LASTEXITCODE -ne 0) { throw "the updated laptop is not the same as the new release" }
+          if ("${{ steps.prev.outputs.patch }}" -eq "True" -and -not (Select-String -Path "$env:LOCALAPPDATA\Pragya\pragya.log" -Pattern "(small patch)" -SimpleMatch -Quiet)) {
+            throw "the small update was not used"
+          }
 
           # The updated exe itself must now report the new version and find nothing newer.
           $web = Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory','fakeapi' -PassThru -WindowStyle Hidden

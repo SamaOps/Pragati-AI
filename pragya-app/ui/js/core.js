@@ -258,12 +258,25 @@ P.setClass = async function (cls) {
 
 /* Answers worth explaining again (not small talk, not "I don't know"). */
 const REAL_ANSWER = ["faq", "school", "syllabus", "ai", "approved"];
+/* safety-check:start */
+/** The same check as pragya/safety.py (tests/test_safety_distress.py compares the two). */
+function safetyFlag(sf, q) {
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), low = q.toLowerCase();
+  const plain = (x) => x.toLowerCase().normalize("NFD").replace(/\u093c/g, "").replace(/\u0901/g, "\u0902").replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, " ").replace(/aa/g, "a").trim().replace(/\s+/g, " ");
+  const hit = (list) => list.some((w) => new RegExp(`(^|[^\\p{L}\\p{M}])${esc(w)}($|[^\\p{L}\\p{M}])`, "iu").test(low));
+  const anyOf = (ws) => "(?:" + ws.map((w) => w.split("*").map((p) => esc(plain(p))).join("\\S*")).join("|") + ")";
+  const said = plain(q), whole = (p) => new RegExp(`(?:^| )${p}(?= |$)`, "u").test(said);
+  const rule = (r) => whole(r.say.map((g) => anyOf(typeof g === "string" ? sf.rule_words[g] : g)).join(`(?: \\S+){0,${r.gap || 0}} `))
+    && !(r.not && whole(anyOf(r.not)));
+  if (hit(sf.selfharm) || (sf.selfharm_rules || []).some(rule)) return "selfharm";
+  if ((sf.abuse_rules || []).some(rule)) return "abuse";
+  return hit(sf.block) ? "blocked" : hit(sf.personal) ? "personal" : null;
+}
+/* safety-check:end */
 P.localAnswer = function (q) {
-  const low = q.toLowerCase(), sf = S.content.safety;
-  const hit = (list) => list.some((w) => new RegExp(`(^|[^\\p{L}\\p{M}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{M}])`, "iu").test(low));
-  if (hit(sf.selfharm)) return { text: sf.messages.selfharm, source: "safety", flag: "selfharm" };
-  if (hit(sf.block)) return { text: sf.messages.blocked, source: "safety", flag: "blocked" };
-  if (hit(sf.personal)) return { text: sf.messages.personal, source: "safety", flag: "personal" };
+  const sf = S.content.safety, flag = safetyFlag(sf, q);
+  if (flag) return { text: sf.messages[flag], source: "safety", flag };
   if (S.chat) { // everyday talk first ("डर लग रहा है", "tum kaun ho"), as on the laptop
     const talk = window.PragyaChat.reply(S.chat, q, S.student && S.student.name, "lessons");
     if (talk) return talk;
@@ -583,19 +596,21 @@ P.handleUtterance = async function (text, opts = {}) {
   }
   text = bare || text;
   S.answerScreen = S.screen;
-  if (S.hook && (await S.hook(text))) return;
-  if (S.student && S.syllabus) { // "मैं कक्षा 9 में हूँ" changes the class; "meri class ka computer" opens its lessons
+  // "मुझे घर पर मारते हैं" is a child asking for help, not the command "home": straight to the caring reply.
+  const care = ["selfharm", "abuse"].includes(safetyFlag(S.content.safety, text));
+  if (!care && S.hook && (await S.hook(text))) return;
+  if (!care && S.student && S.syllabus) { // "मैं कक्षा 9 में हूँ" changes the class; "meri class ka computer" opens its lessons
     const said = window.PragyaSyllabus.saysClass(text);
     if (said) { P.api.log_event(S.student.id, "voice_command", "class:" + said); return P.setClass(said); }
     const want = window.PragyaSyllabus.wantsClass(text), cls = want === 0 ? P.myClass() : want;
     if (want !== null && P.classLevel(cls)) { P.api.log_event(S.student.id, "voice_command", "level:K" + cls); S.run = null; return P.go("level", { id: "K" + cls }); }
   }
-  if (S.student && ENGLISH_COURSE.test(text) && P.levelOpen("L9")) {
+  if (!care && S.student && ENGLISH_COURSE.test(text) && P.levelOpen("L9")) {
     P.api.log_event(S.student.id, "voice_command", "level:L9"); S.run = null; return P.go("level", { id: "L9" });
   }
-  let intent = P.matchIntent(text);
+  let intent = care ? null : P.matchIntent(text);
   if (intent && ACTION_INTENTS.has(intent) && QWORDS.test(text) && window.PragyaQA.match(S.qa, text).item) intent = null;
-  if (!intent && S.student) {
+  if (!care && !intent && S.student) {
     const place = P.findPlace(text);
     if (place) {
       if (place.lesson ? !P.lessonOpen(place.lesson) : !P.levelOpen(place.level)) return P.sayLocked();

@@ -12,9 +12,10 @@ if (-not (Test-Path .venv)) {
   if ($env:PRAGATI_PYTHON) { & $env:PRAGATI_PYTHON -m venv .venv } else { py -3.11 -m venv .venv }
 }
 .\.venv\Scripts\python -m pip install --upgrade pip
-.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pip install -r requirements.txt -c requirements-windows.lock  # fixed versions: small updates
+if ($LASTEXITCODE -ne 0) { throw "Installing the libraries failed" }
 
-if (Test-Path tests) {  # tests/ is kept out of git, so a fresh checkout (CI) has none
+if (Test-Path tests) {
   .\.venv\Scripts\python -m unittest discover -s tests
   if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 }
@@ -114,24 +115,28 @@ if ($Installer) {
   if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
   if ($Sign) { Sign-File "dist\ComputerDidiSetup.exe" }
 
-  # Small auto-updates: the list of this build's files (published with the release), and, when the previous
-  # release's list is given (PRAGATI_PREV_FILES + PRAGATI_PREV_VERSION), a patch installer with only the
-  # changed files. Laptops on the previous version download that (a few MB) instead of the full ~250 MB.
+  # Small auto-updates: the list of this build's files (published with the release), and a patch installer for each
+  # older release whose list is in the folder PRAGATI_PREV_LISTS (<version>.json). A laptop downloads the one patch
+  # made for its own version, however many releases it missed, instead of the full installer (over 200 MB).
   .\.venv\Scripts\python tools\release_files.py list dist\Pragati dist\files.json
-  if ($env:PRAGATI_PREV_FILES -and $env:PRAGATI_PREV_VERSION -and (Test-Path $env:PRAGATI_PREV_FILES) -and ([version]$env:PRAGATI_PREV_VERSION -ge [version]"0.1.17")) {
-    $mb = (.\.venv\Scripts\python tools\release_files.py diff $env:PRAGATI_PREV_FILES dist\Pragati dist\patch-src).Trim()
-    if ($mb -ne "full") {
+  if ($LASTEXITCODE -ne 0) { throw "Could not list the build's files" }
+  if ($env:PRAGATI_PREV_LISTS -and (Test-Path $env:PRAGATI_PREV_LISTS)) {
+    $patches = @(.\.venv\Scripts\python tools\release_files.py patches $env:PRAGATI_PREV_LISTS dist\Pragati dist\patches)
+    if ($LASTEXITCODE -ne 0) { throw "Making the small updates failed: $patches" }
+    foreach ($line in $patches) {
+      $from, $mb = $line.Trim() -split " "
       # "ComputerDidiUpdate" sorts after "ComputerDidiSetup": see PATCH_NAMES in pragya/updater.py.
-      $patchName = "ComputerDidiUpdate-$($env:PRAGATI_PREV_VERSION)-to-$version"
-      $env:PRAGATI_APP_SRC = (Resolve-Path dist\patch-src).Path
-      $env:PRAGATI_PATCH_BASE = $env:PRAGATI_PREV_VERSION
+      $patchName = "ComputerDidiUpdate-$from-to-$version"
+      $env:PRAGATI_APP_SRC = (Resolve-Path "dist\patches\$from\src").Path
+      $env:PRAGATI_PATCH_FILES = (Resolve-Path "dist\patches\$from\base.txt").Path
+      $env:PRAGATI_PATCH_BASE = $from
       $env:PRAGATI_SETUP_NAME = $patchName
-      & $iscc tools\installer\pragati.iss
-      if ($LASTEXITCODE -ne 0) { throw "Patch installer build failed" }
-      Remove-Item Env:PRAGATI_APP_SRC, Env:PRAGATI_PATCH_BASE, Env:PRAGATI_SETUP_NAME
+      & $iscc /Q tools\installer\pragati.iss
+      if ($LASTEXITCODE -ne 0) { throw "Patch installer build failed: $patchName" }
       if ($Sign) { Sign-File "dist\$patchName.exe" }
-      Write-Host "Done: dist\$patchName.exe ($mb MB of changed files before compression)"
-    } else { Write-Host "Most files changed: no patch, laptops take the full installer." }
+      Write-Host "Done: dist\$patchName.exe ($([math]::Round((Get-Item "dist\$patchName.exe").Length / 1MB, 1)) MB to download)"
+    }
+    Remove-Item Env:PRAGATI_APP_SRC, Env:PRAGATI_PATCH_FILES, Env:PRAGATI_PATCH_BASE, Env:PRAGATI_SETUP_NAME -ErrorAction SilentlyContinue
   }
 
   # A ready-to-copy USB folder: setup + models + settings (+ offline WebView2 if you put it in bin\).

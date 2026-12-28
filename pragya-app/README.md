@@ -177,7 +177,11 @@ Pragati checks the latest release of `update_github_repo` 15 seconds after it st
 whose SHA-256 doesn't match, and installs the update silently when Pragati is closed. The repo is private,
 so each laptop's `pragya.config.json` needs `update_token`: a fine-grained token with read-only
 "Contents" access to this one repo. Models and `pragya.config.json` are not in the release and are
-kept as they are. `Pragati.exe --update-now` installs the latest release straight away.
+kept as they are. Each release also holds small updates (`ComputerDidiUpdate-<old>-to-<new>.exe`) for the last 10
+releases (0.1.17 or newer): a laptop that missed several releases still downloads one small file, not the full
+installer. A small update first checks that the laptop has every file it counts on, and the release only goes live
+after two test laptops (the previous and the oldest supported version) end up with exactly the new release's files.
+Library versions are fixed in `requirements-windows.lock`; changing one makes the next update bigger. `Pragati.exe --update-now` installs the latest release straight away.
 
 ## Models and engines (not included: download them once, with permission)
 

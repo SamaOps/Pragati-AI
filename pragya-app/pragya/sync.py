@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import threading
 import time
 import urllib.parse
@@ -24,6 +25,7 @@ from .store import Store, now
 UPLOAD_TIMEOUT_S = 60.0
 ANSWERS_EVERY_S = 1800.0  # look for newly approved answers at most every 30 minutes
 SYLLABUS_EVERY_S = 6 * 3600.0  # the syllabus changes rarely
+OFFLINE_RETRY_S = 60.0  # records waiting and no internet: look again every minute, so they go up soon after it is back
 
 class SyncManager:
     def __init__(self, store: Store, config: dict | None = None, log: Callable[[str], None] = print,
@@ -45,6 +47,14 @@ class SyncManager:
         self._wake = threading.Event()  # kick(): send now instead of at the next 5-minute round
         self._lock = threading.Lock()
         self._last_error = ""
+        self._offline = False  # the last upload failed because this laptop has no internet
+
+    def headers(self) -> dict:
+        """Who this laptop is: the shared token, and its own key (older servers ignore the key)."""
+        h = {"X-Laptop-Id": self.store.get_setting("laptop_id"), "X-Laptop-Key": self.store.laptop_key()}
+        if self.token:
+            h["Authorization"] = f"Bearer {self.token}"
+        return h
 
     def start(self, interval_seconds: float = 300.0) -> None:
         if not self.url:
@@ -64,7 +74,7 @@ class SyncManager:
                     if "closed" in str(e).lower():  # the app is closing: its database is shut, nothing left to send
                         return
                     self.log(f"sync: round skipped ({type(e).__name__})")
-                self._wake.wait(interval_seconds)
+                self._wake.wait(min(interval_seconds, OFFLINE_RETRY_S) if self._offline else interval_seconds)
 
         threading.Thread(target=loop, name="sync", daemon=True).start()
 
@@ -113,7 +123,7 @@ class SyncManager:
         base = self.url.rstrip("/")
         base = base[: -len("/sync")] if base.endswith("/sync") else base
         url = f"{base}/answers?" + urllib.parse.urlencode({"since": self.answers.version or ""})
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
+        req = urllib.request.Request(url, headers=self.headers())
         try:
             with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -135,7 +145,7 @@ class SyncManager:
         base = self.url.rstrip("/")
         base = base[: -len("/sync")] if base.endswith("/sync") else base
         url = f"{base}/syllabus?" + urllib.parse.urlencode({"since": self.syllabus.version})
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
+        req = urllib.request.Request(url, headers=self.headers())
         try:
             with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -180,11 +190,9 @@ class SyncManager:
                 "update_status": self._update_state() if self._update_state else {},
                 "events": batch,
             }
-            headers = {"Content-Type": "application/json"}
-            if self.token:
-                headers["Authorization"] = f"Bearer {self.token}"
+            headers = {"Content-Type": "application/json", **self.headers()}
             req = urllib.request.Request(self.url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-            error = ""
+            error, self._offline = "", False
             try:
                 # 60 s: the free Render server sleeps when unused and takes 30-50 s to wake up.
                 with urllib.request.urlopen(req, timeout=UPLOAD_TIMEOUT_S) as resp:
@@ -195,16 +203,20 @@ class SyncManager:
                             self.log("sync: working again")
                         self._last_error = ""
                         self.log(f"sync: uploaded {len(batch)} events")
+                        try:
+                            info = json.loads(raw) if raw.strip() else {}
+                        except ValueError:
+                            info = {}
+                        info = info if isinstance(info, dict) else {}
+                        if "day_lock" in (info.get("accepts") or []):
+                            self.store.resend_day_targets()
                         if self._on_online:
-                            try:
-                                info = json.loads(raw) if raw.strip() else {}
-                            except ValueError:
-                                info = {}
-                            self._on_online(info if isinstance(info, dict) else {})
+                            self._on_online(info)
                         return {"ok": True, "uploaded": len(batch), **self.store.sync_stats()}
                     error = f"HTTP {resp.status}"
             except Exception as e:  # noqa: BLE001 - expected when laptop is offline
                 error = f"{type(e).__name__}: {e}"
+                self._offline = isinstance(getattr(e, "reason", None), socket.gaierror)  # no internet: the address is not found
             if error != self._last_error:  # log each new problem once, not every 5 minutes
                 self.log(f"sync: upload failed ({error}); {self.store.sync_stats()['pending']} waiting, will retry")
             self._last_error = error

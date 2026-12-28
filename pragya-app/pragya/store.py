@@ -222,6 +222,12 @@ class Store:
         self._exec("INSERT INTO settings(key,value) VALUES(?,?) "
                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
 
+    def laptop_key(self) -> str:
+        """This laptop's own secret for the server, made here once. The server registers it at the first upload, so
+        the token all laptops share can be changed later without cutting this laptop off."""
+        self._exec("INSERT OR IGNORE INTO settings(key,value) VALUES('laptop_key',?)", (secrets.token_urlsafe(32),))
+        return self.get_setting("laptop_key")
+
     # ------------------------------------------------------------ students
     def students(self, all_schools: bool = False) -> list[dict]:
         """Students of the laptop's current school (a moved laptop does not show the old school's children)."""
@@ -538,6 +544,21 @@ class Store:
                    (sid, str(day)[:10], raw, t, raw, t))
         self.enqueue_sync("day_lock", {"student_id": sid, "day": str(day)[:10], "plan": clean_plan, "at": t})
         return {"ok": True, "day": str(day)[:10], "plan": clean_plan, "locked_at": t}
+
+    def resend_day_targets(self) -> int:
+        """Once: older servers did not keep the targets this laptop sent, so send them again."""
+        if self.get_setting("day_targets_resent") == "1":
+            return 0
+        n = 0
+        for r in self._all("SELECT student_id, day, target_json, locked_at FROM day_plans WHERE target_json<>'' ORDER BY day"):
+            try:
+                plan = json.loads(r["target_json"])
+            except ValueError:
+                continue
+            self.enqueue_sync("day_lock", {"student_id": r["student_id"], "day": r["day"], "plan": plan, "at": r["locked_at"]})
+            n += 1
+        self.set_setting("day_targets_resent", "1")
+        return n
 
     def mark_warmup(self, sid: str, day: str, warmup: str) -> None:
         self._exec("INSERT INTO day_plans(student_id,day,warmup) VALUES(?,?,?) "
