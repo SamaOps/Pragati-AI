@@ -10,6 +10,9 @@
 .speaking .pm-smile{opacity:0}
 .speaking .pm-talk{opacity:1;transform-origin:60px 70.5px;animation:pm-talk .26s infinite alternate ease-in-out}
 .speaking .pm-head{animation:pm-nod 1.6s infinite ease-in-out}
+/* asked to speak, but no sound yet: her mouth waits for her voice */
+.voice-wait .speaking .pm-smile{opacity:1}
+.voice-wait .speaking .pm-talk{opacity:0;animation:none}
 .listening .pm-smile{opacity:0}
 .listening .pm-oh{opacity:1}
 .listening .pm-brows path{transform:translateY(-2.5px)}

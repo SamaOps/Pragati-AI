@@ -22,7 +22,7 @@ from typing import Annotated, Any
 
 import psycopg
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, BeforeValidator, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -215,8 +215,11 @@ def _ask_messages(body: "AskIn", system: str) -> list[dict[str, str]]:
     return msgs
 
 
+# Her name in the answers and on the team's pages (the app has its own copy in ui/js/brand.js).
+DIDI_NAME = os.environ.get("DIDI_NAME", "Sama Didi")
+
 _DIDI_PROMPT = (
-    "You are AI Didi, a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
+    "You are " + DIDI_NAME + ", a warm, patient elder sister and computer teacher for school students (classes 1-12) in India. "
     "Answer the student's question truthfully and simply in {language} (everyday spoken Hindi if Hindi, simple clear English if English). "
     "Write 2 to 3 short sentences, each under 15 words. Use plain text only: no emojis, no markdown, no asterisks, no bullet points. "
     "Never ask for or share personal details, phone numbers, addresses, or passwords. "
@@ -320,14 +323,17 @@ def ask_ai(body: AskIn, request: Request, authorization: str | None = Header(def
     return {"ok": False, "error": "; ".join(errors) or "no online AI key configured"}
 
 
+def _page(name: str) -> HTMLResponse:
+    """One of the team's pages, with Didi's name filled in."""
+    with open(os.path.join(os.path.dirname(__file__), name), encoding="utf-8") as f:
+        return HTMLResponse(f.read().replace("{didi_name}", DIDI_NAME), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/analytics")
 @app.get("/dashboard")
-def analytics_page() -> FileResponse:
+def analytics_page() -> HTMLResponse:
     """Serve the live pilot analytics dashboard (reads /report with the team's token)."""
-    return FileResponse(
-        os.path.join(os.path.dirname(__file__), "analytics.html"),
-        headers={"Cache-Control": "no-store"},
-    )
+    return _page("analytics.html")
 
 
 class AnswerIn(BaseModel):
@@ -480,9 +486,9 @@ def ignore_questions(body: KeysIn, authorization: str | None = Header(default=No
 
 
 @app.get("/review")
-def review_page() -> FileResponse:
+def review_page() -> HTMLResponse:
     """The team's page to answer children's questions (needs the report token to load data)."""
-    return FileResponse(os.path.join(os.path.dirname(__file__), "questions.html"), headers={"Cache-Control": "no-store"})
+    return _page("questions.html")
 
 
 @app.get("/health")
@@ -1258,7 +1264,7 @@ def report(udise: str = "", days: int = 30, from_date: str = "", to_date: str = 
             FROM daily_student_usage
             WHERE {school_filter}{day_cond}
             ORDER BY day DESC""", [wanted, include_unassigned, *day_args])
-        # AI Didi: typing, badges, help when stuck, confidence surveys, for every child shown.
+        # Didi: typing, badges, help when stuck, confidence surveys, for every child shown.
         typing = _rows(cur, f"""
             SELECT k.laptop_id, k.student_id,
                    (array_agg(k.value ORDER BY k.scored_at, k.score_id))[1] AS first_wpm,

@@ -7,6 +7,8 @@
     listening: { en: "Listening… speak now", hi: "सुन रही हूँ… बोलो" },
     thinking: { en: "Thinking with AI…", hi: "AI सोच रही है…" },
     speaking: { en: "Speaking…", hi: "बोल रही हूँ…" },
+    wait: { en: "One moment…", hi: "एक पल…" },
+    micWait: { en: "Opening the mic…", hi: "माइक खुल रहा है…" },
     repeat: { en: "Again", hi: "फिर से" },
     doit: { en: "Do it for me", hi: "तुम करो" },
     done: { en: "Done", hi: "हो गया" },
@@ -17,8 +19,8 @@
     nextKey: { en: "Next key", hi: "अगला बटन" },
     check: { en: "Check my work", hi: "काम जाँचो" },
     showMe: { en: "Show me", hi: "सिखाओ" },
-    watching: { en: "AI Didi is watching your screen", hi: "AI दीदी तुम्हारी स्क्रीन देख रही है" },
-    inTitle: { en: "Namaste! I am AI Didi", hi: "नमस्ते! मैं AI दीदी हूँ" },
+    watching: { en: `${DIDI.en} is watching your screen`, hi: `${DIDI.hi} तुम्हारी स्क्रीन देख रही है` },
+    inTitle: { en: `Namaste! I am ${DIDI.en}`, hi: `नमस्ते! मैं ${DIDI.hi} हूँ` },
     inSub: { en: "Your friendly computer teacher. Where shall we start?", hi: "तुम्हारी कंप्यूटर टीचर। चलो बताओ, कहाँ से शुरू करें?" },
     inTerms: { en: "Computer Words", hi: "कंप्यूटर शब्द" },
     inKeys: { en: "Keyboard Practice", hi: "कीबोर्ड सीखो" },
@@ -32,16 +34,19 @@
     notepad: { en: "Open Notepad", hi: "नोटपैड खोलो" },
     folder: { en: "Make a folder", hi: "फ़ोल्डर बनाओ" },
     help: { en: "What can I say?", hi: "क्या बोलूँ?" },
-    type: { en: "Ask AI Didi anything…", hi: "AI दीदी से कुछ भी पूछो…" },
+    type: { en: `Ask ${DIDI.en} anything…`, hi: `${DIDI.hi} से कुछ भी पूछो…` },
     step: { en: "Step", hi: "चरण" },
+    late: { en: "Sorry, I could not find an answer in time. Please ask me once more.", hi: "माफ़ करना, मुझे जवाब देने में बहुत देर हो गई। एक बार फिर से पूछो।" },
     noMic: { en: "Mic not ready: type your question below.", hi: "माइक तैयार नहीं: नीचे लिखो।" },
   };
   const S = { lang: "hi", caps: null, expanded: true, mode: "idle", guide: null, api: null };
   const tx = (m) => (m == null ? "" : typeof m === "string" ? m : m[S.lang] || m.en || "");
 
   const V = window.PragyaVoice, M = window.PragyaMascot;
-  const stop = () => V.stop();
-  const speak = (text, lang) => V.say(text, lang);
+  /* The child did something (typed, tapped a button, pressed a key): that is their turn. Whatever she was saying,
+     asking or listening for is over, so a forgotten open mic can never keep her silent. All inputs come through here. */
+  const stop = () => { closeMic(); V.stop(); };
+  const speak = (text, lang, live) => V.say(text, lang, { live }); // live: the words are in the chat, the caption only follows her voice
   /* Turn-taking like a real conversation: when didi asks a question, the mic opens by itself once she has
      finished speaking (once per question; nothing heard = she simply waits, no nagging). Not while the
      child is typing, and never over her own voice: the speech engine drops her own words (stt.is_echo). */
@@ -50,9 +55,9 @@
     if (lastNoisy || (S.caps && S.caps.voice_prefs && S.caps.voice_prefs.quiet_mic)) return;
     if (!/[?？]\s*$/.test(text || "") || !(S.caps && S.caps.stt && S.caps.stt.available)) return;
     lastQuestion = text;
-    Promise.resolve(spoken).then(() => setTimeout(() => {
+    Promise.resolve(spoken).then((toTheEnd) => toTheEnd !== false && setTimeout(() => { // stopped before the end: the child has moved on
       const typing = document.activeElement && document.activeElement.id === "askIn" && document.activeElement.value;
-      if (lastQuestion !== text || typing || !S.expanded || document.body.classList.contains("listening")
+      if (lastQuestion !== text || typing || !S.expanded || mic !== "closed" || isState("thinking") || document.body.classList.contains("listening")
           || document.body.classList.contains("speaking")) return;
       lastQuestion = "";
       Orb.listen();
@@ -64,7 +69,7 @@
     const feed = $("#feed");
     if (!feed || !text) return;
     const last = feed.lastElementChild;
-    if (last && last.classList.contains(who) && last.dataset.raw === text) return;
+    if (last && last.classList.contains(who) && last.dataset.raw === text) return last.querySelector(".txt");
     const div = document.createElement("div");
     div.className = "msg " + who;
     div.dataset.raw = text;
@@ -74,13 +79,20 @@
       sp.textContent = tag;
       div.appendChild(sp);
     }
-    div.appendChild(document.createTextNode(text));
+    const body = document.createElement("span");
+    body.className = "txt";
+    body.textContent = text;
+    div.appendChild(body);
     const typing = $("#typingMsg");
     if (who === "ai" && typing) typing.remove();
     feed.appendChild(div);
     if (who === "user" && typing) feed.appendChild(typing);
+    // The conversation has begun: the big welcome card gives its place to the chat.
+    if (who === "user" && !$("#intro").classList.contains("hidden")) show("menu");
+    if (who === "user") $("#cap").textContent = ""; // her last line is over
     while (feed.children.length > 8) feed.removeChild(feed.firstChild);
     feed.scrollTop = feed.scrollHeight;
+    return body;
   }
 
   function showTyping(on) {
@@ -92,18 +104,60 @@
     const div = document.createElement("div");
     div.id = "typingMsg";
     div.className = "msg ai typing";
-    div.innerHTML = `<span class="tag">AI Didi</span><span class="dots"><i></i><i></i><i></i></span>`;
+    div.innerHTML = `<span class="tag">${DIDI.en}</span><span class="dots"><i></i><i></i><i></i></span>`;
     feed.appendChild(div);
     feed.scrollTop = feed.scrollHeight;
   }
 
+  const THINK_MS = 30000;
+  let thinkTimer = 0, settleTimer = 0;
+  const isState = (st) => document.body.classList.contains(st);
+  /** What she was working on is finished. If she is not saying anything about it, she is simply ready again. */
+  function settle(ms = 0) {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { if (isState("thinking") && !V.isSpeaking()) setState("idle"); }, ms);
+  }
+  /* The microphone. Every tap counts at once and the last one wins:
+     "opening" (the laptop is switching the mic on: do not speak yet), "open", then "closed" (working out the words). */
+  let mic = "closed", turn = 0;
+  let hearing = false; // the laptop is recording, or still working out the words
+  let unsaid = "";     // an answer that came while the child was speaking: written, not spoken yet
+  let awaiting = false; // the child said something and she has not answered yet
+  function closeMic() {
+    lastQuestion = ""; unsaid = "";
+    if (!hearing && mic === "closed") return;
+    turn++; hearing = false; mic = "closed"; $("#you").textContent = "";
+    if (S.api && S.api.cancel_listen) S.api.cancel_listen();
+    if (isState("listening") || isState("thinking")) setState("idle");
+  }
+  /** Say a line that is already in the chat; when it is a question, the mic opens after it. */
+  function sayAloud(t) {
+    unsaid = "";
+    const spoken = speak(t, S.lang, true);
+    settle(); // voice off: nothing will be spoken
+    answerTurn(t, spoken);
+    return spoken;
+  }
+  /** The child asked or answered something: an answer has to come. */
+  function theirTurn(text) { addFeed("user", text); awaiting = true; setState("thinking"); }
+  function micTap() {
+    if (mic === "opening") closeMic(); // changed their mind
+    else if (mic === "open") { if (S.api && S.api.finish_listen) S.api.finish_listen(); else if (S.api && S.api.cancel_listen) S.api.cancel_listen(); }
+    else Orb.listen();
+  }
   function setState(st) {
     document.body.classList.remove("listening", "thinking", "speaking", "paused");
     if (st && st !== "idle") document.body.classList.add(st);
+    if (st !== "listening") document.body.classList.remove("mic-wait");
+    clearTimeout(thinkTimer);
+    if (st === "thinking") thinkTimer = setTimeout(() => { // the AI can take 15 s+; never for ever, and never without a word
+      setState("idle");
+      if (awaiting) Orb.say(T.late);
+    }, THINK_MS);
     $("#orb").className = "orb " + (st === "idle" ? "" : st);
     $("#status").textContent = st === "paused"
       ? tx({ en: "Paused — tap ▶ to resume", hi: "रुका है — चलाने के लिए ▶ दबाओ" })
-      : tx(T[st] || T.idle);
+      : tx(st === "speaking" && document.documentElement.classList.contains("voice-wait") ? T.wait : T[st] || T.idle);
     showTyping(st === "thinking");
     if (st === "listening") M.mood($("#orb"), "curious");
     else if (st === "speaking") M.mood($("#orb"), "happy");
@@ -133,7 +187,7 @@
     taskbar: `<svg viewBox="0 0 220 76"><rect x="14" y="10" width="192" height="54" rx="8" fill="#2C2316" stroke="#6B5A3C"/><rect x="14" y="42" width="192" height="22" rx="4" fill="#3F4D38" stroke="#A9BFA7" stroke-width="2"/><circle cx="30" cy="53" r="6" fill="#A9BFA7"/><rect x="46" y="47" width="16" height="12" rx="2" fill="#C9BE8C"/><rect x="68" y="47" width="16" height="12" rx="2" fill="#8FB58B"/><text x="145" y="57" fill="#E6DDB4" font-size="10" text-anchor="middle" font-weight="bold">TASKBAR</text></svg>`,
     shortcut: `<svg viewBox="0 0 220 76"><rect x="28" y="16" width="56" height="38" rx="8" fill="#453722" stroke="#A9BFA7" stroke-width="2"/><text x="56" y="40" fill="#fff" font-size="13" text-anchor="middle" font-weight="bold">Ctrl</text><text x="100" y="40" fill="#E6DDB4" font-size="18" text-anchor="middle" font-weight="bold">+</text><rect x="116" y="16" width="44" height="38" rx="8" fill="#453722" stroke="#8FB58B" stroke-width="2"/><text x="138" y="40" fill="#8FB58B" font-size="14" text-anchor="middle" font-weight="bold">S</text><text x="110" y="69" fill="#DCD7CB" font-size="10" text-anchor="middle">SAVE FASTER</text></svg>`,
     browser: `<svg viewBox="0 0 220 76"><rect x="14" y="10" width="192" height="56" rx="8" fill="#453722" stroke="#A9BFA7" stroke-width="2"/><rect x="24" y="18" width="172" height="16" rx="8" fill="#2C2316"/><text x="110" y="30" fill="#A9BFA7" font-size="9.5" text-anchor="middle">🔍 address bar (website name)</text><text x="110" y="54" fill="#DCD7CB" font-size="11" text-anchor="middle">🌐 BROWSER</text></svg>`,
-    ai: `<svg viewBox="0 0 220 76"><circle cx="66" cy="38" r="22" fill="#5C785A" stroke="#A9BFA7" stroke-width="2"/><text x="66" y="45" font-size="22" text-anchor="middle">🤖</text><text x="144" y="34" fill="#E6DDB4" font-size="12" text-anchor="middle" font-weight="bold">AI DIDI</text><text x="144" y="50" fill="#DCD7CB" font-size="10" text-anchor="middle">Listen • Think • Help</text></svg>`,
+    ai: `<svg viewBox="0 0 220 76"><circle cx="66" cy="38" r="22" fill="#5C785A" stroke="#A9BFA7" stroke-width="2"/><text x="66" y="45" font-size="22" text-anchor="middle">🤖</text><text x="144" y="34" fill="#E6DDB4" font-size="12" text-anchor="middle" font-weight="bold">${DIDI.en.toUpperCase()}</text><text x="144" y="50" fill="#DCD7CB" font-size="10" text-anchor="middle">Listen • Think • Help</text></svg>`,
   };
 
   /* Keyboard practice. Each key: use = what it is for (said first, with an everyday example),
@@ -242,16 +296,29 @@
       if (lang) { S.lang = lang; labels(); }
       const t = tx(msg);
       const now = Date.now();
-      if (t && t === lastAiSay && now - lastAiAt < 1800) return;
+      awaiting = false;
+      if (t && t === lastAiSay && now - lastAiAt < 1800 && V.isSpeaking()) return; // sent twice (after a stop it is a real repeat)
       lastAiSay = t; lastAiAt = now;
-      addFeed("ai", t, "AI Didi");
+      addFeed("ai", t, `${DIDI.en}`);
       expand(true);
-      const spoken = speak(t, S.lang);
-      answerTurn(t, spoken);
-      return spoken;
+      if (mic !== "closed") { unsaid = t; return; } // the child is speaking: she does not talk over them; it is said if they say nothing
+      return sayAloud(t);
     },
-    partial(t) { $("#you").textContent = "“" + t + "…”"; },
+    /** The child has finished speaking: she is working out the words, not listening any more. */
+    heard() { if (mic === "closed") return; mic = "closed"; setState("thinking"); },
+    /** The microphone is really open now: speak. */
+    opened() { if (mic !== "opening") return; mic = "open"; $("#status").textContent = tx(T.listening); document.body.classList.remove("mic-wait"); },
+    /** What the child said, sent before her answer, so the chat is always in the right order. */
+    said(t, noisy) {
+      mic = "closed"; lastNoisy = !!noisy; unsaid = "";
+      $("#you").textContent = ""; // it is in the chat now
+      theirTurn(t);
+    },
+    partial(t) { if (mic !== "closed") $("#you").textContent = "“" + t + "…”"; },
     ui(st) {
+      if (st.mode === "thinking") { if (!V.isSpeaking() && mic === "closed") setState("thinking"); M.mood($("#orb"), "think"); return; }
+      awaiting = false; // a card is an answer too
+      settle(700); // most cards come with a spoken line; if none comes she is ready again
       S.mode = st.mode;
       if (st.mode === "guide") {
         S.guide = Object.assign(S.guide || {}, st);
@@ -278,9 +345,6 @@
         $("#tmStep").textContent = st.step ? `${st.step}/${st.total}` : "";
         $("#tmVisual").innerHTML = TERM_SVGS[st.id] || "";
         show("terms"); expand(true);
-      } else if (st.mode === "thinking") {
-        $("#say").textContent = tx(st.text || { en: "Thinking…", hi: "सोच रही हूँ…" });
-        M.mood($("#orb"), "think");
       } else if (st.mode === "help") {
         show("menu"); expand(true);
       } else { S.guide = null; show("menu"); }
@@ -293,9 +357,17 @@
         $("#cap").textContent = tx(T.noMic) + reason;
         return;
       }
-      stop(); setState("listening"); $("#you").textContent = "";
-      await new Promise((res) => setTimeout(res, 250));
-      const r = await S.api.listen();
+      const wasTalking = V.isSpeaking();
+      stop();
+      const my = ++turn;
+      mic = "opening"; hearing = true; setState("listening"); document.body.classList.add("mic-wait");
+      $("#status").textContent = tx(T.micWait); $("#you").textContent = "";
+      if (wasTalking) await new Promise((res) => setTimeout(res, 200)); // let the speakers go quiet first
+      if (my !== turn) return;
+      let r = null;
+      try { r = await S.api.listen(); } catch (e) { r = { ok: false }; }
+      if (my !== turn) return; // tapped again meanwhile: only the last tap counts
+      mic = "closed"; hearing = false;
       if (r && r.ok === false && r.error) {
         setState("idle");
         if (r.error_code === "mic_permission") {
@@ -328,17 +400,18 @@
         return;
       }
       if (r && r.text && !r.unsure) {
-        lastNoisy = !!r.noisy;
-        $("#you").textContent = "“" + r.text + "”";
-        addFeed("user", r.text);
-      } else if (r && r.noisy) {
+        if (!r.told) Orb.said(r.text, r.noisy);
+        return;
+      }
+      if (r && r.noisy) {
         lastNoisy = true;
         $("#cap").textContent = S.lang === "hi"
           ? "कमरे में शोर है — हेडफ़ोन लगाओ, पास से बोलो, या नीचे लिखो।"
           : "Room is noisy — use headphones, speak close, or type below.";
       }
-      setState(r && r.ok && r.text && !r.unsure ? "thinking" : "idle");
-      setTimeout(() => document.body.classList.contains("thinking") && setState("idle"), 30000); // the AI can take 15 s+
+      if (!(r && r.text) || r.unsure) $("#you").textContent = ""; // the live guess was not what she heard: do not leave it there
+      if (unsaid) { sayAloud(unsaid); return; } // nothing was said over her answer: now she says it
+      if (!V.isSpeaking()) setState("idle"); // (she may be asking to hear it again)
     },
   });
 
@@ -384,7 +457,7 @@
             if (kind === "say") Orb.say(payload.msg, payload.lang);
             else if (kind === "ui") Orb.ui(payload);
           }
-          setState("idle");
+          settle();
           return;
         }
       }
@@ -406,6 +479,7 @@
       set_voice_prefs: (p) => call("set_voice_prefs", p),
       quit: () => call("quit"),
       voice_start: () => call("voice_start"),
+      voice_heard: () => call("voice_heard"),
       voice_log: (m) => call("voice_log", m),
       voice_said: (t) => call("voice_said", t),
     };
@@ -421,8 +495,8 @@
         const b = await call("boot");
         setTimeout(() => {
           Orb.say({
-            en: "Hello! I am AI Didi, your AI laptop helper. Ask me anything or tap Open Lessons to start.",
-            hi: "नमस्ते! मैं AI दीदी हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए पाठ और यात्रा दबाओ।",
+            en: `Hello! I am ${DIDI.en}, your AI laptop helper. Ask me anything or tap Open Lessons to start.`,
+            hi: `नमस्ते! मैं ${DIDI.hi} हूँ, तुम्हारी AI लैपटॉप सहायक। कुछ भी पूछो या सीखने के लिए पाठ और यात्रा दबाओ।`,
           });
           Orb.ui({ mode: "help" });
         }, 300);
@@ -443,7 +517,7 @@
         const res = await call("agent_command", text, S.lang);
         if (res && res.action === "open_lessons") window.open("/", "_blank");
         if (res && res.reply) Orb.say(res.reply, S.lang);
-        setState("idle");
+        settle();
         return res && res.action ? res.action : "ai";
       },
       button: async (b) => {
@@ -465,7 +539,7 @@
     show("menu");
 
     let orbDrag = null, orbMoved = false;
-    let holdAt = 0;
+    let holdAt = 0; // this press opened the mic (its own click must not close it again)
     $("#orb").addEventListener("pointerdown", (e) => {
       if (!S.expanded) {
         orbDrag = { x: e.screenX, y: e.screenY };
@@ -473,10 +547,7 @@
         $("#orb").setPointerCapture && $("#orb").setPointerCapture(e.pointerId);
         return;
       }
-      if (!document.body.classList.contains("listening")) {
-        holdAt = Date.now();
-        Orb.listen();
-      }
+      if (mic === "closed") { holdAt = Date.now(); Orb.listen(); }
     });
     $("#orb").addEventListener("pointermove", (e) => {
       if (!orbDrag || S.expanded) return;
@@ -489,8 +560,7 @@
     });
     $("#orb").addEventListener("pointerup", () => {
       orbDrag = null;
-      if (holdAt && Date.now() - holdAt > 450 && document.body.classList.contains("listening")) {
-        holdAt = 0;
+      if (holdAt && Date.now() - holdAt > 450 && mic === "open") { // held while speaking, like a walkie-talkie
         S.api && S.api.finish_listen && S.api.finish_listen();
       }
     });
@@ -500,20 +570,10 @@
         expand(true);
         return;
       }
-      if (holdAt && Date.now() - holdAt < 350) { holdAt = 0; return; }
-      if (document.body.classList.contains("listening")) {
-        S.api && (S.api.finish_listen ? S.api.finish_listen() : S.api.cancel_listen && S.api.cancel_listen());
-        return;
-      }
-      Orb.listen();
+      if (holdAt) { holdAt = 0; return; }
+      micTap();
     });
-    $("#micBtn").addEventListener("click", () => {
-      if (document.body.classList.contains("listening")) {
-        S.api && (S.api.finish_listen ? S.api.finish_listen() : S.api.cancel_listen && S.api.cancel_listen());
-      } else {
-        Orb.listen();
-      }
-    });
+    $("#micBtn").addEventListener("click", micTap);
     $("#more").addEventListener("click", () => expand(!S.expanded));
     // The child went to another app (a game, Paint, a video): after a short while Didi folds into the small
     // circle so she is not in the way. Never while she is talking or listening, or guiding a live task.
@@ -554,13 +614,18 @@
       labels();
       if (S.api && S.api.button) S.api.button("lang");
     });
-    document.querySelectorAll("[data-btn]").forEach((b) => b.addEventListener("click", () => { stop(); if (S.api) S.api.button(b.dataset.btn); }));
+    document.querySelectorAll("[data-btn]").forEach((b) => b.addEventListener("click", async () => {
+      const name = b.dataset.btn;
+      stop();
+      if (!S.api) return;
+      if (name !== "stop" && name !== "stop_task") setState("thinking"); // the tap is seen at once
+      const r = await Promise.resolve(S.api.button(name)).catch(() => "none");
+      if (r === "none") settle(); else if (name === "lessons") settle(3000);
+    }));
     document.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
       stop();
       const label = tx(T[b.querySelector("[data-t]").dataset.t]);
-      $("#you").textContent = "“" + label + "”";
-      addFeed("user", label);
-      setState("thinking");
+      theirTurn(label);
       if (S.api) S.api.send_text(b.dataset.say);
     }));
     $("#ask").addEventListener("submit", (e) => {
@@ -568,14 +633,15 @@
       const v = $("#askIn").value.trim();
       if (!v) return;
       $("#askIn").value = "";
-      $("#you").textContent = "“" + v + "”";
-      addFeed("user", v);
-      setState("thinking");
+      stop(); // a new question: she stops the old line at once
+      $("#you").textContent = "";
+      theirTurn(v);
       if (S.api) S.api.send_text(v);
     });
     $("#keysChip").addEventListener("click", () => { stop(); showKeyboard(0); });
     $("#inKeysBtn").addEventListener("click", () => { stop(); showKeyboard(0); });
-    $("#inHearBtn").addEventListener("click", () => showIntro(true));
+    $("#inHearBtn").addEventListener("click", () => { stop(); showIntro(true); });
+    $("#askIn").addEventListener("input", () => { if ($("#askIn").value) closeMic(); }); // they chose to write: no need to listen
     $("#inMenuBtn").addEventListener("click", () => { stop(); show("menu"); });
     $("#kNextBtn").addEventListener("click", () => { stop(); showKeyboard(kbdIdx + 1); });
     $("#kCloseBtn").addEventListener("click", () => { stop(); S.mode = "idle"; show("menu"); });
@@ -602,7 +668,8 @@
 
     try {
       S.api = await bridge();
-      await V.init({ api: () => S.api, caps: () => S.caps, cap: () => $("#cap"), state: (st) => setState(st), claim: () => S.api.voice_start && S.api.voice_start() });
+      await V.init({ api: () => S.api, caps: () => S.caps, cap: () => $("#cap"), state: (st) => setState(st),
+        sound: (on) => { if (document.body.classList.contains("speaking")) $("#status").textContent = tx(on ? T.speaking : T.wait); }, claim: () => S.api.voice_start && S.api.voice_start() });
       S.caps = await S.api.boot();
       if (S.caps && S.caps.voice_prefs && V.applyPrefs) V.applyPrefs(S.caps.voice_prefs);
       if (S.caps && S.caps.setup_problems && S.caps.setup_problems.length) { // copied models are incomplete: say it plainly
@@ -643,5 +710,27 @@
     };
   }
 
-  document.addEventListener("DOMContentLoaded", start);
+  /* Her everyday lines are made ahead, one at a time, only while nothing is happening, and stay on the laptop
+     (voice-cache): then she answers "नमस्ते", praise and the keyboard lessons without any wait. */
+  async function warmLines() {
+    let chat = {};
+    try { chat = await DIDI.json(await fetch("content/chat.json")); } catch (e) {}
+    const flat = (x) => (!x ? [] : Array.isArray(x) ? x.flatMap(flat) : x[S.lang] ? [].concat(x[S.lang]).filter((l) => typeof l === "string") : typeof x === "object" ? Object.values(x).flatMap((v) => (typeof v === "object" ? flat(v) : [])) : []);
+    const lines = [].concat(flat(chat.moments), KBD_LESSONS.flatMap((k) => [tx(k.use) + " " + tx(k.say), tx({ en: "Well done! ", hi: "शाबाश! " }) + tx(k.after)]))
+      .filter((l) => l && !/[{}]/.test(l));
+    const lang = S.lang;
+    let quietFrom = Date.now();
+    for (const l of new Set(lines)) {
+      for (;;) { // wait for four quiet seconds: the child always comes first
+        if (S.lang !== lang) return warmLines();
+        if (mic !== "closed" || V.isSpeaking() || isState("thinking") || isState("paused")) quietFrom = Date.now();
+        if (Date.now() - quietFrom > 4000 && !V.isMuted()) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      await V.prewarm([l], lang);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => start().then(() => setTimeout(warmLines, 20000)));
 })();

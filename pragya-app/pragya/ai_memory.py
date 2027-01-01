@@ -12,6 +12,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import brand
 from .qa import clean
 
 # Small words that do not change what is asked ("what is bluetooth" = "bluetooth kya hai").
@@ -57,7 +58,7 @@ class AiMemory:
                 if it["key"] == k and it["lang"] == lang:
                     it["asked"] = it.get("asked", 1) + 1
                     self._save()
-                    return it
+                    return {**it, "a": brand.renew(it["a"])}
         return None
 
     def add(self, question: str, answer: str, lang: str, model: str = "") -> dict:

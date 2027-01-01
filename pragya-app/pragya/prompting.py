@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from . import brand
+
 WHO = (r"\bi am\b", r"\bi'm\b", r"\bmy name\b", r"\bmain\b", r"\bmai\b", r"\bmera naam\b", r"\bmeri\b", r"\bstudent\b",
        r"\bclass \d", r"\bkaksha\b", "मैं", "मेरा नाम", "मेरी", "छात्र", "कक्षा", r"\bas a\b", r"\bi run\b", r"\bi have\b")
 WANT = (r"\bwrite\b", r"\bmake\b", r"\bcreate\b", r"\bexplain\b", r"\btranslate\b", r"\bhelp\b", r"\bgive\b", r"\btell\b",
@@ -47,7 +49,7 @@ def check_prompt(prompt: str) -> dict:
 
 
 TRY_SYSTEM = (
-    "/no_think\nYou are AI Didi helping a school student (age 10-17) in India practise using AI. "
+    "/no_think\nYou are " + brand.EN + " helping a school student (age 10-17) in India practise using AI. "
     "Answer the student's request helpfully and safely, in {language}, in the format they asked for. "
     "Keep it under 90 words. Use simple words. Never ask for or include phone numbers, addresses or passwords. "
     "If the request is not suitable for a child, reply only: {refusal}"

@@ -533,7 +533,8 @@ class AutoUpdaterReliabilityTests(unittest.TestCase):
         for _ in range(updater.START_TRIES):  # the installer runs but Pragati stays old (blocked, cancelled)
             self.assertTrue(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))
         self.assertFalse(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))  # app opens
-        self.assertFalse(new.exists())  # downloaded again later, fresh
+        self.assertTrue(new.exists())  # a good file is kept, not downloaded again
+        self.assertFalse(updater.install_staged_at_start(base, log=lambda *_: None, launch=ran.append))  # and it waits some days
         self.assertEqual(len(ran), updater.START_TRIES)
 
 

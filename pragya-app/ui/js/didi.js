@@ -25,7 +25,7 @@
     sharp_90: { icon: "🎯", t: L2("90% correct typing", "90% सही टाइपिंग") },
     no_help: { icon: "💪", t: L2("Did it all by myself", "सब खुद किया") },
     brave: { icon: "🦁", t: L2("Tried again and won", "फिर कोशिश की और जीता") },
-    typing_week: { icon: "📅", t: L2("5 days of 15-minute typing", "5 दिन 15 मिनट टाइपिंग") },
+    typing_week: { icon: "📅", t: L2("5 days of 10-minute typing", "5 दिन 10 मिनट टाइपिंग") },
     prompt_pro: { icon: "🤖", t: L2("Prompt pro: 3 great prompts", "प्रॉम्प्ट प्रो: 3 बढ़िया प्रॉम्प्ट") },
     capstone: { icon: "🏆", t: L2("Built and presented my project", "प्रोजेक्ट बनाया और दिखाया") },
   };
@@ -231,15 +231,15 @@
     if (sc === 0) { // Scene 1: welcome, by name, and the safe promise
       const box = stage(`<div class="didi-hello"><div class="didi-big" aria-hidden="true">👩🏽‍🏫</div>
         <h1>${esc(tx(L2(`Namaste, ${s.name}!`, `नमस्ते, ${s.name}!`)))}</h1>
-        <p class="lead">${esc(tx(L2("I am AI Didi. From today we will learn the computer together.", "मैं हूँ AI दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे।")))}</p>
+        <p class="lead">${esc(tx(L2(`I am ${DIDI.en}. From today we will learn the computer together.`, `मैं हूँ ${DIDI.hi}। आज से हम दोनों साथ में कंप्यूटर सीखेंगे।`)))}</p>
         <div class="promise">🛡️ ${esc(tx(L2("Whatever you press, the laptop will not break. Don't worry at all.", "तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।")))}</div>
         <button class="btn big pulse" id="go" data-next data-yes>▶ ${esc(tx(L2("Let's start", "चलो शुरू करें")))}</button></div>`);
       P.$("#go").onclick = next;
       P.helpLadder({ body: box, lessonId: "day1", step: 0, nudge: L2("You can just speak, typing is not needed. Say: start.", "तुम बस बोल सकते हो, टाइप करना ज़रूरी नहीं है। बोलो: शुरू करो।") });
       S.pendingYes = next; S.expect = ["shuru", "शुरू", "start", "haan", "हाँ", "chalo", "चलो"];
       S.hook = async (t) => { if (/shuru|शुरू|start|chalo|चलो|haan|हाँ|हां|yes/i.test(t)) { next(); return true; } return false; };
-      if (announce) P.say(L2(`Namaste ${s.name}! I am AI Didi. From today, we will learn the computer together. ${s.name}, what a lovely name! First thing: whatever you press, the laptop will not break. Don't worry at all.`,
-        `नमस्ते ${s.name}! मैं हूँ AI दीदी। आज से हम दोनों साथ में कंप्यूटर सीखेंगे। वाह ${s.name}, बहुत अच्छा नाम है! पहली बात: तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।`)).then(() => S.screen === "firstday" && P.converse(6));
+      if (announce) P.say(L2(`Namaste ${s.name}! I am ${DIDI.en}. From today, we will learn the computer together. ${s.name}, what a lovely name! First thing: whatever you press, the laptop will not break. Don't worry at all.`,
+        `नमस्ते ${s.name}! मैं हूँ ${DIDI.hi}। आज से हम दोनों साथ में कंप्यूटर सीखेंगे। वाह ${s.name}, बहुत अच्छा नाम है! पहली बात: तुम कुछ भी दबाओ, लैपटॉप खराब नहीं होगा। बिल्कुल बेफ़िक्र रहो।`)).then(() => S.screen === "firstday" && P.converse(6));
       return;
     }
     if (sc === 1) { // three quick faces, so we can see confidence grow (concept note: before-and-after survey)
@@ -631,7 +631,7 @@
       ov.innerHTML = `<div class="overlay" id="ovl"><div class="sheet" style="max-width:740px">
         <div class="row" style="justify-content:space-between"><h1>🔒 ${esc(tx(L2("Lock Tomorrow's Target", "कल का लक्ष्य लॉक करो")))}</h1>
         <button class="btn ghost small" id="ovClose">✖</button></div>
-        <p class="lead">${esc(tx(L2("Pick what you want to complete tomorrow. When you open AI Didi tomorrow, this target will be ready for you.", "चुनो कि कल तुम क्या पूरा करोगे। कल ऐप खोलते ही यही लक्ष्य तुम्हारे लिए तैयार मिलेगा।")))}</p>
+        <p class="lead">${esc(tx(L2(`Pick what you want to complete tomorrow. When you open ${DIDI.en} tomorrow, this target will be ready for you.`, "चुनो कि कल तुम क्या पूरा करोगे। कल ऐप खोलते ही यही लक्ष्य तुम्हारे लिए तैयार मिलेगा।")))}</p>
         <div class="lock-opts">${opts.map((o) => `<button class="tile lock-opt ${o.id === chosen.id ? "picked" : ""}" data-opt="${o.id}">
           <div class="row" style="width:100%"><span class="ic" style="font-size:30px">${o.icon}</span><div style="flex:1"><div class="t">${esc(tx(o.title))}</div><div class="d">${esc(tx(o.sub))}</div></div></div>
           <ul class="lock-items">${o.items.map((it) => `<li>• ${esc(tx(it.title))} <small>(${it.minutes} ${esc(tx(L2("min", "मि.")))})</small></li>`).join("")}</ul>
@@ -751,11 +751,11 @@
       S.progress = await P.api.progress(s.id);
       S.summary = await P.api.learner_summary(s.id);
       P.clap();
-      P.say(L2("Practice mode: on the school laptop, AI Didi guides you on real Windows! Marked done here.", "अभ्यास मोड: स्कूल के लैपटॉप पर AI दीदी असली Windows पर सिखाती है! यहाँ पूरा मार्क किया गया।"));
+      P.say(L2(`Practice mode: on the school laptop, ${DIDI.en} guides you on real Windows! Marked done here.`, `अभ्यास मोड: स्कूल के लैपटॉप पर ${DIDI.hi} असली Windows पर सिखाती है! यहाँ पूरा मार्क किया गया।`));
       P.go("livetasks");
     });
-    if (announce) P.say(L2("In a Live Task, AI Didi points at real buttons on your laptop with a glowing ring and checks your work automatically. Tap Start on any task!",
-      "लाइव टास्क में AI दीदी चमकते गोले से तुम्हारे लैपटॉप के असली बटन दिखाती है और काम खुद जाँचती है। किसी भी टास्क पर शुरू करो दबाओ!"));
+    if (announce) P.say(L2(`In a Live Task, ${DIDI.en} points at real buttons on your laptop with a glowing ring and checks your work automatically. Tap Start on any task!`,
+      `लाइव टास्क में ${DIDI.hi} चमकते गोले से तुम्हारे लैपटॉप के असली बटन दिखाती है और काम खुद जाँचती है। किसी भी टास्क पर शुरू करो दबाओ!`));
   };
 
   /* ---------------------------------------------------------------- the course: the same simple day, every day
@@ -844,11 +844,11 @@
     const nextCore = P.findLesson(P.nextLessonId());
     const clsLv = P.classLevel && P.classLevel();
     const nextCls = clsLv ? clsLv.lessons.find((l) => !(prog[l.id] && prog[l.id].status === "done") && !l.test) : null;
-    const goal = ((sum.typing || {}).goal_min) || 15;
+    const goal = ((sum.typing || {}).goal_min) || 10;
     const tmin = Math.round(sum.typing_today_min || 0);
     const today = sum.today || new Date().toISOString().slice(0, 10);
     const typingStep = { icon: "⌨️", t: L2("Typing (10 min)", "टाइपिंग (10 मिनट)"), sub: L2(`${Math.min(tmin, 10)}/10 min`, `${Math.min(tmin, 10)}/10 मिनट`),
-      pct: Math.min(1, tmin / 10), done: tmin >= 10, go: () => P.go("typing", {}), kind: "typing" };
+      pct: Math.min(1, tmin / 10), done: tmin >= 10, go: () => P.go("typing", {}), kind: "typing", left: 10 - tmin };
     const doneToday = (id) => (sum.attempts || []).some((a) => a.passed && a.lesson_id === id && String(a.created_at).slice(0, 10) === today);
 
     const resolveAction = (item) => {
@@ -872,7 +872,7 @@
         const icon = { warmup: "🔥", mission: "🎯", typing: "⌨️", coach: "🤖", tour: "☀️", lesson: "📘" }[it.kind] || "📘";
         const sub = it.kind === "typing" ? L2(`${Math.min(tmin, it.minutes || 10)}/${it.minutes || 10} min`, `${Math.min(tmin, it.minutes || 10)}/${it.minutes || 10} मिनट`)
           : it.minutes ? L2(`${it.minutes} min`, `${it.minutes} मिनट`) : null;
-        return { icon, t: it.title, sub, done: isDone, go: resolveAction(it), kind: it.kind, id: it.id };
+        return { icon, t: it.title, sub, done: isDone, go: resolveAction(it), kind: it.kind, id: it.id, left: it.kind === "typing" ? (it.minutes || 10) - tmin : 0 };
       });
       return { mode: "locked", title: L2("Today's Locked Target", "आज का लॉक लक्ष्य"), steps };
     }
@@ -949,6 +949,40 @@
     if (P.$("#dpLockBtn")) P.$("#dpLockBtn").onclick = () => P.openLockTomorrow();
     if (due) P.$("#dpSurvey").onclick = () => P.go("survey", { wave: due });
   };
+  /** True once a day for each child: then she welcomes them. After that, home says what is left for today (whatsLeft). */
+  P.firstHomeToday = function () {
+    const sum = S.summary || {}, key = S.student.id + ":" + (sum.today || new Date().toISOString().slice(0, 10));
+    if (sum.greeted_today || S.greeted === key) return false;
+    S.greeted = key;
+    if (P.api.mark_greeted) Promise.resolve(P.api.mark_greeted(S.student.id)).catch(() => {});
+    return true;
+  };
+  /* Back on the home page: a short line made from today's own plan, never the same words twice in a row.
+     It always names the step that the big blue button starts. */
+  const lineAt = {};
+  const turn = (key, list) => list[(lineAt[key] = ((lineAt[key] ?? -1) + 1) % list.length)];
+  P.whatsLeft = function (plan) {
+    plan = plan || P.buildDailyTarget();
+    const steps = plan.steps, left = steps.filter((x) => !x.done), n = steps.length - left.length, now = left[0];
+    if (!now) return (S.summary || {}).tomorrow_locked
+      ? turn("over", [L2(`All of today's work is done, ${name()}! Now it's time to play.`, `आज का सारा काम पूरा, ${name()}! अब खेलने का समय है।`),
+        L2("Today's target is complete and tomorrow's is ready. Enjoy your games!", "आज का लक्ष्य पूरा और कल का भी तैयार। अब मज़े से खेल खेलो!")])
+      : turn("lock", [L2(`Well done ${name()}, today's target is complete! Play a game, or lock tomorrow's target.`, `शाबाश ${name()}, आज का लक्ष्य पूरा! अब खेल खेलो, या कल का लक्ष्य लॉक करो।`),
+        L2("Everything for today is done! What would you like to do tomorrow? Lock your target.", "आज का सब कुछ हो गया! कल क्या करना है? अपना लक्ष्य लॉक कर लो।")]);
+    const mins = Math.ceil(now.left || 0), part = now.kind === "typing" && mins > 0;
+    const what = part ? L2(`${mins} minutes of typing`, `${mins} मिनट की टाइपिंग`) : L2(`“${now.t.en}”`, `“${now.t.hi}”`);
+    if (left.length === 1) return turn("last", [
+      L2(`Only one step is left: ${what.en}. After that, your games open!`, `बस एक कदम बाकी है: ${what.hi}। उसके बाद खेल खुल जाएँगे!`),
+      L2(`Almost there, ${name()}! Finish ${what.en} and today's target is complete.`, `मंज़िल बहुत पास है, ${name()}! ${what.hi} पूरी करते ही आज का लक्ष्य पूरा।`.replace("” पूरी करते", "” पूरा करते"))]);
+    if (!n) return turn("start", [
+      L2(`Today has ${left.length} small steps. Let's begin with ${what.en}. Tap the big blue button!`, `आज के ${left.length} छोटे कदम बाकी हैं। चलो ${what.hi} से शुरू करें। बड़ा नीला बटन दबाओ!`),
+      L2(`Ready, ${name()}? The first step is ${what.en}.`, `तैयार हो, ${name()}? पहला कदम है ${what.hi}।`),
+      L2(`${what.en} is waiting for you. Shall we start?`, `${what.hi} तुम्हारा इंतज़ार कर रहा है। शुरू करें?`.replace("टाइपिंग तुम्हारा इंतज़ार कर रहा", "टाइपिंग तुम्हारा इंतज़ार कर रही"))]);
+    return turn("mid", [
+      L2(`Great, ${n} of today's ${steps.length} steps ${n === 1 ? "is" : "are"} done! Next is ${what.en}.`, `बहुत बढ़िया, आज के ${steps.length} में से ${n} ${n === 1 ? "कदम पूरा" : "कदम पूरे"}! अब बारी है ${what.hi} की।`),
+      L2(`${left.length} steps are left today, ${name()}. Let's do ${what.en} now.`, `आज के ${left.length} कदम बाकी हैं, ${name()}। चलो, अब ${what.hi} करते हैं।`),
+      L2(`You are doing well! ${what.en} comes next. Tap the big blue button.`, `तुम्हारी मेहनत रंग ला रही है! अब ${what.hi}। बड़ा नीला बटन दबाओ।`)]);
+  };
   /** Dynamic home greeting that adapts to Day 1, locked target, streak, and reward unlock. */
   P.welcomeBack = function (next) {
     const sum = S.summary || {};
@@ -965,8 +999,9 @@
     const streak = (sum.streak || 0) >= 2 ? L2(` Awesome ${sum.streak}-day streak!`, ` वाह, लगातार ${sum.streak} दिन से सीख रहे हो!`) : L2("", "");
     const mine = (P.likesHello && P.likesHello()) || L2("", "");
     if (P.warmupDue() && firstTodo && firstTodo.kind === "warmup") {
-      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, a quick 3-minute warm-up, then ${next.title.en}.`,
-        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले 3 मिनट का छोटा वार्म-अप, फिर ${next.title.hi} सीखेंगे।`);
+      const then = (plan.steps.find((x) => !x.done && x.kind !== "warmup") || { t: next.title }).t; // today's next step, not tomorrow's lesson
+      return L2(`Welcome back ${name()}!${mine.en}${streak.en} First, a quick 3-minute warm-up, then ${then.en}.`,
+        `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} पहले 3 मिनट का छोटा वार्म-अप, फिर ${then.hi}।`);
     }
     if (P.gamesOpen()) return L2(`Welcome back ${name()}!${mine.en}${streak.en} Games are unlocked for you today! Finish your target and lock tomorrow's target.`,
       `फिर से स्वागत है ${name()}!${mine.hi}${streak.hi} आज के खेल खुल गए हैं! आज का लक्ष्य पूरा करके कल का लक्ष्य लॉक करना।`);

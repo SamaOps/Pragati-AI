@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Didi — Learning Analytics Report</title>
+  <title>{didi_name} — Learning Analytics Report</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -219,7 +219,7 @@
   <div id="authView" class="auth-wrap hidden">
     <div class="auth-box">
       <div class="brand-badge">प्र</div>
-      <h2>AI Didi — Analytics Report</h2>
+      <h2>{didi_name} — Analytics Report</h2>
       <p>Enter your <code>REPORT_TOKEN</code> (or <code>SYNC_TOKEN</code>) to view live pilot records.</p>
       <div class="auth-row">
         <input id="tokenInput" type="password" placeholder="Paste token..." autocomplete="off" />
@@ -239,7 +239,7 @@
         <div class="brand">
           <div class="brand-badge">प्र</div>
           <div>
-            <h1>AI Didi Learning Analytics Report</h1>
+            <h1>{didi_name} Learning Analytics Report</h1>
             <div class="sub"><span class="live-dot"></span><span id="metaLine">Loading...</span></div>
           </div>
         </div>
@@ -502,6 +502,7 @@
               <option value="installer_launched">installer_launched</option>
               <option value="downloading">downloading</option>
               <option value="offline_or_error">offline_or_error</option>
+              <option value="install_failed">install_failed</option>
             </select>
           </div>
         </div>
@@ -1053,7 +1054,7 @@
         const u = l.update_status || {}; const st = u.status || "—";
         const latest = u.latest && u.latest !== l.app_version ? ` → ${u.latest}` : "";
         const pillCls = st === "up_to_date" ? "good" : (u.error ? "bad" : "");
-        const why = st === "offline_or_error" ? updateWhy(u.error) : "";
+        const why = st === "offline_or_error" ? updateWhy(u.error) : st === "install_failed" ? "Did not install: check antivirus, or install by hand" : "";
         return `
           <tr>
             <td class="wrap-cell">${esc(l.school)}</td>

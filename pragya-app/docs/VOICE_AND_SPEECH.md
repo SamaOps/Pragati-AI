@@ -1,4 +1,4 @@
-# AI Didi (Computer Didi): Voice, Listening & Answer Pipeline
+# Sama Didi (earlier: AI Didi, Computer Didi): Voice, Listening & Answer Pipeline
 
 *Updated to reflect the live pilot stack in `pragya-app/`.*
 
@@ -19,6 +19,9 @@
 - **Primary Voice:** **SwaraVoice** runs locally in Edge WebView2 via Piper-WASM using bundled Indian Hindi and Indian-accented English `.onnx` models (`ui/swara-voice/`).
 - **Consistent Pronunciation:** Technical English words inside Hindi sentences are normalized (e.g., `Control` → `कंट्रोल` or spoken with the English voice via `«...»` segments) in `ui/js/voice.js`.
 - **Single-Speaker Rule:** Only one window speaks at a time; if SwaraVoice fails to start on an older machine, `voice.js` falls back cleanly to Windows SAPI voices.
+- **Several cores:** `main.py` sends the two cross-origin isolation headers, so the voice engine uses up to 4 cores (`voiceThreads` in `swaraVoice.js`); it goes back to one if that fails.
+- **Said once, kept:** finished sentences are stored in `voice-cache` in the data folder (`voicecache.py`, at most 120 MB, oldest dropped first), so the greeting and lessons start at once, also after a restart.
+- **Words follow the sound:** the caption beside her face shows each word as it is said (`setCaption` in `voice.js`). In the helper's chat the whole message is there at once, and the caption goes away when she is quiet. If the sound is later than 2.5 s the words show faintly; with the voice off they show at once.
 
 ---
 
@@ -28,6 +31,7 @@
 2. **Whisper-small (`faster-whisper` int8)** performs primary Hindi, English, and Hinglish transcription.
 3. **Vosk (`stt.py`)** provides live partial captions, wake-word detection, and a fast constrained-grammar fallback for screen commands.
 4. **Classroom Noise & Echo Filter (`stt.py`)** drops Whisper hint-word echoes and non-question classroom chatter; after two missed voice attempts, Didi offers on-screen typing.
+5. **Short window (`_short_window` in `stt.py`)**: Whisper reads the child's words plus 4 to 10 s of silence (set by this laptop's measured speed), not 30 s, and the same reading serves the second language.
 
 ---
 

@@ -20,10 +20,12 @@ const SENTENCE_PAUSE_MS = 340;
 // AI Didi speaks "one idea at a time, with a pause after each instruction":
 // after a line that tells the child to do something, she waits longer so they can do it.
 const INSTRUCTION_PAUSE_MS = 750;
+const CLAUSE_PAUSE_MS = 130;
 const HINDI_DO = /(ओ|ो|िए|िये|इए|इये|ें|ना)\s*[।.!]?\s*$/;
 const ENGLISH_DO = /^(press|click|open|type|move|put|look|find|hold|drag|close|save|tap|say|try|write|choose|select|go|now press|now click|now type)\b/i;
 function pauseAfter(sentence, language) {
   const s = String(sentence || '').trim();
+  if (/[,;:]$/.test(s)) return CLAUSE_PAUSE_MS; // a long sentence said in two breaths
   if (/\?\s*$/.test(s)) return SENTENCE_PAUSE_MS + 120; // a question: a little time to think
   const isDo = language === 'hi' ? HINDI_DO.test(s) : ENGLISH_DO.test(s);
   return isDo ? INSTRUCTION_PAUSE_MS : SENTENCE_PAUSE_MS;
@@ -31,8 +33,20 @@ function pauseAfter(sentence, language) {
 
 // Worker start-up is allowed this long (model + phonemizer load) before we give up.
 const WORKER_START_TIMEOUT_MS = 60000;
+// One sentence normally takes well under a second. The engine is given several times the slowest pace seen on
+// this laptop; after that it is taken as dead (it can die when the laptop sleeps) and a new one is started.
+const JOB_TIMEOUT_MIN_MS = 8000;
+let slowestMsPerChar = 0; // 0: nothing measured yet
+function jobTimeout(text) {
+  if (!slowestMsPerChar) return WORKER_START_TIMEOUT_MS;
+  return Math.min(WORKER_START_TIMEOUT_MS, Math.max(JOB_TIMEOUT_MIN_MS, 4000 + text.length * slowestMsPerChar * 4));
+}
 
-export function configureSwaraVoice({ basePath } = {}) {
+// Where finished sentences are kept between two starts of the app: { get(language, sentence) -> Blob | null, put(language, sentence, blob) }.
+let soundStore = null;
+
+export function configureSwaraVoice({ basePath, store } = {}) {
+  if (store) soundStore = store;
   if (basePath) {
     const withSlash = basePath.endsWith('/') ? basePath : basePath + '/';
     voiceFilesBaseUrl = new URL(withSlash, document.baseURI).href;
@@ -87,6 +101,14 @@ function checkLanguage(language) {
   }
 }
 
+// Several threads make a sentence two to three times sooner. They need a cross-origin isolated page (main.py sends
+// the two headers); without it the engine works on one. One thread per real core: more only get in each other's way.
+let oneThreadOnly = false; // several threads did not start on this laptop
+function voiceThreads() {
+  if (oneThreadOnly || !self.crossOriginIsolated) return 1;
+  return Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+}
+
 // Messages the worker needs. Every url is absolute so it works from any page.
 function buildWorkerMessage(kind, language, text, blobs) {
   const { model, config } = VOICE_MODELS[language];
@@ -99,6 +121,7 @@ function buildWorkerMessage(kind, language, text, blobs) {
     piperPhonemizeWasmUrl: fileUrl('piper-wasm/piper_phonemize.wasm'),
     piperPhonemizeDataUrl: fileUrl('piper-wasm/piper_phonemize.data'),
     onnxruntimeUrl: fileUrl('piper-wasm/dist/'),
+    threads: voiceThreads(),
     blobs, // only the init message carries blobs; the worker keeps them
   };
 }
@@ -127,6 +150,11 @@ function getVoice(language) {
   checkLanguage(language);
   if (!voiceByLanguage.has(language)) {
     const voicePromise = startVoice(language).catch((error) => {
+      if (voiceThreads() === 1) throw error;
+      oneThreadOnly = true; // try the plain engine before giving up on her voice
+      console.warn('Swara voice: several threads did not start, going on with one.', error);
+      return startVoice(language);
+    }).catch((error) => {
       voiceByLanguage.delete(language); // allow a retry
       throw error;
     });
@@ -142,7 +170,14 @@ async function startVoice(language) {
   // The worker answers each message with one 'output' (or an error), in order.
   // 'waiting' is the job we are waiting on right now.
   let waiting = null;
-  const voice = { worker, jobChain: Promise.resolve() };
+  const voice = { worker, jobChain: Promise.resolve(), dead: false };
+  // A worker that did not answer in time is closed for good. If it were kept, its late answer would be taken
+  // for the next sentence, and every line after that would be said with the wrong words.
+  const retire = () => {
+    voice.dead = true;
+    voiceByLanguage.delete(language);
+    worker.terminate();
+  };
 
   const finishWaiting = (error, wavBlob) => {
     if (!waiting) return;
@@ -161,15 +196,17 @@ async function startVoice(language) {
     }
   };
   worker.onerror = (event) => {
+    retire();
     finishWaiting(new Error('Swara voice: worker failed to run. ' + (event.message || 'Check that piper_worker.js is reachable.')));
   };
 
   // Send one message and wait for its audio. Messages are sent one at a time.
   const sendAndWait = (message, timeoutMs) => new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => finishWaiting(new Error('Swara voice: timed out waiting for the voice engine.')),
-      timeoutMs,
-    );
+    if (voice.dead) { reject(new Error('Swara voice: the voice engine was restarted.')); return; }
+    const timer = setTimeout(() => {
+      retire();
+      finishWaiting(new Error('Swara voice: timed out waiting for the voice engine.'));
+    }, timeoutMs);
     waiting = { resolve, reject, timer };
     worker.postMessage(message);
   });
@@ -177,14 +214,19 @@ async function startVoice(language) {
   // The init message also speaks a short warm-up word, so the model is loaded after it.
   await sendAndWait(
     buildWorkerMessage('init', language, VOICE_MODELS[language].warmupText, blobsByUrl),
-    WORKER_START_TIMEOUT_MS,
+    slowestMsPerChar ? 20000 : voiceThreads() > 1 ? WORKER_START_TIMEOUT_MS / 2 : WORKER_START_TIMEOUT_MS, // started before on this laptop: it cannot need a minute
   );
 
   // Turn text into a WAV blob. Jobs run one after another in the worker.
   voice.synthesize = (text, shouldSkip) => {
     const job = voice.jobChain.then(() => {
       if (shouldSkip()) return null; // speech was stopped, do not waste time
-      return sendAndWait(buildWorkerMessage('generate', language, text, undefined), WORKER_START_TIMEOUT_MS);
+      const startedAt = performance.now();
+      return sendAndWait(buildWorkerMessage('generate', language, text, undefined), jobTimeout(text)).then((wav) => {
+        const pace = (performance.now() - startedAt) / Math.max(12, text.length);
+        slowestMsPerChar = Math.max(pace, slowestMsPerChar * 0.9);
+        return wav;
+      });
     });
     voice.jobChain = job.catch(() => {}); // one failure must not block later jobs
     return job;
@@ -194,42 +236,114 @@ async function startVoice(language) {
 
 // ---------- Splitting text ----------
 
-function splitIntoSentences(text) {
-  return (text.match(SENTENCE_PATTERN) || []).map((sentence) => sentence.trim()).filter(Boolean);
+// A very long sentence is said in two or three breaths, cut at a comma: the first words come sooner.
+const LONG_SENTENCE = 90;
+function splitLong(sentence) {
+  if (sentence.length <= LONG_SENTENCE) return [sentence];
+  const out = [];
+  for (const clause of sentence.split(/(?<=[,;:])\s+/)) {
+    const last = out.length - 1;
+    if (last >= 0 && (out[last].length < 30 || out[last].length + clause.length < 60)) out[last] += ' ' + clause;
+    else out.push(clause);
+  }
+  if (out.length > 1 && out[out.length - 1].length < 15) { const tail = out.pop(); out[out.length - 1] += ' ' + tail; }
+  return out;
 }
 
-// ---------- Remembering short sentences ----------
-// Didi says the same short lines again and again ("शाबाश!", "समझ आया?"). Their audio is kept (only short
-// sentences, at most CACHE_MAX, oldest dropped first: a few MB), so the second time they play at once.
-const CACHE_MAX = 80;
-const CACHE_MAX_CHARS = 90;
-const wavCache = new Map();
+/** The pieces she says one after another. A piece with no letter or number (a lone "।") has nothing to say. */
+export function splitIntoSentences(text) {
+  return (String(text || '').match(SENTENCE_PATTERN) || []).map((s) => s.trim())
+    .filter((s) => /[\p{L}\p{N}]/u.test(s)).flatMap(splitLong);
+}
 
-function synthesizeRemembered(voice, language, sentence, shouldSkip) {
-  const key = language + '\u0001' + sentence;
-  const hit = wavCache.get(key);
-  if (hit) {
-    wavCache.delete(key); wavCache.set(key, hit); // most recently used last
-    return Promise.resolve(hit);
+// ---------- Remembering sentences ----------
+// Audio is made ahead of time (prepare, prewarm) and Didi says the same short lines again and again ("शाबाश!"),
+// so finished sentences are kept, oldest dropped first, up to CACHE_MAX_BYTES (about 5 minutes of speech).
+const CACHE_MAX_BYTES = 14 * 1024 * 1024;
+const wavCache = new Map();
+const beingMade = new Map(); // the same sentence is never made twice at once
+let cacheBytes = 0;
+const cacheKey = (language, sentence) => language + '\u0001' + sentence;
+
+function remember(key, blob) {
+  if (wavCache.has(key)) return;
+  wavCache.set(key, blob); cacheBytes += blob.size;
+  for (const [oldKey, old] of wavCache) {
+    if (cacheBytes <= CACHE_MAX_BYTES || oldKey === key) break;
+    wavCache.delete(oldKey); cacheBytes -= old.size;
   }
-  return voice.synthesize(sentence, shouldSkip).then((blob) => {
-    if (blob && sentence.length <= CACHE_MAX_CHARS) {
-      wavCache.set(key, blob);
-      if (wavCache.size > CACHE_MAX) wavCache.delete(wavCache.keys().next().value);
+}
+
+// One sentence: from the laptop's store if she has said it before (then the engine need not even be loaded), else made now.
+async function fetchOrSynthesize(language, sentence, shouldSkip) {
+  const kept = soundStore ? await soundStore.get(language, sentence).catch(() => null) : null;
+  if (kept) return kept;
+  if (shouldSkip()) return null;
+  const blob = await synthesizeSafely(language, sentence, shouldSkip);
+  if (blob && soundStore) soundStore.put(language, sentence, blob).catch(() => {});
+  return blob;
+}
+
+// Make one sentence. If the engine died, a new one is started and the sentence is tried once more.
+async function synthesizeSafely(language, sentence, shouldSkip) {
+  const voice = await getVoice(language);
+  try {
+    return await voice.synthesize(sentence, shouldSkip);
+  } catch (error) {
+    if (shouldSkip()) return null;
+    const fresh = await getVoice(language);
+    return fresh.synthesize(sentence, shouldSkip);
+  }
+}
+
+async function synthesizeRemembered(language, sentence, shouldSkip) {
+  const key = cacheKey(language, sentence);
+  for (;;) {
+    const hit = wavCache.get(key);
+    if (hit) {
+      wavCache.delete(key); wavCache.set(key, hit); // most recently used last
+      return hit;
     }
+    if (shouldSkip()) return null;
+    const running = beingMade.get(key);
+    if (!running) break;
+    // Someone else is making it. If they gave up (their line was stopped), make it here.
+    const blob = await running.catch(() => null);
+    if (blob) return blob;
+    if (beingMade.get(key) === running) beingMade.delete(key);
+  }
+  const job = fetchOrSynthesize(language, sentence, shouldSkip);
+  beingMade.set(key, job);
+  try {
+    const blob = await job;
+    if (blob) remember(key, blob);
     return blob;
-  });
+  } finally {
+    if (beingMade.get(key) === job) beingMade.delete(key);
+  }
+}
+
+/** Make the audio of these parts ([[text, language], ...]) in the background, in this order, while she talks.
+    A line that changes voice in the middle («Hello» in a Hindi line) then has no silence at the change.
+    One piece at a time: two voices working at once would make the first word come later.
+    isWanted() turns false when the line was stopped: what is not made yet is then skipped. */
+export async function prepare(parts, isWanted) {
+  for (const [text, language] of parts || []) {
+    if (!VOICE_MODELS[language]) continue;
+    for (const sentence of splitIntoSentences(text)) {
+      if (!isWanted()) return;
+      await synthesizeRemembered(language, sentence, () => !isWanted()).catch(() => {}); // speak() reports real trouble
+    }
+  }
 }
 
 // Make the audio of lines Didi will surely say, while she is quiet (each job is skipped if she starts talking).
 export async function prewarm(texts, language) {
   checkLanguage(language);
-  const voice = await getVoice(language);
   for (const text of texts || []) {
-    for (const sentence of splitIntoSentences(String(text || ''))) {
-      if (sentence.length > CACHE_MAX_CHARS || wavCache.has(language + '\u0001' + sentence)) continue;
+    for (const sentence of splitIntoSentences(text)) {
       if (currentSpeech) return; // she started talking: stop warming, the child comes first
-      await synthesizeRemembered(voice, language, sentence, () => currentSpeech !== null).catch(() => {});
+      await synthesizeRemembered(language, sentence, () => currentSpeech !== null).catch(() => {});
     }
   }
 }
@@ -245,6 +359,10 @@ function waitIfPaused(speech) {
   return new Promise((resolve) => { speech.resumeResolvers.push(resolve); });
 }
 
+// Sound that has not moved for this long has lost its device (headphones out, laptop slept) or was paused by
+// Windows. It is started again once; if it still does not move, she goes on with the next sentence.
+const STALL_MS = 2500;
+
 function playWavBlob(wavBlob, speech, rate = 1.0) {
   return new Promise((resolve) => {
     const audioUrl = URL.createObjectURL(wavBlob);
@@ -253,7 +371,11 @@ function playWavBlob(wavBlob, speech, rate = 1.0) {
     const safeRate = Math.max(0.75, Math.min(1.6, Number(rate) || 1.0));
     audio.playbackRate = safeRate;
     speech.audio = audio;
+    let watch = null, lastTime = -1, movedAt = Date.now(), revived = false, finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true; clearInterval(watch);
+      speech.sentenceDone = true;
       URL.revokeObjectURL(audioUrl);
       speech.audio = null;
       speech.finishCurrentSentence = null;
@@ -272,11 +394,23 @@ function playWavBlob(wavBlob, speech, rate = 1.0) {
     const startPlay = () => {
       if (speech.stopped) return done();
       audio.play().catch((error) => {
+        // "Interrupted by pause()": the child paused just as the sound began. Resume plays it; it is not a failure.
+        if (error.name === 'AbortError') return;
         // Browsers block sound until the user has clicked or tapped the page.
         speech.playError = new Error('Swara voice: the browser blocked audio. Call speak() after a click or tap. (' + error.message + ')');
         done();
       });
     };
+    watch = setInterval(() => {
+      const now = Date.now();
+      if (speech.stopped) return done();
+      if (speech.paused || audio.currentTime !== lastTime) { lastTime = audio.currentTime; movedAt = now; return; }
+      if (audio.duration > 0 && audio.currentTime >= audio.duration - 0.05) { if (now - movedAt > 400) done(); return; }
+      if (now - movedAt < STALL_MS) return;
+      if (revived) { console.warn('Swara voice: the sound did not move, going on with the next sentence.'); audio.pause(); return done(); }
+      revived = true; movedAt = now;
+      audio.pause(); startPlay();
+    }, 250);
     if (speech.paused) waitIfPaused(speech).then(startPlay);
     else startPlay();
   });
@@ -285,19 +419,17 @@ function playWavBlob(wavBlob, speech, rate = 1.0) {
 export async function speak(text, language, rate = 1.0) {
   checkLanguage(language);
   stopSpeaking();
-  const sentences = splitIntoSentences(String(text || ''));
+  const sentences = splitIntoSentences(text);
   if (sentences.length === 0) return;
 
   const speech = { stopped: false, paused: false, resumeResolvers: [], audio: null, finishCurrentSentence: null, playError: null };
   currentSpeech = speech;
   try {
-    const voice = await getVoice(language);
-    if (speech.stopped) return;
-    // Synthesize lazily (current + 1 lookahead sentence), so fast navigation does not queue an entire
-    // paragraph into the WASM worker and stall the next screen's speech.
+    // The sentence now and the next one. voice.js has usually asked for the whole line already (prepare);
+    // whatever is not made yet when the child moves on is skipped, so the next screen never waits for it.
     const synthAt = (idx) => {
       if (idx >= sentences.length) return null;
-      const p = synthesizeRemembered(voice, language, sentences[idx], () => speech.stopped);
+      const p = synthesizeRemembered(language, sentences[idx], () => speech.stopped);
       p.catch(() => {});
       return p;
     };
@@ -308,6 +440,7 @@ export async function speak(text, language, rate = 1.0) {
       nextPromise = (i + 1 < sentences.length) ? synthAt(i + 1) : null;
       const wavBlob = await currentPromise;
       if (speech.stopped || !wavBlob) return;
+      speech.index = i; speech.sentenceDone = false; speech.lengths = sentences.map((s) => s.length);
       await waitIfPaused(speech);
       if (speech.stopped) return;
       await playWavBlob(wavBlob, speech, rate);
@@ -340,7 +473,7 @@ export function resumeSpeaking() {
   currentSpeech.paused = false;
   const resolvers = currentSpeech.resumeResolvers.splice(0);
   resolvers.forEach((fn) => { try { fn(); } catch (e) {} });
-  if (currentSpeech.audio && currentSpeech.audio.paused) {
+  if (currentSpeech.audio && currentSpeech.audio.paused && !currentSpeech.audio.ended) {
     currentSpeech.audio.play().catch(() => {});
   }
   return true;
@@ -364,6 +497,15 @@ export function stopSpeaking() {
   if (currentSpeech.audio) currentSpeech.audio.pause();
   if (currentSpeech.finishCurrentSentence) currentSpeech.finishCurrentSentence();
   currentSpeech = null;
+}
+
+// Where she is in the text right now: sentence i of n, f (0..1) of it said. null while nothing has sounded yet.
+export function progress() {
+  const s = currentSpeech;
+  if (!s || s.stopped || !s.lengths) return null;
+  const a = s.audio;
+  const f = s.sentenceDone ? 1 : a && a.duration > 0 && Number.isFinite(a.duration) ? Math.min(1, a.currentTime / a.duration) : 0;
+  return { i: s.index, n: s.lengths.length, f, lengths: s.lengths };
 }
 
 export function isSpeaking() {

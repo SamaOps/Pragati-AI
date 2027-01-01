@@ -47,7 +47,7 @@
       if ("speechSynthesis" in window && speechSynthesis.speaking) { try { speechSynthesis.pause(); } catch (e) {} }
       paused = true;
     }
-    karaoke(1);
+    karaoke(1); setWaiting(false);
     O.state("idle"); emitPause();
     if (release) { const r = release; release = null; r(); }
   }
@@ -58,7 +58,7 @@
       return;
     }
     const s = silentLine; silentLine = null;
-    if (speakMissed && s && Date.now() - s.at < 90000) say(s.text, s.lang);
+    if (speakMissed && s && Date.now() - s.at < 90000) say(s.text, s.lang, s.opts);
   }
   function resumeSound() {
     let ok = false;
@@ -77,9 +77,10 @@
     muted = !!on;
     try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
     syncMute();
+    if (muted) unfollow(); // no sound to follow: the words can all be read now
     if (!muted && !speaking && speakMissed) {
       const s = silentLine; silentLine = null;
-      if (s && Date.now() - s.at < 90000) say(s.text, s.lang);
+      if (s && Date.now() - s.at < 90000) say(s.text, s.lang, s.opts);
     }
     emitMute();
     if (persist) {
@@ -185,28 +186,91 @@
   }
 
   /* karaoke caption */
-  function setCaption(text) {
+  /* While she speaks (`follow`) each word of the caption appears as she says it, so what is on the screen is what
+     is heard. `live`: the line is also written in full elsewhere (the chat), so the caption is only a subtitle of her
+     voice: it goes away when she is quiet, and the same words never stand on the screen twice. */
+  let box = null, litNow = null, lateTimer = 0, liveLine = false;
+  function setCaption(text, follow, live) {
     text = String(text).replace(/[«»]/g, ""); // the marks only pick the English voice
-    const cap = O.cap(); capWords = []; if (!cap) return;
-    cap.innerHTML = "";
+    unfollow();
+    capWords = []; litNow = null; liveLine = !!live; box = O.cap();
+    if (!box) return;
+    if (live && !follow) { box.innerHTML = ""; return; } // no sound: the chat has the words
+    fillBox(box, text);
+    if (!follow) return;
+    box.classList.add("follow");
+    // Her voice is late (a slow laptop, a new long sentence): show the words faintly, never an empty box.
+    lateTimer = setTimeout(() => { if (!spoken && box) box.classList.add("late"); }, 2500);
+  }
+  function unfollow() { clearTimeout(lateTimer); if (box) box.classList.remove("follow", "late"); }
+  /** She is quiet now: the whole line stays to be read, or goes away if it is written in the chat. */
+  function endCaption() {
+    karaoke(1);
+    if (liveLine && box) { box.innerHTML = ""; capWords = []; liveLine = false; }
+  }
+  function fillBox(cap, text) {
+    cap.innerHTML = ""; cap.scrollTop = 0;
     const total = text.length || 1; let pos = 0;
     for (const part of text.split(/(\s+)/)) {
       if (!part) continue;
       if (/^\s+$/.test(part)) { cap.appendChild(document.createTextNode(part)); pos += part.length; continue; }
       const w = document.createElement("span"); w.className = "w"; w.textContent = part;
-      capWords.push([w, (pos + part.length / 2) / total]); cap.appendChild(w); pos += part.length;
+      capWords.push([w, pos / total]); cap.appendChild(w); pos += part.length;
     }
   }
-  function karaoke(frac) { for (const [w, at] of capWords) w.classList.toggle("lit", at <= frac); }
+  function karaoke(frac) {
+    let last = null;
+    for (const c of capWords) { const on = frac > 0 && c[1] <= frac; c[0].classList.toggle("lit", on); if (on) last = c; }
+    if (frac >= 1) unfollow();
+    // The caption holds two lines: keep the word she is on in sight.
+    if (!last || last === litNow || !box || !box.getBoundingClientRect) return;
+    litNow = last;
+    const w = last[0].getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (w.bottom > b.bottom + 1) box.scrollTop += w.bottom - b.bottom;
+    else if (w.top < b.top - 1) box.scrollTop -= b.top - w.top;
+  }
+  /* From asking her to speak until the first sound: her mouth waits too (css .voice-wait). */
+  let waiting = false, everHeard = false;
+  function setWaiting(on) {
+    if (waiting === on) return;
+    waiting = on;
+    if (document.documentElement && document.documentElement.classList) document.documentElement.classList.toggle("voice-wait", on);
+    if (O.sound) { try { O.sound(!on); } catch (e) {} }
+  }
+  /* How much of the line she has really said (0..1), read from the sound itself. The caption lights up by it,
+     and the blackboard writes each word by it (chalk.js). A line may be said in pieces (Hindi, «English», Hindi). */
+  let spoken = 0, seg = { at: 0, span: 1, lens: [] };
+  function mark(f) {
+    if (f > 0 && waiting) {
+      setWaiting(false);
+      // Her first word has sounded: now the heavy listening model may load (it would have slowed her down).
+      if (!everHeard) { everHeard = true; try { const a = O.api(); if (a && a.voice_heard) Promise.resolve(a.voice_heard()).catch(() => {}); } catch (e) {} }
+    }
+    spoken = seg.at + seg.span * Math.max(0, Math.min(1, f)); karaoke(spoken);
+  }
+  function markSwara() {
+    const p = swara && swara.progress ? swara.progress() : null;
+    if (!p) return;
+    // sentence lengths as written on the screen (the voice may hear longer, respelled words)
+    const L = seg.lens.length === p.n ? seg.lens : p.lengths, sum = L.reduce((a, b) => a + b, 0) || 1;
+    mark((L.slice(0, p.i).reduce((a, b) => a + b, 0) + L[p.i] * p.f) / sum);
+  }
 
   function playSrc(src, tk, from = 0, to = 1) {
     return new Promise((res) => {
       if (tk !== token) return res(false);
       audioEl = new Audio(src); audioEl.muted = muted; audioEl.playbackRate = Math.max(0.75, Math.min(1.6, Number(O.rate()) || 1));
-      audioEl.ontimeupdate = function () { if (tk === token && this.duration) karaoke(from + (to - from) * (this.currentTime / this.duration)); };
+      audioEl.ontimeupdate = function () { if (tk === token && this.duration) mark(from + (to - from) * (this.currentTime / this.duration)); };
       audioEl.onended = () => { if (!paused || tk !== token) res(true); else { const iv = setInterval(() => { if (!paused || tk !== token) { clearInterval(iv); res(true); } }, 80); } };
       audioEl.onerror = () => res(false);
       if (!paused) audioEl.play().catch(() => res(false));
+      // the sound stopped moving (device lost): do not wait for ever
+      const a = audioEl; let at = -1, still = 0;
+      const iv = setInterval(() => {
+        if (tk !== token || a.ended || a !== audioEl) return clearInterval(iv);
+        still = paused || a.currentTime !== at ? 0 : still + 500; at = a.currentTime;
+        if (still >= 5000) { clearInterval(iv); a.pause(); res(false); }
+      }, 500);
     });
   }
   function browserSpeak(text, lang, tk, from = 0, to = 1) {
@@ -216,8 +280,10 @@
       const v = pickVoice(lang); if (v) u.voice = v;
       u.lang = v ? v.lang : lang === "hi" ? "hi-IN" : "en-IN";
       u.rate = VOICE.rate * O.rate(); u.pitch = VOICE.pitch;
-      u.onboundary = (e) => { if (tk === token) karaoke(from + (to - from) * ((e.charIndex + 1) / text.length)); };
-      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      let real = false, est = null; // some voices never tell which word they are on: then it is estimated from the time
+      u.onboundary = (e) => { real = true; if (tk === token) mark(from + (to - from) * ((e.charIndex + 1) / text.length)); };
+      u.onstart = () => { let t = 0; est = setInterval(() => { if (tk !== token || real) return clearInterval(est); if (!paused) t += 100; mark(from + (to - from) * Math.min(0.95, t * u.rate / (text.length * 75))); }, 100); };
+      let done = false; const fin = () => { if (!done) { done = true; clearInterval(est); res(); } };
       u.onend = u.onerror = fin;
       speechSynthesis.speak(u);
       setTimeout(fin, 1500 + text.length * 110); // some engines never fire onend
@@ -278,11 +344,12 @@
     if (release) { const r = release; release = null; r(); }
     const wasPaused = paused;
     paused = false;
+    setWaiting(false);
     if (speaking || wasPaused) { speaking = false; O.state("idle"); emitPause(); }
     if (swara) { try { swara.stopSpeaking(); } catch (e) {} }
     if (audioEl) { audioEl.pause(); audioEl = null; }
     if ("speechSynthesis" in window) speechSynthesis.cancel();
-    karaoke(1);
+    endCaption();
   }
   /* English inside a Hindi line: «Good morning» is spoken by the English voice, the rest by the Hindi voice,
      so a child learning English hears the real English sound, not a Hindi respelling. (The Python fallback
@@ -292,7 +359,7 @@
     const out = []; let last = 0;
     for (const m of text.matchAll(/«([^»]+)»/g)) {
       const before = text.slice(last, m.index).trim();
-      if (before) out.push([before, "hi"]);
+      if (/[\p{L}\p{N}]/u.test(before)) out.push([before, "hi"]);
       if (m[1].trim()) out.push([m[1].trim(), "en"]);
       last = m.index + m[0].length;
     }
@@ -300,6 +367,15 @@
     if (tail && /[\p{L}\p{N}]/u.test(tail)) out.push([tail, "hi"]);
     return out;
   }
+  /** The silence between two pieces of a line: a full stop, a comma, or none in the middle of a sentence.
+      The marks are read from the line itself, because a lone "।" between two pieces is not a piece. */
+  function partGap(text, a, b, from) {
+    const i = text.indexOf(a, from), j = i < 0 ? -1 : text.indexOf(b, i + a.length);
+    const mid = a.slice(-1) + (j < 0 ? "" : text.slice(i + a.length, j)) + b.slice(0, 1);
+    const ms = /[.!?।]/.test(mid) ? 340 : /[,;:]/.test(mid) ? 130 : 0;
+    return Math.round(ms / Math.max(0.8, Math.min(1.5, Number(O.rate()) || 1)));
+  }
+  const heard = (parts) => parts.map(([p, l]) => [forVoice(p, l), l]);
   /** Speak one piece in one language (no caption change). */
   let failedAt = 0, cuts = 0, release = null;
   async function speakOne(t, lang, tk) {
@@ -315,10 +391,12 @@
         if (cut()) return; // stopped on purpose (or restarted at a new speed)
         const msg = String(e && e.message || e || "");
         report(`Swara could not say a line (${lang}, state ${swaraState})`, e);
-        if (swaraState === "ok") {
+        if (swaraState === "ok" && !/timed out/i.test(msg)) { // (after a time-out it was already tried on a new engine)
           // Swara worked before: try the line once more; if it fails again, the backup voice says it (never silence).
           try { await swara.speak(forVoice(t, lang), lang, rate); return; }
           catch (e2) { if (cut()) return; report("Swara retry failed, using the backup voice", e2); }
+        } else if (/timed out/i.test(msg)) {
+          swaraState = "failed"; failedAt = Date.now(); // the backup voice carries on; Swara is tried again in half a minute
         } else if (/blocked audio|NotAllowedError/i.test(msg)) {
           console.warn("Swara waiting for user interaction, using fallback:", msg);
         } else {
@@ -341,49 +419,81 @@
       await browserSpeak(t, lang, tk, 0, 1);
     }
   }
-  /** Show and speak text. Resolves when she stops (or is stopped). */
-  async function say(text, lang) {
-    stop(); setCaption(text);
-    const tk = token, t = clean(text);
-    if (!t) return karaoke(1);
+  /** Show and speak text. Resolves when she stops: true when the line was said to its end, false when something
+      else stopped it. opts.next: lines she will say after this one, made ready meanwhile. opts.caption: other words for the caption (the line itself is on the blackboard). */
+  async function say(text, lang, opts = {}) {
+    const t = clean(text);
+    stop(); spoken = 0; setCaption(opts.caption || text, !!t && !muted && !opts.caption, opts.live);
+    if (opts.caption) { karaoke(1); capWords = []; }
+    const tk = token;
+    if (!t) { karaoke(1); return true; }
     if (muted) {
       // No sound: show the full caption immediately and resolve without artificial lag.
-      silentLine = { text, lang, at: Date.now() };
-      karaoke(1);
+      silentLine = { text, lang, opts, at: Date.now() };
+      endCaption();
       await new Promise((r) => setTimeout(r, 40));
-      return;
+      return tk === token;
     }
     silentLine = null;
-    speaking = true; paused = false; O.state("speaking"); emitPause();
+    speaking = true; paused = false; O.state("speaking"); emitPause(); setWaiting(true);
     // Resolves when the line ends, or at once when the voice is turned off (the rest is held, not lost).
     const released = new Promise((r) => { release = r; });
     try { O.claim(); } catch (e) {}
     try { const a = O.api(); if (a && a.voice_said) Promise.resolve(a.voice_said(t.replace(/[«»]/g, ""))).catch(() => {}); } catch (e) {} // so the mic never takes her voice for the child's
+    let ticker = null;
     const run = (async () => { try {
-      const parts = voiceParts(t, lang);
+      const parts = voiceParts(t, lang), size = parts.reduce((a, p) => a + p[0].length, 0) || 1;
+      let before = 0;
+      // The whole line is made ahead, in both voices, then what comes after it (opts.next): no silence at «English» words.
+      if (swara && swara.prepare && swaraState !== "failed") {
+        const next = [].concat(opts.next || []).map(clean).filter(Boolean).flatMap((x) => voiceParts(x, lang));
+        swara.prepare(heard(parts.concat(next)), () => tk === token && !muted);
+      }
+      ticker = setInterval(() => { if (tk !== token) clearInterval(ticker); else markSwara(); }, 60);
       for (let i = 0; i < parts.length; i++) {
         if (tk !== token) break;
+        while (tk === token && paused) await new Promise((r) => setTimeout(r, 80)); // paused between two pieces
+        if (tk !== token) break;
         const c0 = cuts;
+        seg = { at: before / size, span: parts[i][0].length / size, lens: (swara && swara.splitIntoSentences ? swara.splitIntoSentences(parts[i][0]) : []).map((x) => x.length) };
         await speakOne(parts[i][0], parts[i][1], tk);
         // The speed changed in the middle: say this same piece again at the new speed. The line goes on;
         // whoever is waiting for it (a lesson step) keeps waiting, so Didi never loses her place.
-        if (tk === token && cuts !== c0) { karaoke(0); i--; }
+        if (tk === token && cuts !== c0) { mark(0); i--; }
+        else {
+          before += parts[i][0].length;
+          const gap = tk === token && i < parts.length - 1 ? partGap(t, parts[i][0], parts[i + 1][0], before - parts[i][0].length) : 0; // (what was said is never longer than the line)
+          if (gap) await new Promise((r) => setTimeout(r, gap));
+        }
         while (tk === token && held) await new Promise((r) => setTimeout(r, 120)); // voice off: wait here
       }
     } finally {
-      if (tk === token) { karaoke(1); speaking = false; paused = false; held = null; O.state("idle"); emitPause(); }
+      clearInterval(ticker);
+      if (tk === token) { endCaption(); setWaiting(false); speaking = false; paused = false; held = null; O.state("idle"); emitPause(); }
       if (release && tk === token) { const r = release; release = null; r(); }
     } })();
     await Promise.race([run, released]);
+    return tk === token;
   }
+  /* What she has said once is kept as sound on the laptop (pragya/voicecache.py): the greeting, the lessons and her
+     praise then start at once, also after a restart. The key holds the voice too: a new voice never plays old sound. */
+  const token0 = () => (document.querySelector('meta[name="pragya-token"]') || {}).content || "";
+  async function soundUrl(lang, sentence) {
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(["swara-1", lang, sentence].join("\u0001")));
+    return "/voice-cache/" + [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  const soundStore = {
+    async get(lang, sentence) { const r = await fetch(await soundUrl(lang, sentence)); return r.status === 200 ? r.blob() : null; },
+    async put(lang, sentence, blob) { await fetch(await soundUrl(lang, sentence), { method: "POST", headers: { "X-Pragati-Token": token0() }, body: blob }); },
+  };
   async function init(opts) {
     Object.assign(O, opts);
-    const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(u); return r.json(); };
+    const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(u); return DIDI.json(r); };
     try { Object.assign(VOICE, (await get("content/voice.json")).browser || {}); } catch (e) {}
     try { setPronounce(await get("content/pronounce.json")); } catch (e) {}
     try {
       swara = await import("../swara-voice/swaraVoice.js");
-      swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/" });
+      swara.configureSwaraVoice({ basePath: "./swara-voice/voice-files/", store: soundStore });
       if (swara.setMuted) swara.setMuted(muted);
       swara.preloadVoice("hi").then(() => { if (swaraState === "loading") swaraState = "ok"; }).catch((e) => report("Swara Hindi voice did not load", e));
       // The second voice loads a little later, so the window and the first words are not slowed at start.
@@ -401,7 +511,7 @@
     }
     for (const pl of ["hi", "en"]) if (byLang[pl].length) { try { await swara.prewarm(byLang[pl], pl); } catch (e) {} }
   }
-  window.PragyaVoice = { init, say, stop, pause, resume, togglePause, respeak, isPaused: () => paused, isSpeaking: () => speaking,
+  window.PragyaVoice = { init, say, stop, pause, resume, togglePause, respeak, isPaused: () => paused, isSpeaking: () => speaking, progress: () => spoken,
     onPause: (f) => pauseListeners.push(f), isMuted: () => muted, setMuted, applyPrefs, onMute: (f) => muteListeners.push(f),
     prewarm, textKey, sentences, setCaption, voices: () => VOICES, pick: pickVoice, prefs: VOICE,
     forVoice, voiceParts, nameToDevanagari, engine: () => (swara ? swaraState : "failed") };

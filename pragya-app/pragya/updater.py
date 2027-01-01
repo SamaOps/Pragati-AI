@@ -14,11 +14,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,6 +41,7 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
 
 
 GITHUB_API = "https://api.github.com"
+GITHUB_WEB = "https://github.com"  # its ordinary pages: no "60 questions an hour per internet connection" limit
 CHUNK = 1 << 20  # downloads and hashes go 1 MB at a time: the installer is ~250 MB, laptops have 4 GB
 SETUP_PREFIX = "Pragati-Setup-"  # the downloaded copy inside updates\ (internal: kept so older downloads are tidied)
 # Release asset names, the preferred first. Older releases (up to 0.1.16) used the Pragati* names.
@@ -48,6 +52,8 @@ PATCH_NAMES = ("ComputerDidiUpdate", "PragatiPatch")
 # After a failed check, try again after 5, 15, 30, then every 60 minutes (school wifi comes and goes).
 RETRY_S = (300, 900, 1800, 3600)
 RECHECK_S = 3600  # up to date: look again every hour while the app stays open (a new release reaches laptops the same day)
+RECHECK_TOLD_S = 6 * 3600  # our own server names the newest version at every upload: asking GitHub is then only a backup
+HOLD_DAYS = (1, 3, 7)  # a full installer that does not install on this laptop: wait this long before trying it again
 
 
 def _sha256_file(path: Path) -> str:
@@ -59,6 +65,50 @@ def _sha256_file(path: Path) -> str:
 
 
 START_TRIES = 2  # installs at start before Pragati gives up on a staged installer
+
+
+def _spread(seconds: float) -> float:
+    """A little earlier or later on each laptop, so a whole computer lab does not ask at the same moment."""
+    return seconds * random.uniform(0.85, 1.15)
+
+
+def _hold_file(updates: Path, version: str) -> Path:
+    return Path(updates) / f"failed-{version}.json"
+
+
+def _failures(updates: Path, version: str) -> tuple[int, float]:
+    """(how often this version failed to install here, seconds until it may be tried again)."""
+    try:
+        d = json.loads(_hold_file(updates, version).read_text(encoding="utf-8"))
+        times, left = int(d["times"]), float(d["until"]) - time.time()
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0, 0.0
+    return times, left if 0 < left <= HOLD_DAYS[-1] * 86400 + 3600 else 0.0  # a wrong laptop clock must not hold it for years
+
+
+def _hold(updates: Path, version: str) -> int:
+    """This version did not install: wait before the next try. Returns the days to wait."""
+    times = _failures(updates, version)[0] + 1
+    days = HOLD_DAYS[min(times, len(HOLD_DAYS)) - 1]
+    try:
+        _hold_file(updates, version).write_text(json.dumps({"times": times, "until": time.time() + days * 86400}), encoding="utf-8")
+    except OSError:
+        pass
+    return days
+
+
+def _count_try(exe: Path) -> int:
+    """One more start of this installer; the count goes away with the installer once the new version runs."""
+    f = exe.with_name(exe.name + ".tries")
+    try:
+        n = int(f.read_text(encoding="utf-8").strip() or 0) + 1
+    except (OSError, ValueError):
+        n = 1
+    try:
+        f.write_text(str(n), encoding="utf-8")
+    except OSError:
+        pass
+    return n
 
 
 def _staged_version(path: Path) -> str:
@@ -76,6 +126,9 @@ def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = prin
     for part in updates.glob(f"{SETUP_PREFIX}*.exe.part"):  # unfinished downloads of versions now superseded
         if _ver_tuple(_staged_version(part.with_suffix(""))) <= _ver_tuple(__version__):
             part.unlink(missing_ok=True)
+    for f in updates.glob("failed-*.json"):  # it did install in the end
+        if _ver_tuple(f.stem[len("failed-"):]) <= _ver_tuple(__version__):
+            f.unlink(missing_ok=True)
     best = None
     for exe in updates.glob(f"{SETUP_PREFIX}*.exe"):
         ver = _staged_version(exe)
@@ -91,6 +144,8 @@ def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = prin
             best = exe
     if best is None or os.name != "nt" and launch is None:
         return False
+    if _failures(updates, _staged_version(best))[1]:
+        return False  # it failed here before: Pragati starts normally until the waiting days are over
     side = best.with_name(best.name + ".sha256")
     try:
         want = side.read_text(encoding="utf-8").split()[0].strip().lower()
@@ -112,23 +167,25 @@ def install_staged_at_start(install_dir: Path, log: Callable[[str], None] = prin
     except (OSError, ValueError):
         tries = 0
     if tries >= START_TRIES:
-        log(f"updater: {best.name} did not install after {tries} tries; Pragati starts normally (it will download again later)")
         is_patch = best.with_name(best.name + ".patch")
-        if is_patch.exists():  # next time take the full installer for this version
-            try:
-                (updates / f"no-patch-{_staged_version(best)}").write_text("1", encoding="utf-8")
-            except OSError:
-                pass
+        if not is_patch.exists():
+            # The file is good (checksum above), this laptop refuses it. Keep it: downloading ~220 MB again changes nothing.
+            days = _hold(updates, _staged_version(best))
+            tries_file.unlink(missing_ok=True)
+            log(f"updater: {best.name} did not install after {tries} tries; Pragati starts normally, next try in {days} day(s)")
+            return False
+        log(f"updater: {best.name} did not install after {tries} tries; Pragati starts normally (it will take the full installer)")
+        try:  # next time take the full installer for this version
+            (updates / f"no-patch-{_staged_version(best)}").write_text("1", encoding="utf-8")
+        except OSError:
+            pass
         for bad in (best, side, tries_file, is_patch):
             try:
                 bad.unlink()
             except OSError:
                 pass
         return False
-    try:
-        tries_file.write_text(str(tries + 1), encoding="utf-8")
-    except OSError:
-        pass
+    _count_try(best)
     log(f"updater: installing {best.name} at start (try {tries + 1} of {START_TRIES})")
     # /SILENT shows a small progress window, so nobody thinks the laptop is stuck; /STARTAPP opens Pragati after.
     args = [str(best), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/STARTAPP"]
@@ -166,6 +223,9 @@ class AutoUpdater:
         repo_val = os.environ.get("PRAGYA_UPDATE_REPO") if "PRAGYA_UPDATE_REPO" in os.environ else self.cfg.get("update_github_repo", default_repo)
         self.github_repo = str(repo_val or "").strip().strip("/")
         self.github_api = (os.environ.get("PRAGYA_GITHUB_API") or GITHUB_API).rstrip("/")  # tests point this elsewhere
+        self.github_web = (os.environ.get("PRAGYA_GITHUB_WEB") or GITHUB_WEB).rstrip("/")
+        self._server_told = False  # our server said at an upload which version is the newest
+        self.reopen = False  # "Update now" was tapped: the installer opens Pragati again when it is done
         self.token = (os.environ.get("PRAGYA_UPDATE_TOKEN") or self.cfg.get("update_token") or "").strip()
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -192,7 +252,7 @@ class AutoUpdater:
             return
 
         def run():
-            wait, fails = 15.0, 0
+            wait, fails = random.uniform(10.0, 60.0), 0
             while not self._stop.is_set():
                 woken = self._wake.wait(wait)
                 self._wake.clear()
@@ -204,17 +264,22 @@ class AutoUpdater:
                 if st in ("installer_ready", "installer_launched", "updated", "available_manual"):
                     return  # done until the next start
                 if st == "up_to_date":
-                    wait, fails = RECHECK_S, 0
+                    wait, fails = _spread(RECHECK_TOLD_S if self._server_told else RECHECK_S), 0
+                elif st == "install_failed":  # only a newer release can help before the waiting days are over
+                    wait, fails = _spread(RECHECK_TOLD_S), 0
                 else:
                     wait = RETRY_S[min(fails, len(RETRY_S) - 1)]
                     fails += 1
 
         threading.Thread(target=run, name="updater", daemon=True).start()
 
-    def wake(self, force: bool = False) -> None:
+    def wake(self, force: bool = False, server_version: str = "") -> None:
         """Check now (e.g., when SyncManager proves internet is available or reports a newer version)."""
         st = self.state.get("status")
-        if st in ("idle", "offline_or_error") or (force and st == "up_to_date"):
+        self._server_told = self._server_told or bool(server_version)
+        if st == "install_failed" and _ver_tuple(server_version) > _ver_tuple(self.state.get("latest") or "0"):
+            self._wake.set()
+        elif st in ("idle", "offline_or_error") or (force and st == "up_to_date"):
             self._wake.set()
 
     def stop(self) -> None:
@@ -227,6 +292,9 @@ class AutoUpdater:
         if os.name != "nt" or self.state.get("status") != "installer_ready" or not os.path.isfile(exe_str):
             return False
         flags = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS"
+        if self.reopen:  # somebody is waiting in front of the laptop: show the small progress window, then open Pragati
+            flags = flags.replace("/VERYSILENT", "/SILENT") + " /STARTAPP"
+            _count_try(Path(exe_str))
         wait = max(0, int(delay_s))
         if wait > 0:
             # One string, not a list: a list turns the inner quotes into \" which cmd cannot read, so the
@@ -306,7 +374,14 @@ class AutoUpdater:
     def _github_manifest(self) -> dict:
         """Turn the latest GitHub release into the same shape as a manifest file."""
         api = f"{self.github_api}/repos/{self.github_repo}/releases/latest"
-        rel = json.loads(self._get(api, 10.0, "application/vnd.github+json").decode("utf-8"))
+        try:
+            rel = json.loads(self._get(api, 10.0, "application/vnd.github+json").decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            # GitHub answers only 60 questions an hour per internet connection, and a school has one for all its
+            # laptops. The ordinary release page has no such limit (public repo only, so never with a token).
+            if e.code not in (403, 429) or self.token:
+                raise
+            return self._web_manifest()
         assets = rel.get("assets") or []
         by_name = {str(a.get("name") or ""): a for a in assets}
         out_ver = str(rel.get("tag_name") or "").lstrip("vV")
@@ -331,13 +406,48 @@ class AutoUpdater:
         if not sha and side:  # fallback: a "<asset>.sha256" file next to it
             raw = self._get(side["url"], 10.0, "application/octet-stream").decode("utf-8", "replace")
             sha = (raw.split() or [""])[0]
-        # The API asset URL works for private repos too (with the token); the browser URL does not.
-        out["url"] = str(asset.get("url") or "")
+        # The API asset URL works for private repos too (with the token); the browser URL does not, but it does not
+        # count against the hourly limit.
+        out["url"] = str((not self.token and asset.get("browser_download_url")) or asset.get("url") or "")
         out["type"] = "installer" if asset in exes else "content"
         out["patch"] = bool(patch) and asset is patch
         out["sha256"] = sha
         out["_accept"] = "application/octet-stream"
         return out
+
+    def _web_manifest(self) -> dict:
+        """The same answer as _github_manifest from GitHub's ordinary pages: /releases/latest leads to the newest tag,
+        and every release file has its checksum next to it."""
+        base = f"{self.github_web}/{self.github_repo}/releases"
+        with self._open(f"{base}/latest", 15.0) as r:
+            m = re.search(r"/releases/tag/([^/?#]+)$", str(r.geturl()))
+        if not m:
+            raise ValueError("the newest release was not found on GitHub's page")
+        tag = urllib.parse.unquote(m.group(1))
+        ver = tag.lstrip("vV")
+        out = {"version": ver}
+        if _ver_tuple(ver) <= _ver_tuple(__version__):
+            return out
+        small = [] if (self.install_dir / "updates" / f"no-patch-{ver}").exists() else [f"{PATCH_NAMES[0]}-{__version__}-to-{ver}.exe"]
+        for name in [*small, f"{SETUP_NAMES[0]}.exe"]:
+            url = f"{base}/download/{urllib.parse.quote(tag)}/{name}"
+            try:
+                sha = (self._get(f"{url}.sha256", 15.0).decode("utf-8", "replace").split() or [""])[0].lower()
+            except urllib.error.HTTPError as e:
+                if e.code == 404:  # no small update from this version
+                    continue
+                raise
+            if re.fullmatch(r"[0-9a-f]{64}", sha):
+                out.update(url=url, type="installer", patch=name in small, sha256=sha, _accept="application/octet-stream")
+                return out
+        return out
+
+    def _install_failed(self, latest: str, times: int, left_s: float) -> dict:
+        self.state["status"] = "install_failed"
+        self.state["installer_path"] = ""
+        self.state["error"] = (f"{latest} was downloaded but did not install on this laptop (failed {times}x); "
+                               f"next try in {max(1, round(left_s / 86400))} day(s)")
+        return dict(self.state)
 
     def check_and_apply(self, launch_installer: bool = False) -> dict:
         """Find the latest release; verify SHA-256; apply content zip or stage/run Windows installer."""
@@ -369,6 +479,16 @@ class AutoUpdater:
                 manifest.get("type") != "content" and bundle_url.lower().split("?")[0].endswith(".exe"))
             updates_dir = self.install_dir / "updates"
             exe_path = updates_dir / f"Pragati-Setup-{latest}.exe"
+            if is_exe and not launch_installer:  # a teacher or IT person asking for it now is never held back
+                side = exe_path.with_name(exe_path.name + ".sha256")
+                if side.is_file() and not exe_path.is_file():
+                    # Downloaded and verified, then gone: the antivirus took it. Do not fetch ~220 MB again every day.
+                    _hold(updates_dir, latest)
+                    side.unlink(missing_ok=True)
+                    self.log(f"updater: {exe_path.name} was removed from this laptop (antivirus?); waiting before the next try")
+                times, left = _failures(updates_dir, latest)
+                if left:
+                    return self._install_failed(latest, times, left)
             if is_exe and exe_path.is_file():
                 cached_sha = _sha256_file(exe_path)
                 if cached_sha == expected_sha:

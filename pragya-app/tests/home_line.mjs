@@ -1,0 +1,22 @@
+/* What she says on the home page, from the real code in ui/js/didi.js. Prints one JSON line for tests/test_home_line.py. */
+import fs from "node:fs";
+const src = fs.readFileSync(process.argv[2], "utf8").replace(/\r/g, "");
+const a = src.indexOf("  P.firstHomeToday = "), b = src.indexOf("  /** Dynamic home greeting", a);
+if (a < 0 || b < 0) throw new Error("not found");
+const L2 = (en, hi) => ({ en, hi }), marked = [];
+const S = { student: { id: "s1", name: "Asha" }, summary: { today: "2026-12-30", greeted_today: false } };
+const P = { api: { mark_greeted: async (id) => marked.push(id) } };
+new Function("P", "S", "L2", "name", src.slice(a, b))(P, S, L2, () => S.student.name);
+const step = (t, done, kind = "lesson", left = 0) => ({ t: L2(t, t), done, kind, left });
+const say = (...steps) => [P.whatsLeft({ steps }), P.whatsLeft({ steps }), P.whatsLeft({ steps })].map((x) => x.hi + " | " + x.en);
+const out = { first: [P.firstHomeToday(), P.firstHomeToday()] };
+S.student = { id: "s2", name: "Ravi" }; out.other = P.firstHomeToday();
+S.summary = { today: "2026-12-31", greeted_today: false }; S.student = { id: "s1", name: "Asha" }; out.nextDay = P.firstHomeToday();
+S.greeted = null; S.summary.greeted_today = true; out.afterRestart = P.firstHomeToday();
+out.marked = marked;
+out.start = say(step("वार्म", false), step("पाठ", false));
+out.mid = say(step("वार्म", true), step("पाठ", false), step("टाइपिंग", false, "typing", 10));
+out.last = say(step("वार्म", true), step("टाइपिंग", false, "typing", 4));
+out.over = say(step("वार्म", true));
+S.summary.tomorrow_locked = {}; out.locked = say(step("वार्म", true));
+console.log(JSON.stringify(out));

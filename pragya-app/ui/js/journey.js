@@ -177,7 +177,7 @@
     const startBanner = !tourDone
       ? { icon: "☀️", title: L2("Start here: Day 1 laptop tour", "यहाँ से शुरू करो: पहला दिन लैपटॉप सैर"), sub: L2("Click, type your name and save a file.", "क्लिक करना, अपना नाम लिखना और फ़ाइल सेव करना।"), go: () => P.go("firstday", { scene: 0 }) }
       : ltDone === 0
-      ? { icon: "🎯", title: L2("Next: your first live task", "अगला: पहला लाइव टास्क"), sub: L2("Practise on real Windows with AI Didi.", "AI दीदी के साथ असली Windows पर अभ्यास।"), go: () => P.go("livetasks") }
+      ? { icon: "🎯", title: L2("Next: your first live task", "अगला: पहला लाइव टास्क"), sub: L2(`Practise on real Windows with ${DIDI.en}.`, `${DIDI.hi} के साथ असली Windows पर अभ्यास।`), go: () => P.go("livetasks") }
       : { icon: next.icon, title: L2(`Next for you: ${next.title.en}`, `तुम्हारे लिए अगला: ${next.title.hi}`), sub: L2(`Stage ${at + 1} · ${next.level.title.en}`, `चरण ${at + 1} · ${next.level.title.hi}`), go: () => P.startNext() };
 
     const zz = P.zigzagMap();

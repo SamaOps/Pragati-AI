@@ -152,7 +152,7 @@ class StageTwoThreeTests(unittest.TestCase):
         # 285 correct characters in 5 minutes = 57 words in 5 minutes = 11.4 wpm, 95% correct
         self.assertEqual((r["wpm"], r["accuracy"], r["tricky_keys"]), (11.4, 95.0, {"e": 4, "r": 2}))
         st = self.store.typing_stats(self.sid, now()[:10])
-        self.assertEqual((st["goal_min"], st["today_min"], st["today_sessions"], st["best_wpm"]), (15, 5.0, 1, 11.4))
+        self.assertEqual((st["goal_min"], st["today_min"], st["today_sessions"], st["best_wpm"]), (10, 5.0, 1, 11.4))
         self.assertEqual(st["tricky_keys"][:2], ["e", "r"])
         kinds = [x["kind"] for x in self.store.pending_sync(500)]
         self.assertIn("typing", kinds)
@@ -168,18 +168,18 @@ class StageTwoThreeTests(unittest.TestCase):
 
     def test_typing_days_and_weekly_review(self):
         self.store.add_skill(self.sid, "typing", "minutes", 6)
-        self.store.add_skill(self.sid, "typing", "minutes", 4.5)
+        self.store.add_skill(self.sid, "typing", "minutes", 2)
         self.store.add_skill(self.sid, "typing", "wpm", 9)
         self.store.add_skill(self.sid, "typing", "wpm", 13)
         self.store.add_skill(self.sid, "capstone", "built", 1)
         self.store.log_help(self.sid, "l3_real", 1, "mentor", 4, 90)
         self.store.record_attempt(self.sid, "l1_click", True, 3, {"helped": False})
-        self.assertEqual(self.store.typing_days(self.sid), 0)  # 10.5 minutes: not yet a 15-minute day
+        self.assertEqual(self.store.typing_days(self.sid), 0)  # 8 minutes: not yet the 10 minutes of the daily goal
         self.store.add_skill(self.sid, "typing", "minutes", 9)
         self.assertEqual(self.store.typing_days(self.sid), 1)
         rows = {r["id"]: r for r in self.store.teacher_week("2000-01-01")}
         r = rows[self.sid]
-        self.assertEqual((r["wpm_first"], r["wpm_latest"], r["typing_min_week"]), (9, 13, 19.5))
+        self.assertEqual((r["wpm_first"], r["wpm_latest"], r["typing_min_week"]), (9, 13, 17))
         self.assertEqual((r["lessons_week"], r["lessons_alone"], r["stuck_on"], r["capstone"]), (1, 1, ["l3_real"], ["built"]))
         self.store.mentor_review("Good week", 1)
         self.assertEqual(self.store.last_mentor_review()["note"], "Good week")

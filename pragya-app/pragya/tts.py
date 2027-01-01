@@ -28,13 +28,15 @@ import threading
 import wave
 from pathlib import Path
 
+from . import brand
+
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 _DEVA_RE = re.compile(r"([\u0900-\u097F]+(?:\s+[\u0900-\u097F]+)*)")
 
 
 def load_voice(content_dir: Path) -> dict:
     try:
-        return json.loads((Path(content_dir) / "voice.json").read_text(encoding="utf-8"))
+        return brand.load(Path(content_dir) / "voice.json")
     except (OSError, json.JSONDecodeError):
         return {}
 
@@ -69,7 +71,7 @@ def _pronounce() -> dict:
         from . import paths
 
         try:
-            d = json.loads((paths.CONTENT_DIR / "pronounce.json").read_text(encoding="utf-8"))
+            d = brand.load(paths.CONTENT_DIR / "pronounce.json")
         except (OSError, json.JSONDecodeError):
             d = {}
         words = {k.lower(): v for k, v in (d.get("words") or {}).items()}

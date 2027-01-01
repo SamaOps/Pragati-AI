@@ -648,11 +648,13 @@ class Store:
                                                (sid, m))) for m in ("built", "presented")},
                 "created_at": st.get("created_at", "")}
 
-    TYPING_GOAL_MIN = 15  # minutes of typing practice a day
+    TYPING_GOAL_MIN = 10  # minutes of typing practice a day
 
     def add_typing_session(self, sid: str, d: dict) -> dict | None:
         """One typing practice (Typing gym, a typing lesson or a warm-up), with what the child really typed.
-        wpm = correct characters / 5 per minute of typing; accuracy = correct / typed characters."""
+        wpm = correct characters / 5 per minute of typing; accuracy = correct / typed characters.
+        type_seconds: the time between the first and the last key of each line. The rest of active_seconds is reading
+        a new word or listening to Didi, which must not make the child look slow."""
         if not self.student(sid):
             return None
         num = lambda k, lo, hi: max(lo, min(hi, float(d.get(k) or 0)))  # noqa: E731
@@ -661,7 +663,8 @@ class Store:
         if not lines or not chars or secs < 5:
             return None  # nothing typed: nothing to keep (and no fake praise)
         acc = round(100.0 * max(0, chars - errors) / chars, 1)
-        wpm = round(min(150.0, max(0, chars - errors) / 5 / (secs / 60)), 1)
+        typed = num("type_seconds", 0, secs) or secs
+        wpm = round(min(150.0, max(0, chars - errors) / 5 / (typed / 60)), 1)
         best = round(min(150.0, num("best_wpm", 0, 150)), 1) or wpm
         tricky = {str(k)[:2]: int(v) for k, v in (d.get("tricky_keys") or {}).items() if isinstance(v, (int, float)) and v > 0}
         tricky = dict(sorted(tricky.items(), key=lambda x: -x[1])[:5])
@@ -696,8 +699,8 @@ class Store:
                 "tricky_keys": [k for k, _ in sorted(keys.items(), key=lambda x: -x[1])[:5]],
                 "recent": [{k: r[k] for k in ("wpm", "accuracy", "active_seconds", "lines", "level", "source", "created_at")} for r in rows[:10]][::-1]}
 
-    def typing_days(self, sid: str, min_minutes: float = 12.0) -> int:
-        """Days with a (nearly) full 15-minute typing practice: Stage 2's daily habit."""
+    def typing_days(self, sid: str, min_minutes: float = 9.5) -> int:
+        """Days with a (nearly) full 10-minute typing practice: Stage 2's daily habit."""
         return self._all("SELECT COUNT(*) AS n FROM (SELECT substr(created_at,1,10) d FROM skill_scores WHERE student_id=? "
                          "AND skill='typing' AND metric='minutes' GROUP BY d HAVING SUM(value) >= ?)", (sid, min_minutes))[0]["n"]
 
@@ -716,6 +719,32 @@ class Store:
                 keep[k] = v
         self.set_setting(f"words:{sid}", json.dumps(keep, ensure_ascii=False))
         return keep
+
+    def typing_course(self, sid: str) -> dict:
+        """The typing course (ui/content/typing.json) of one child: stars per lesson, words learnt, where they started."""
+        try:
+            c = json.loads(self.get_setting(f"typing:{sid}") or "{}")
+        except ValueError:
+            c = {}
+        return {"lessons": c.get("lessons") or {}, "words": c.get("words") or {}, "start": c.get("start") or ""}
+
+    def save_typing_course(self, sid: str, d: dict) -> dict:
+        """One finished lesson is added to what is there: the best stars and speed stay, words count up."""
+        c = self.typing_course(sid)
+        num = lambda k, hi: max(0, min(hi, int(float(d.get(k) or 0))))  # noqa: E731
+        lid = str(d.get("lesson") or "")[:20]
+        if lid:
+            old = c["lessons"].get(lid) or {}
+            c["lessons"][lid] = {"s": max(num("stars", 3), old.get("s", 0)), "wpm": max(num("wpm", 150), old.get("wpm", 0)),
+                                 "acc": max(num("accuracy", 100), old.get("acc", 0)), "n": old.get("n", 0) + 1, "at": now()}
+        for w, v in list((d.get("words") or {}).items())[:60]:  # +1 remembered, -1 forgotten: 1 (new) to 5 (known well)
+            w = str(w)[:30]
+            if w in c["words"] or len(c["words"]) < 500:
+                c["words"][w] = max(1, min(5, c["words"].get(w, 1) + (1 if v and v > 0 else -1 if v and v < 0 else 0)))
+        if d.get("start"):
+            c["start"] = str(d["start"])[:20]
+        self.set_setting(f"typing:{sid}", json.dumps(c, ensure_ascii=False))
+        return c
 
     def teacher_week(self, since: str) -> list[dict]:
         """The weekly mentor review: one row per child, for the days since `since` (ISO date)."""

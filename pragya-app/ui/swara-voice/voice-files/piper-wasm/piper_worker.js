@@ -43,11 +43,14 @@ var getBlob = async (url, blobs) => new Promise((resolve) => {
 });
 
 // piper_worker.js
+var phonemizerWasm, phonemizerData;
 async function phonemize(data, onnxruntimeBase, modelConfig) {
   const { input, speakerId, blobs, modelUrl, modelConfigUrl } = data;
   const piperPhonemizeJs = await objectUrlFor(data.piperPhonemizeJsUrl, blobs);
-  const piperPhonemizeWasm = await objectUrlFor(data.piperPhonemizeWasmUrl, blobs);
-  const piperPhonemizeData = await objectUrlFor(data.piperPhonemizeDataUrl, blobs);
+  // NavGurukul change: the phonemizer's program is compiled once and its 18 MB of word data read once, not for every sentence.
+  phonemizerWasm ??= WebAssembly.compile(await (await getBlob(data.piperPhonemizeWasmUrl, blobs)).arrayBuffer());
+  phonemizerData ??= (await getBlob(data.piperPhonemizeDataUrl, blobs)).arrayBuffer();
+  const [compiledWasm, wordData] = await Promise.all([phonemizerWasm, phonemizerData]);
   // NavGurukul change: load the phonemizer script once, not for every sentence.
   if (typeof createPiperPhonemize === "undefined")
     importScripts(piperPhonemizeJs);
@@ -59,12 +62,10 @@ async function phonemize(data, onnxruntimeBase, modelConfig) {
       printErr: (message) => {
         self.postMessage({ kind: "stderr", message });
       },
-      locateFile: (url, _scriptDirectory) => {
-        if (url.endsWith(".wasm"))
-          return piperPhonemizeWasm;
-        if (url.endsWith(".data"))
-          return piperPhonemizeData;
-        return url;
+      getPreloadedPackage: () => wordData,
+      instantiateWasm: (imports, ready) => {
+        WebAssembly.instantiate(compiledWasm, imports).then((instance) => ready(instance, compiledWasm));
+        return {};
       }
     });
     module.callMain([
@@ -96,7 +97,8 @@ async function init(data, phonemizeOnly = false) {
   // NavGurukul change: load onnxruntime once, not for every sentence.
   if (typeof ort === "undefined") {
     importScripts(await objectUrlFor(`${onnxruntimeBase}ort.min.js`, blobs));
-    ort.env.wasm.numThreads = navigator.hardwareConcurrency;
+    // NavGurukul change: the page says how many threads (swaraVoice.js voiceThreads()).
+    ort.env.wasm.numThreads = data.threads || 1;
     // onnxruntime 1.14 accepts a map from wasm file name to URL. The page sends
     // the one wasm this device will use (from Cache Storage); the others stay plain paths.
     const wasmPaths = {};

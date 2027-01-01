@@ -60,9 +60,14 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;background:none}
 .thinking .dot{background:#C9BE8C;box-shadow:0 0 8px #C9BE8C}
 .status{font-size:11px;font-weight:800;letter-spacing:.6px;color:#A9BFA7;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.cap{font-size:15px;font-weight:700;line-height:1.5;max-height:45px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#F5F2ED}
+.cap{font-size:15px;font-weight:700;line-height:1.5;max-height:45px;overflow:hidden;color:#F5F2ED} /* voice.js scrolls it to the word she is on */
 .cap .w{opacity:.45;transition:opacity .12s,color .12s}.cap .w.lit{opacity:1;color:#E6DDB4}
 body:not(.speaking) .cap .w{opacity:1;color:inherit}
+.speaking .follow .w:not(.lit){opacity:0}.speaking .follow.late .w:not(.lit){opacity:.4}
+.follow .w{transition:opacity .12s}
+.voice-wait .speaking .wave,.mic-wait .wave{display:none}
+.mic-wait .orb .ring{border-color:#D98A90 transparent;animation:spin .9s linear infinite}
+.mic-wait .dot{background:#C9BE8C;box-shadow:0 0 8px #C9BE8C}
 .you{font-size:12px;color:#E6DDB4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;opacity:.9}
 
 .side{display:flex;flex-direction:column;gap:5px;flex:none;align-items:flex-end}

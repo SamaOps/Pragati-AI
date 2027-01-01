@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import winos
-from .. import actions, paths
+from .. import actions, brand, paths
 
 L2 = lambda en, hi: {"en": en, "hi": hi}  # noqa: E731
 
@@ -39,14 +39,14 @@ def has(text: str, words) -> bool:
 
 # Small word lists (English, Roman Hindi, Hindi). Longer phrases are checked by `has` as whole words.
 
-# Calling her by name alone ("AI Didi!") is a hello, not a question about computers.
+# Calling her by name alone ("Sama Didi!") is a hello, not a question about computers.
 # "english sikhao" / "अंग्रेज़ी बोलना सीखना है" means the Speak English course, not "talk to me in English".
 # Same pattern as ENGLISH_COURSE in ui/js/core.js.
 ENGLISH_COURSE = re.compile(
     r"(english|angrezi|अंग्रेज़ी|अंग्रेजी|इंग्लिश)\s*(?:\S+\s+)?(speaking|sikh|seekh|सीख|सिख|bolna|बोलना|padh|पढ़|पढ|course|lesson|पाठ|class|क्लास)"
     r"|learn(?:ing)?\s+english|english\s+speaking", re.I)
 
-CALL_NAMES = {"ai didi", "ai दीदी", "एआई दीदी", "ए आई दीदी", "computer didi", "computer di", "कंप्यूटर दीदी", "कम्प्यूटर दीदी", "didi", "दीदी"}
+CALL_NAMES = {*brand.CALLS, "computer di", "didi", "दीदी"}  # her name: ui/js/brand.js
 
 W = {
     "stop": ["stop", "cancel", "ruko", "ruk jao", "bas", "band karo guide", "रुको", "बस", "रहने दो", "rehne do"],
@@ -100,7 +100,7 @@ class Agent:
         self.content_dir = Path(content_dir)
         self.c = json.loads((self.content_dir / "agent.json").read_text(encoding="utf-8"))
         terms_path = self.content_dir / "tech_terms.json"
-        self.terms = json.loads(terms_path.read_text(encoding="utf-8")).get("terms", []) if terms_path.is_file() else []
+        self.terms = brand.load(terms_path).get("terms", []) if terms_path.is_file() else []
         self.os, self.pointer, self._say, self._ui = os_, pointer, say, ui
         self.ask, self.safety, self.store = ask, safety, store
         self.route_ai = route_ai
@@ -159,8 +159,8 @@ class Agent:
         s = self.student()
         name = (" " + s["name"]) if s else ""
         return L2(
-            f"Namaste{name}! I am AI Didi, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
-            f"नमस्ते{name}! मैं AI दीदी हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
+            f"Namaste{name}! I am {brand.EN}, your friendly computer teacher. Choose where you want to start below, or tap the mic and talk to me!",
+            f"नमस्ते{name}! मैं {brand.HI} हूँ, तुम्हारी कंप्यूटर टीचर। नीचे से अपनी पसंद का विकल्प चुनो, या माइक दबाकर मुझसे बात करो!",
         )
 
     def greet(self, first_time: bool):

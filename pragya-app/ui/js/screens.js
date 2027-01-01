@@ -24,7 +24,7 @@
 
   /* ---------------------------------------------------------------- wake */
   P.screens.wake = async function () {
-    app().innerHTML = `<div class="wake"><div><div class="m">${MASCOT}</div><h1>${esc(tx(L2("AI Didi is waking up…", "AI दीदी जाग रही है…")))}</h1><div class="bar"><i id="wb"></i></div>
+    app().innerHTML = `<div class="wake"><div><div class="m">${MASCOT}</div><h1>${esc(tx(L2(`${DIDI.en} is waking up…`, `${DIDI.hi} जाग रही है…`)))}</h1><div class="bar"><i id="wb"></i></div>
       <p class="lead" id="wt">${esc(tx(L2("Getting ready…", "तैयार हो रही हूँ…")))}</p></div></div>`;
     const bar = P.$("#wb");
     // Lessons, voice and commands work right away; the AI helper (only for free questions) keeps loading in the background.
@@ -285,12 +285,12 @@
   /* ---------------------------------------------------------------- first hello: pick language (works for a child who cannot read) */
   P.screens.hello = function (announce) {
     app().innerHTML = `<div class="center" style="max-width:900px;margin:0 auto"><div class="wake" style="min-height:auto;padding:20px 0"><div class="m" style="width:130px;height:130px">${MASCOT}</div></div>
-      <h1>नमस्ते! Hello! 👋</h1><p class="lead">मैं AI दीदी हूँ। I am AI Didi.<br>${esc("आप कौन सी भाषा में सीखना चाहोगे? Which language do you want?")}</p><div id="ch" style="margin-top:20px"></div></div>`;
+      <h1>नमस्ते! Hello! 👋</h1><p class="lead">मैं ${DIDI.hi} हूँ। I am ${DIDI.en}.<br>${esc("आप कौन सी भाषा में सीखना चाहोगे? Which language do you want?")}</p><div id="ch" style="margin-top:20px"></div></div>`;
     choose(P.$("#ch"), [
       { id: "hi", icon: "अ", label: L2("हिंदी", "हिंदी"), d: L2("Hindi", "Hindi"), words: ["hindi", "हिंदी", "hindi mein"] },
       { id: "en", icon: "🔤", label: L2("English", "English"), d: L2("अंग्रेज़ी", "अंग्रेज़ी"), words: ["english", "इंग्लिश", "angrezi"] },
     ], (id) => { P.setLang(id, false, true); P.go("onboard", { step: 0, data: { lang: id } }); });
-    if (announce) P.say(L2("Hello! I am AI Didi, your laptop friend. Tap Hindi or English. You can also tap me and say it.", "नमस्ते! मैं AI दीदी हूँ, तुम्हारी लैपटॉप दोस्त। हिंदी या English पर दबाओ। तुम मुझे दबाकर बोल भी सकते हो।"));
+    if (announce) P.say(L2(`Hello! I am ${DIDI.en}, your laptop friend. Tap Hindi or English. You can also tap me and say it.`, `नमस्ते! मैं ${DIDI.hi} हूँ, तुम्हारी लैपटॉप दोस्त। हिंदी या English पर दबाओ। तुम मुझे दबाकर बोल भी सकते हो।`));
   };
 
   /** "Today" / "Yesterday" / "3 days ago" / "New": when the child last learnt. */
@@ -316,7 +316,7 @@
     const joined = (d) => { try { return new Date(d).toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" }); } catch (e) { return String(d).slice(0, 10); } };
     app().innerHTML = `<div class="profile-header">
       <div><h1>👋 ${esc(tx(L2("Who is learning today?", "आज कौन सीख रहा है?")))}</h1>
-      <p class="lead">${esc(tx(L2("Tap your picture, or tap AI Didi and say your name.", "अपनी तस्वीर दबाओ, या AI दीदी को दबाकर अपना नाम बोलो।")))}</p></div>
+      <p class="lead">${esc(tx(L2(`Tap your picture, or tap ${DIDI.en} and say your name.`, `अपनी तस्वीर दबाओ, या ${DIDI.hi} को दबाकर अपना नाम बोलो।`)))}</p></div>
       <button class="btn ghost profile-teacher" id="teach">🧑‍🏫 ${esc(tx(L2("Teacher", "शिक्षक")))}</button>
       </div>
       ${classes.length > 1 ? `<div class="row pfilter" role="tablist" aria-label="${esc(tx(L2("Show class", "कक्षा चुनो")))}">${["all", ...classes].map((c) => `<button class="chip${String(c) === String(only) ? " on" : ""}" data-cf="${c}">${esc(tx(c === "all" ? L2(`All (${list.length})`, `सभी (${list.length})`) : L2(`Class ${c}`, `कक्षा ${c}`)))} ${c === "all" ? "" : `<em>${list.filter((s) => String(s.cls) === String(c)).length}</em>`}</button>`).join("")}</div>` : ""}
@@ -436,7 +436,7 @@
     app().innerHTML = `<div class="center" style="max-width:860px;margin:0 auto"><div class="stars" style="font-size:70px">${esc(s.avatar)}</div>
       <h1>${esc(tx(L2(`Welcome, ${s.name}!`, `स्वागत है, ${s.name}!`)))}</h1>
       <div class="card" style="margin-top:14px"><h2>👇 ${esc(tx(L2("How to talk to me", "मुझसे कैसे बात करें")))}</h2>
-      <p class="lead">${esc(tx(canHear ? L2("Tap the round blue AI Didi at the bottom, then say: Hello Didi!", "नीचे गोल नीली AI दीदी को दबाओ, फिर बोलो: नमस्ते दीदी!") : L2("Tap the round blue AI Didi at the bottom, then type: hello, and press Enter.", "नीचे गोल नीली AI दीदी को दबाओ, फिर लिखो: hello, और Enter दबाओ।")))}</p>
+      <p class="lead">${esc(tx(canHear ? L2(`Tap the round blue ${DIDI.en} at the bottom, then say: Hello Didi!`, `नीचे गोल नीली ${DIDI.hi} को दबाओ, फिर बोलो: नमस्ते दीदी!`) : L2(`Tap the round blue ${DIDI.en} at the bottom, then type: hello, and press Enter.`, `नीचे गोल नीली ${DIDI.hi} को दबाओ, फिर लिखो: hello, और Enter दबाओ।`)))}</p>
       <p class="lead" id="tst">⏳</p></div>
       <div class="row" style="justify-content:center;margin-top:22px"><button class="btn ghost" id="skip" data-next>${esc(tx(L2("Skip", "छोड़ो")))} →</button></div></div>`;
     // New to laptops: the first-day script with didi. "Yes, I can": the "I already know this" check.
@@ -573,7 +573,7 @@
         <button class="continue" id="cont" data-next><span class="ic" aria-hidden="true">${card.icon}</span><span class="ct"><span class="k">${esc(tx(card.k))}</span><span class="t">${esc(tx(card.t))}</span></span><span class="go">▶ ${esc(tx(card.cta))}</span></button>
         ${warm && firstTodo && firstTodo.kind === "warmup" ? `<button class="skip" id="wfSkip">${esc(tx(L2("Skip today's warm-up", "आज वार्म-अप छोड़ो")))}</button>` : ""}
         ${isDay1 && !allTargetDone
-          ? `<div class="card day1-hint"><div class="row" style="justify-content:space-between"><div><b>🎯 ${esc(tx(L2("New to AI Didi? Do the 3 steps on the right today", "नए हो? आज दाईं तरफ़ के 3 कदम पूरे करो")))}</b><p class="muted" style="margin:2px 0 0;font-size:14px">${esc(tx(L2("Every day after this: 2 journey lessons + 1 class topic + 10 minutes of typing.", "इसके बाद रोज़: 2 यात्रा पाठ + 1 कक्षा विषय + 10 मिनट टाइपिंग।")))}</p></div><button class="btn ghost small" id="trip">${esc(tx(L2("Full Map", "पूरा नक्शा")))}</button></div></div>`
+          ? `<div class="card day1-hint"><div class="row" style="justify-content:space-between"><div><b>🎯 ${esc(tx(L2(`New to ${DIDI.en}? Do the 3 steps on the right today`, "नए हो? आज दाईं तरफ़ के 3 कदम पूरे करो")))}</b><p class="muted" style="margin:2px 0 0;font-size:14px">${esc(tx(L2("Every day after this: 2 journey lessons + 1 class topic + 10 minutes of typing.", "इसके बाद रोज़: 2 यात्रा पाठ + 1 कक्षा विषय + 10 मिनट टाइपिंग।")))}</p></div><button class="btn ghost small" id="trip">${esc(tx(L2("Full Map", "पूरा नक्शा")))}</button></div></div>`
           : `<div class="home-two ${mine ? "" : "one"}">${mine}
           <button class="nowc" id="trip" style="--c:var(--gold)"><span class="k">${esc(tx(L2("My unified journey", "मेरी पूरी सीखने की यात्रा")))}</span><span class="t">${esc(tx(next.level.title))}</span>
             <span class="dots" aria-hidden="true">${levels.map((lv, i) => `<i class="${full(lv) ? "full" : i === at ? "at" : ""}${justOpened === lv.id ? " fresh" : ""}"></i>`).join("")}</span>
@@ -590,7 +590,8 @@
     if (justOpened) setTimeout(() => { P.sound("star"); P.confetti(); P.say(L2("A new stage is open!", "नया चरण खुल गया!"), { remember: false }); }, 900);
     S.hook = P.hubHook;
     P.setChips([]);
-    if (announce) P.say(doneCount === 0 && !(S.summary && S.summary.tour_done)
+    if (announce) P.say(!P.firstHomeToday() ? P.whatsLeft(plan)
+      : doneCount === 0 && !(S.summary && S.summary.tour_done)
       ? L2(`Hi ${S.student.name}! Today is Day 1. Tap the big blue button to start your tour and first live task.`, `नमस्ते ${S.student.name}! आज पहला दिन है। सैर और पहला लाइव टास्क शुरू करने के लिए बड़ा नीला बटन दबाओ।`)
       : P.welcomeBack ? P.welcomeBack(next) : L2(`Welcome back ${S.student.name}! Tap the big blue button to continue.`, `फिर से स्वागत है ${S.student.name}! आगे बढ़ने के लिए बड़ा नीला बटन दबाओ।`));
   };
@@ -820,7 +821,7 @@
         </div>
         <div class="td-card">
           <div class="td-card-h"><h2>⚙️ ${T("Laptop settings", "लैपटॉप सेटिंग")}</h2></div>
-          ${S.caps.wake_word_allowed === false ? "" : `<label class="td-switch"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""}><i></i><span>${T("Listen for “AI Didi” (uses more battery)", "“AI दीदी” नाम सुनती रहे (ज़्यादा बैटरी)")}</span></label>`}
+          ${S.caps.wake_word_allowed === false ? "" : `<label class="td-switch"><input type="checkbox" id="wake" ${S.caps.wake_word ? "checked" : ""}><i></i><span>${T(`Listen for “${DIDI.en}” (uses more battery)`, `“${DIDI.hi}” नाम सुनती रहे (ज़्यादा बैटरी)`)}</span></label>`}
           ${S.caps.os === "windows" ? `<label class="td-switch"><input type="checkbox" id="auto" ${S.caps.autostart ? "checked" : ""}><i></i><span>${T("Start with Windows", "Windows के साथ शुरू हो")}</span></label>` : ""}
           <div class="td-actions"><button class="td-btn ghost" id="newPin">🔑 ${T("Change PIN", "PIN बदलें")}</button></div>
         </div>

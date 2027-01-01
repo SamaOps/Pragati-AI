@@ -16,7 +16,7 @@ const T = {
   listening: { en: "I am listening… (tap when done)", hi: "मैं सुन रही हूँ… (बोलकर दबाओ)" },
   paused: { en: "Paused (tap ▶ to resume)", hi: "रुका है (चलाने के लिए ▶ दबाओ)" },
   thinking: { en: "Thinking…", hi: "सोच रही हूँ…" },
-  speaking: { en: "AI Didi is talking", hi: "AI दीदी बोल रही है" },
+  speaking: { en: `${DIDI.en} is talking`, hi: `${DIDI.hi} बोल रही है` },
   typeOrTap: { en: "Type here, or tap a button above", hi: "यहाँ लिखो, या ऊपर का बटन दबाओ" },
   next: { en: "Next", hi: "आगे" },
   back: { en: "Back", hi: "पीछे" },
@@ -78,7 +78,7 @@ function localApi() {
     const prev = rows.filter((r) => r.created_at.slice(0, 10) < today), keys = {};
     rows.slice(-5).forEach((r) => Object.entries(r.tricky_keys || {}).forEach(([k, v]) => (keys[k] = (keys[k] || 0) + v)));
     const max = (a, m) => a.length ? Math.max(...a.map((r) => r[m])) : null;
-    return { goal_min: 15, today_min: Math.round(tdy.reduce((x, r) => x + r.active_seconds, 0) / 6) / 10, today_sessions: tdy.length, today_wpm: max(tdy, "wpm"),
+    return { goal_min: 10, today_min: Math.round(tdy.reduce((x, r) => x + r.active_seconds, 0) / 6) / 10, today_sessions: tdy.length, today_wpm: max(tdy, "wpm"),
       best_wpm: max(rows, "wpm"), best_accuracy: max(rows, "accuracy"), last_day_wpm: prev.length ? prev[prev.length - 1].wpm : null, days: days || 0,
       tricky_keys: Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x[0]), recent: rows.slice(-10) };
   };
@@ -124,7 +124,7 @@ function localApi() {
       const missionsDone = Object.values(db.progress[sid] || {}).filter((p) => p.status === "done" && String(p.lesson_id).startsWith("mission:")).map((p) => p.lesson_id.split(":")[1]);
       const missionsToday = att.filter((a) => a.passed && String(a.lesson_id).startsWith("mission:") && a.created_at.slice(0, 10) === today).length;
       const tourDone = !!((db.progress[sid] || {})["guide:desktop_tour"]?.status === "done" || (db.progress[sid] || {})["day1:tour"]?.status === "done");
-      return { ok: true, today, streak, typing_today_min: byDay[today] || 0, typing_days: Object.values(byDay).filter((m) => m >= 12).length, typing: typingStats(sid, today, Object.values(byDay).filter((m) => m >= 12).length), lessons_today: new Set(att.filter((a) => a.passed && !/^(mission|guide|day1):/.test(a.lesson_id) && a.created_at.slice(0, 10) === today).map((a) => a.lesson_id)).size,
+      return { ok: true, today, streak, greeted_today: (db.greeted || {})[sid] === today, typing_today_min: byDay[today] || 0, typing_days: Object.values(byDay).filter((m) => m >= 9.5).length, typing: typingStats(sid, today, Object.values(byDay).filter((m) => m >= 9.5).length), lessons_today: new Set(att.filter((a) => a.passed && !/^(mission|guide|day1):/.test(a.lesson_id) && a.created_at.slice(0, 10) === today).map((a) => a.lesson_id)).size,
         missions_done: missionsDone, missions_today: missionsToday, tour_done: tourDone,
         locked_target: locked ? locked.target_json : null, tomorrow_locked: tom ? { day: tom.day, plan: tom.target_json, locked_at: tom.locked_at } : null,
         badges: db.badges.filter((b) => b.sid === sid).map((b) => ({ badge_id: b.id, earned_at: b.at })), wpm: sk("wpm"), accuracy: sk("accuracy"),
@@ -134,11 +134,12 @@ function localApi() {
         coach: db.skills.filter((k) => k.sid === sid && k.skill === "coach" && k.metric === "quiz" && k.lid).reduce((o, k) => ((o[k.lid] = Math.max(o[k.lid] || 0, k.value)), o), {}),
         help_count: db.helps.filter((h) => h.sid === sid).length, created_at: st.created_at || "" };
     },
+    mark_greeted: async (sid) => { (db.greeted = db.greeted || {})[sid] = now().slice(0, 10); save(); return { ok: true }; },
     save_typing_session: async (sid, d) => {
       const secs = Math.round(d.active_seconds || 0), chars = d.chars | 0, errors = Math.min(chars, d.errors | 0);
       if (!d.lines || !chars || secs < 5) return { ok: false };
       const r = { sid, source: d.source || "gym", level: String(d.level || ""), active_seconds: secs, lines: d.lines, chars, errors,
-        wpm: Math.round(Math.min(150, (chars - errors) / 5 / (secs / 60)) * 10) / 10, accuracy: Math.round(1000 * (chars - errors) / chars) / 10,
+        wpm: Math.round(Math.min(150, (chars - errors) / 5 / ((Math.min(d.type_seconds || secs, secs) || secs) / 60)) * 10) / 10, accuracy: Math.round(1000 * (chars - errors) / chars) / 10,
         tricky_keys: d.tricky_keys || {}, created_at: now() };
       (db.typing = db.typing || []).push(r);
       db.skills.push({ sid, skill: "typing", metric: "minutes", value: Math.round(secs / 6) / 10, at: now() });
@@ -169,6 +170,14 @@ function localApi() {
     start_live_task: async () => ({ ok: false, sim: true }),
     start_tour: async () => ({ ok: false, sim: true }),
     save_project: async (sid, name, html) => { db.notes = db.notes || {}; db.notes[sid + "/" + name + ".html"] = html.length; save(); return { ok: true, file: name + ".html" }; },
+    typing_course: async (sid) => Object.assign({ lessons: {}, words: {}, start: "" }, (db.typingCourse || {})[sid]),
+    save_typing_course: async (sid, d) => {
+      const all = (db.typingCourse = db.typingCourse || {}), c = (all[sid] = Object.assign({ lessons: {}, words: {}, start: "" }, all[sid]));
+      if (d.lesson) { const o = c.lessons[d.lesson] || {}; c.lessons[d.lesson] = { s: Math.max(d.stars | 0, o.s || 0), wpm: Math.max(d.wpm | 0, o.wpm || 0), acc: Math.max(d.accuracy | 0, o.acc || 0), n: (o.n || 0) + 1, at: now() }; }
+      Object.entries(d.words || {}).forEach(([w, v]) => (c.words[w] = Math.max(1, Math.min(5, (c.words[w] || 1) + Math.sign(v)))));
+      if (d.start) c.start = d.start;
+      save(); return c;
+    },
     my_words: async (sid) => (db.words || {})[sid] || {},
     set_my_words: async (sid, w) => { db.words = db.words || {}; db.words[sid] = w; save(); return { ok: true, words: w }; },
     check_prompt: async (sid, t) => { const x = (t || "").toLowerCase(), parts = { who: /\b(i am|i'm|main|mera naam|student|class)\b|मैं/.test(x), what: /\b(write|make|explain|translate|likh|bana|samjha|want|need)|लिख|बना|समझा/.test(x), format: /\b(points?|list|table|letter|lines?|words?|short|simple|in hindi|in english)\b|पॉइंट|लाइन/.test(x) };
@@ -226,7 +235,7 @@ function localApi() {
 }
 
 /* ------------------------------------------------------------------ content */
-async function loadJson(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(path); return r.json(); }
+async function loadJson(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(path); return DIDI.json(r); }
 P.allLessons = () => S.content.curriculum.levels.flatMap((lv) => lv.lessons.map((l) => Object.assign({ level: lv }, l)));
 /* Computer studies by class (syllabus.js): one level of lessons per class, "K5" to "K12". It follows the class in the
    child's profile, so a new class changes the lessons and the answers at once. Not part of the journey's steps. */
@@ -412,12 +421,18 @@ P.stopTalking = function () {
 /** Speak and show a message ({en,hi} or string). Resolves when Pragati stops talking. */
 P.say = function (msg, opts = {}) {
   const lang = typeof msg === "string" ? S.lang : msg[S.lang] ? S.lang : "en";
-  const text = P.tx(msg).replace(/\{name\}/g, S.student ? S.student.name : "");
+  const named = (m) => P.tx(m).replace(/\{name\}/g, S.student ? S.student.name : ""), text = named(msg);
   if (opts.remember !== false) S.lastSay = msg;
   S.lastSaid = text; S.lastSaidAt = Date.now(); // to tell her own voice from the child's (P.isEcho)
   if (mascot().classList.contains("speaking")) P.setState("idle");
-  return V.say(text, lang);
+  const page = S.page, said = V.say(text, lang, { caption: opts.caption && P.tx(opts.caption), next: [].concat(opts.next || []).filter(Boolean).map(named) });
+  said.then(() => { S.saidOn = page; }); // known before whoever waits for this line goes on (P.isOver)
+  return said;
 };
+
+/** Is the line she last finished (or was cut off in) from a page or lesson step the child has already left? Then what
+    was to come after it (opening the mic, waiting for "yes") must not happen: it would stop her on the new page. */
+P.isOver = () => S.saidOn != null && S.saidOn !== S.page;
 
 /* ------------------------------------------------------------------ commands (no AI) */
 let INTENT_INDEX = [];
@@ -506,7 +521,7 @@ const setRate = (r, speakFeedback) => {
   V.respeak(); // she was talking: the same line again, at the new speed
 };
 const CMD = {
-  repeat: () => (S.lastSay ? P.say(S.lastSay) : P.say({ en: "Tap a big picture to begin.", hi: "शुरू करने के लिए किसी बड़ी तस्वीर पर दबाओ।" })),
+  repeat: () => ((P.typingAgain && P.typingAgain()) || (P.boardAgain && P.boardAgain()) ? undefined : S.lastSay ? P.say(S.lastSay) : P.say({ en: "Tap a big picture to begin.", hi: "शुरू करने के लिए किसी बड़ी तस्वीर पर दबाओ।" })),
   speed: () => setRate(S.rate === 1 ? 1.35 : S.rate > 1 ? 0.8 : 1, true),
   slower: () => setRate(S.rate <= 0.8 ? 1 : 0.8, true),
   faster: () => setRate(S.rate >= 1.35 ? 1 : 1.35, true),
@@ -556,7 +571,8 @@ P.runCommand = function (id) { if (CMD[id]) { CMD[id](); return true; } return f
 /** Everything the child says or types comes here: screen answer → command → question. */
 /* "Pragati didi, …" / "प्रगति, …": the name is how children start talking, not part of the request.
    (प्रगति also means "progress", so it must not trigger the "my progress" command.) */
-const ADDRESS = /^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\s+)?(?:(?:ai|a\.?i\.?|एआई|ए\s*आई)\s+(?:didi|दीदी)|computer\s+didi|कंप्यूटर\s+दीदी|pragati|प्रगति)(?:\s+(?:didi|di|दीदी))?(?:[\s,!।?]+|$)|^(?:didi|दीदी)[\s,!।]+/iu;
+// Her name is in js/brand.js (with her earlier names, which children may still say).
+const ADDRESS = new RegExp("^(?:(?:hello|hi|hey|namaste|नमस्ते|हेलो|हाय)\\s+)?(?:" + DIDI.calls + "|(?:pragati|प्रगति)(?:\\s+(?:didi|di|दीदी))?)(?:[\\s,!।?]+|$)|^(?:didi|दीदी)[\\s,!।]+", "iu");
 /* Question words: "notepad क्या है?" is a question, not "open Notepad". */
 const QWORDS = /(^|\s)(kya|kaise|kyu|kyun|kyon|kahan|kab|kaun|what|how|why|where|when|which|क्या|कैसे|क्यों|क्यूँ|कहाँ|कहां|कब|कौन)(?=\s|$|\?)/iu;
 const ACTION_INTENTS = new Set(["open_notepad", "open_paint", "open_calculator", "open_files", "continue_learning", "games", "home", "progress", "next", "back"]);
@@ -590,7 +606,7 @@ P.handleUtterance = async function (text, opts = {}) {
   if (!text) return;
   P.$("#you").textContent = `${P.L("you")}: “${text}”`;
   const bare = text.replace(ADDRESS, "").trim();
-  if (!bare && ADDRESS.test(text.trim())) { // just her name ("AI Didi!"): she answers, then listens
+  if (!bare && ADDRESS.test(text.trim())) { // just her name ("Didi!"): she answers, then listens
     await P.say({ en: "Yes? Tell me, I am listening.", hi: "हाँ? बोलो, मैं सुन रही हूँ।" });
     return P.converse();
   }
@@ -661,6 +677,7 @@ P.explainAgain = async function (mode) {
 /** "अब समझ आया?": हाँ goes on, नहीं explains again (simpler, then example, then slowly). */
 P.checkUnderstood = async function (onYes, first) {
   await P.say(first ? { en: "Did you understand?", hi: "समझ आया?" } : { en: "Is it clear now?", hi: "अब समझ आया?" }, { remember: false });
+  if (P.isOver()) return null; // the child tapped "next" while she was asking
   S.pendingYes = onYes || (() => P.say({ en: "Great! You can ask me more, or say: next.", hi: "बहुत बढ़िया! और पूछो, या बोलो: आगे।" }, { remember: false }).then(() => P.converse()));
   S.pendingNo = () => P.explainAgain("simpler");
   return P.converse(6, P.YESNO);
@@ -723,6 +740,7 @@ P.answerItem = function (id) {
 };
 
 /* ------------------------------------------------------------------ listening */
+P.onHeard = () => { if (S.busy) P.setState("thinking"); }; // the child has finished; Didi is working out the words
 P.onPartial = (t) => { P.$("#you").textContent = `${P.L("you")}: “${t}…”`; };
 P.onWake = () => { if (!S.busy) P.listen(); };
 /** Did the mic just hear Didi herself (her voice from the speakers), not the child? */
@@ -735,9 +753,12 @@ P.isEcho = function (heard) {
 };
 P.listen = async function (opts = {}) {
   if (!opts.raw && S.onMic) return S.onMic(); // a reading step: Didi's mic listens for the sentence too
-  const wasTalking = mascot().classList.contains("speaking");
+  // Listening by herself (no tap) never talks over anything: not after a page the child has left, not while she speaks.
+  if (opts.quiet && (P.isOver() || (V.isSpeaking() && !V.isMuted()))) return null;
+  const wasTalking = mascot().classList.contains("speaking"), page = S.page;
   P.stopTalking();
   if (wasTalking) await new Promise((r) => setTimeout(r, 350)); // let the speakers go quiet before the mic opens
+  if (page !== S.page) return null; // the child went on meanwhile
   if (!(S.caps && S.caps.stt.available)) { P.openAsk(true); return null; }
   if (S.busy) { P.api.finish_listen ? P.api.finish_listen() : P.api.cancel_listen(); return null; }
   S.busy = true; P.sound("listen"); P.setState("listening"); P.$("#you").textContent = "";
@@ -746,7 +767,7 @@ P.listen = async function (opts = {}) {
     // What the screen is waiting for first; else every label on the screen, as hints for the speech engine.
     const expect = (opts.expect || (S.expect && S.expect.length ? S.expect : P.screenWords())).filter(Boolean).slice(0, 30);
     const r = await P.api.listen(S.lang, phrases, opts.seconds || 8, opts.mode || "auto", expect.length ? expect : null);
-    P.setState("idle");
+    P.setState(V.isSpeaking() && !V.isPaused() && !V.isMuted() ? "speaking" : "idle"); // (she may already be teaching the next step)
     if (r && r.cancelled) return null;
     if (!r || !r.ok) {
       if (r && r.error_code === "mic_permission") {
@@ -768,6 +789,7 @@ P.listen = async function (opts = {}) {
       return null;
     }
     if (!r.text) {
+      P.$("#you").textContent = ""; // the live guess was not what was heard
       if (r.noisy) S.noisyRoom = true;
       if (opts.quiet) return null;
       // Twice in a row not heard (a noisy room): offer the typing box too, so the child is not stuck.
@@ -790,11 +812,18 @@ P.listen = async function (opts = {}) {
     return r;
   } finally { S.busy = false; }
 };
+/** The child typed or tapped instead of speaking: close the mic that was waiting for them, then go on.
+    (Left open, it recorded her next words and kept her next question from listening.) */
+P.freeMic = async function () {
+  if (!S.busy || !P.api.cancel_listen) return;
+  P.api.cancel_listen();
+  for (let i = 0; i < 30 && S.busy; i++) await new Promise((r) => setTimeout(r, 50));
+};
 P.openAsk = function (open) {
   const a = P.$("#ask"); a.classList.toggle("open", open);
   if (open) { const i = P.$("#askInput"); i.placeholder = P.L("typeOrTap"); i.focus(); }
 };
-function sendAsk() { const i = P.$("#askInput"); const v = i.value.trim(); if (!v) return; i.value = ""; P.handleUtterance(v); }
+async function sendAsk() { const i = P.$("#askInput"); const v = i.value.trim(); if (!v) return; i.value = ""; await P.freeMic(); P.handleUtterance(v); }
 
 /* chips: quick things to say on every screen (screens can add their own) */
 P.setChips = function (extra = []) {
@@ -803,8 +832,8 @@ P.setChips = function (extra = []) {
   ];
   const all = extra.concat(base);
   P.$("#chips").innerHTML = all.map((c, i) => `<button data-chip="${i}">${c.icon || ""} ${P.esc(P.tx(c.label))}</button>`).join("");
-  P.$("#chips").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-    const c = all[+b.dataset.chip]; P.sound("tap");
+  P.$("#chips").querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
+    const c = all[+b.dataset.chip]; P.sound("tap"); await P.freeMic();
     if (c.cmd) P.runCommand(c.cmd); else if (c.say) P.handleUtterance(P.tx(c.say)); else if (c.fn) c.fn();
   }));
 };
@@ -815,7 +844,7 @@ P.showSayList = function (silent) {
   ov.innerHTML = `<div class="overlay" id="ovl"><div class="sheet">
     <div class="row" style="justify-content:space-between"><h1>💬 ${S.lang === "hi" ? "तुम मुझसे ये बोल सकते हो" : "Things you can say to me"}</h1>
     <button class="btn ghost" id="ovClose">✖</button></div>
-    <p class="lead">${S.lang === "hi" ? "नीचे गोल AI दीदी को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।" : "First tap round AI Didi at the bottom, then speak."}</p>
+    <p class="lead">${S.lang === "hi" ? `नीचे गोल ${DIDI.hi} को दबाओ, फिर बोलो। जब मैं सवाल पूछती हूँ, तब सीधे बोल भी सकते हो।` : `First tap round ${DIDI.en} at the bottom, then speak.`}</p>
     <div class="saylist">${list.map((i) => `<div><span class="ic">${i.icon}</span><span><b>“${P.esc(i.label[S.lang])}”</b><small>${P.esc((S.lang === "hi" ? i.roman[0] || i.hi[0] : i.en[0]) || "")}</small></span></div>`).join("")}</div>
     <p class="lead" style="margin-top:18px">${S.lang === "hi" ? "तुम कोई सवाल भी पूछ सकते हो, जैसे: “फ़ाइल कैसे सेव करें?”" : "You can also ask a question, like: “How do I save a file?”"}</p></div></div>`;
   const close = () => (ov.innerHTML = "");
@@ -845,7 +874,7 @@ const exitLabel = () => {
   b.classList.toggle("hidden", !out && !(S.caps && S.caps.agent));
   b.firstChild.textContent = out ? "🚪 " : "↩️ ";
   if (lb) { lb.dataset.t = out ? "exitSession" : "smallDidi"; lb.textContent = P.L(lb.dataset.t); }
-  b.title = P.tx(out ? { en: "Log out, so the next child can sign in", hi: "लॉग आउट करो, ताकि अगला बच्चा आ सके" } : { en: "Exit to the floating AI Didi window", hi: "AI दीदी की छोटी विंडो पर वापस जाएँ" });
+  b.title = P.tx(out ? { en: "Log out, so the next child can sign in", hi: "लॉग आउट करो, ताकि अगला बच्चा आ सके" } : { en: `Exit to the floating ${DIDI.en} window`, hi: `${DIDI.hi} की छोटी विंडो पर वापस जाएँ` });
 };
 P.go = function (screen, params) {
   if (S.busy) P.api.cancel_listen(); // stop waiting for an answer to the old screen
@@ -874,6 +903,7 @@ P.fit = function () {
   });
 };
 P.render = function (announce) {
+  S.page = (S.page || 0) + 1; // a new page or lesson step (P.isOver)
   document.body.classList.toggle("adult", S.screen === "schoolSetup"); // a form for grown-ups: no child helpers
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = P.L(el.dataset.t)));
   const me = P.$("#me");
@@ -884,7 +914,31 @@ P.render = function (announce) {
   if (P.drawRail) P.drawRail();
   const main = P.$("#app"); main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter");
   const fn = P.screens[S.screen]; if (fn) fn(announce, S.params);
+  P.updateBar();
 };
+/* A newer version is downloaded: offer it where nobody is in the middle of a lesson. Otherwise it installs by itself
+   when the app is closed or opened, so "later" loses nothing. */
+P.updateBar = async function () {
+  const fits = () => ["profiles", "home"].includes(S.screen) && !S.updateLater;
+  const r = fits() && P.api && P.api.update_ready ? await Promise.resolve(P.api.update_ready()).catch(() => null) : null;
+  const old = P.$("#updateBar");
+  if (!r || !r.ready || !fits()) { if (old) old.remove(); return; }
+  const L = (en, hi) => P.esc(S.lang === "hi" ? hi : en), bar = old || document.createElement("div");
+  if (bar.dataset.busy) return;
+  bar.id = "updateBar"; bar.setAttribute("role", "status");
+  bar.innerHTML = `<span class="ut"><b>🔄 ${L("A new update is ready", "नया अपडेट तैयार है")}</b>
+    <small>${L("The app will close and open again by itself in 1–2 minutes. Your work is safe.", "ऐप बंद होकर 1–2 मिनट में अपने आप फिर खुलेगा। तुम्हारा काम सुरक्षित रहेगा।")}</small></span>
+    <button class="btn ghost" id="updLater">${L("Later", "बाद में")}</button><button class="btn" id="updNow">${L("Update now", "अभी अपडेट करो")}</button>`;
+  if (!old) P.$("#app").before(bar);
+  P.$("#updLater").onclick = () => { P.sound("tap"); S.updateLater = true; bar.remove(); };
+  P.$("#updNow").onclick = async () => {
+    P.sound("tap"); bar.dataset.busy = "1";
+    bar.innerHTML = `<span class="ut"><b>⏳ ${L("Updating… please keep the laptop on", "अपडेट हो रहा है… लैपटॉप बंद मत करना")}</b></span>`;
+    const x = await Promise.resolve(P.api.install_update()).catch(() => null);
+    if (!x || !x.ok) { S.updateLater = true; bar.remove(); } // it installs at the next start instead
+  };
+};
+setInterval(() => P.updateBar(), 5 * 60 * 1000); // the page may stay open for days
 /* Lessons open one by one: a lesson opens when the one before it is done (a stage opens when the
    stage before it is finished). What a child already reached stays open, also when new lessons are
    added to earlier stages later, so an update never locks away a child's place. */
@@ -1010,7 +1064,7 @@ P.start = async function () {
     if (m) P.toast(P.tx({ en: "Voice off. Read Didi's words below.", hi: "आवाज़ बंद। दीदी की बातें नीचे पढ़ो।" }));
     else P.toast(P.tx({ en: "🔊 Voice on", hi: "🔊 आवाज़ चालू" })); // a spoken line here would replace her lesson words
   });
-  document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => { P.sound("tap"); P.runCommand(b.dataset.cmd); }));
+  document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", async () => { P.sound("tap"); await P.freeMic(); P.runCommand(b.dataset.cmd); }));
   P.$("#askSend").addEventListener("click", sendAsk);
   P.$("#askInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendAsk(); });
   // Installer / teacher shortcut: Ctrl+A (Cmd+A on a Mac) 5 times within 3 seconds opens the school form.

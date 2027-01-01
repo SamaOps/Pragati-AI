@@ -20,6 +20,7 @@ import re
 import time
 from pathlib import Path
 
+from . import brand
 from .qa import clean
 
 FOLLOW_SECONDS = 90.0
@@ -43,11 +44,14 @@ def _len(phrase: str) -> int:
     return len(phrase.split())
 
 
+HER_NAME = re.compile(r"(?<!\S)(?:" + "|".join(re.escape(norm(n).strip()) for n in brand.CALLS) + r")(?!\S)")
+
+
 class Chat:
     def __init__(self, content_dir: Path | None = None, data: dict | None = None, clock=time.monotonic):
         if data is None:
             p = Path(content_dir or ".") / "chat.json"
-            data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+            data = brand.load(p) if p.is_file() else {}
         self.data = data
         self.clock = clock
         self.moments = [dict(m, _when=[norm(w).strip() for w in m.get("when", []) if norm(w).strip()])
@@ -110,7 +114,8 @@ class Chat:
         # If the child hasn't given a name yet, keep accepting a 1-word name even after 5 minutes.
         if self.name_for(scope) and self.clock() - asked[1] > self._wait("name"):
             return ""
-        words = [w for w in norm(text).split() if w not in self._skip and w not in self._end
+        t = HER_NAME.sub(" ", norm(text))  # "Sama Didi!" calls her; it is not a child called Sama
+        words = [w for w in t.split() if w not in self._skip and w not in self._end
                  and w not in {"mera", "naam", "nam", "name", "my", "is", "मेरा", "नाम", "didi", "दीदी", "ji", "जी"}]
         if len(words) == 1 and NAME_WORD.fullmatch(words[0]) and words[0] not in self._not_names and words[0] not in self._known:
             return words[0].title() if words[0].isascii() else words[0]
@@ -142,11 +147,11 @@ class Chat:
         name = self.name_for(scope) or name
         if name:
             self._facts.setdefault(self._base(scope), set()).add("name")
-        if intro:  # the window just opened: always "I am AI Didi", then the first question
+        if intro:  # the window just opened: always "I am Sama Didi", then the first question
             hello = self._pick("gk:hello_named", self._gk["hello_named"]) if name else self._pick("gk:hello", self._gk["hello"])
             self._turn["gk:hello"] = self._turn.get("gk:hello", 0) + (1 if name else 0)
         else:
-            again = name or self._turn.get("gk:hello", 0)  # the full "I am AI Didi" only the first time
+            again = name or self._turn.get("gk:hello", 0)  # the full "I am Sama Didi" only the first time
             hello = self._pick("gk:hello_again", self._gk["hello_again"]) if again else self._pick("gk:hello", self._gk["hello"])
         key, ask = self._next_question(scope)
         line = {k: f"{hello[k]} {ask[k]}" for k in ask}

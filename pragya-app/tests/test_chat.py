@@ -12,13 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from pragya import brand  # noqa: E402
 from pragya.chat import Chat  # noqa: E402
 from pragya.llm import Helper  # noqa: E402
 from pragya.safety import Safety  # noqa: E402
 from test_agent import make  # noqa: E402
 
 CONTENT = ROOT / "ui" / "content"
-DATA = json.loads((CONTENT / "chat.json").read_text(encoding="utf-8"))
+DATA = brand.load(CONTENT / "chat.json")
 
 
 class Clock:
@@ -151,9 +152,11 @@ class Wiring(unittest.TestCase):
         self.assertTrue(a.handle("wifi kya hai").startswith("answer"))
         self.assertTrue(a.handle("namaste").startswith("hello"))
         self.assertIn("Riya", said[-1]["hi"])  # greets by name
-        for call in ("AI Didi!", "एआई दीदी", "AI दीदी", "Computer Didi!", "कंप्यूटर दीदी", "didi"):
+        for call in ("Sama Didi!", "समा दीदी", "AI Didi!", "एआई दीदी", "AI दीदी", "Computer Didi!", "कंप्यूटर दीदी", "didi"):
             self.assertTrue(a.handle(call).startswith("hello"), call)
         self.assertEqual(a.handle("computer didi, notepad kholo"), "open")
+        self.assertEqual(a.handle("sama didi, notepad kholo"), "open")
+        self.assertEqual(a.handle("समा दीदी तुम कौन हो"), "chat:who_are_you")
         self.assertEqual(a.handle("कंप्यूटर दीदी तुम कौन हो"), "chat:who_are_you")
 
     def test_lessons_ask_answers_small_talk_before_the_answer_bank(self):
@@ -176,10 +179,10 @@ class SameInBrowser(unittest.TestCase):
         c, _ = chat()
         py = [rid(c.reply(t, "Riya", "s")) for t in lines]
         js = subprocess.run(
-            ["node", "-e", "const C=require(process.argv[1]);const d=require(process.argv[2]);"
+            ["node", "-e", "const C=require(process.argv[1]);const d=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8').split('{didi_en}').join(process.argv[process.argv.length-2]).split('{didi_hi}').join(process.argv[process.argv.length-1]));"
              "const c=C.build(d,()=>0);const out=JSON.parse(process.argv[3]).map(t=>{const r=C.reply(c,t,'Riya','s');return r&&r.id;});"
              "console.log(JSON.stringify(out));",
-             str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines)],
+             str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines), brand.EN, brand.HI],
             capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), py)
@@ -237,10 +240,10 @@ class ChildSaysTheirName(unittest.TestCase):
         talk = ["Hi, my name is Ganesh.", "class 6", "cricket", "bye didi"]
         py = {"names": [c.find_name(t) for t in lines], "talk": [[rid(r), r and r["text"]["hi"]] for r in (c.reply(t, "", "g") for t in talk)]}
         js = subprocess.run(
-            ["node", "-e", "const C=require(process.argv[1]);const d=require(process.argv[2]);const c=C.build(d,()=>0);"
+            ["node", "-e", "const C=require(process.argv[1]);const d=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8').split('{didi_en}').join(process.argv[process.argv.length-2]).split('{didi_hi}').join(process.argv[process.argv.length-1]));const c=C.build(d,()=>0);"
              "const a=JSON.parse(process.argv[3]),b=JSON.parse(process.argv[4]);"
              "console.log(JSON.stringify({names:a.map(t=>C.findName(c,t)),talk:b.map(t=>{const r=C.reply(c,t,'','g');return [r&&r.id,r&&r.text.hi];})}));",
-             str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines), json.dumps(talk)],
+             str(ROOT / "ui" / "js" / "chat.js"), str(CONTENT / "chat.json"), json.dumps(lines), json.dumps(talk), brand.EN, brand.HI],
             capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(js.returncode, 0, js.stderr)
         self.assertEqual(json.loads(js.stdout), py)

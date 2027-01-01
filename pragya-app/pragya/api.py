@@ -71,12 +71,17 @@ class Api:
                                  answers=self._helper.approved, syllabus=self._syllabus,
                                  on_syllabus=lambda: self._js("window.Pragya && Pragya.loadSyllabus && Pragya.loadSyllabus()"),
                                  on_online=self._on_sync_online)
+        self._first_words = threading.Event()
         curriculum = json.loads((paths.CONTENT_DIR / "curriculum.json").read_text(encoding="utf-8"))
         self._lesson_ids = [l["id"] for lv in curriculum["levels"] for l in lv["lessons"]]
 
     # ------------------------------------------------------------ lifecycle
     def _attach(self, window) -> None:
         self._window = window
+
+    def voice_heard(self) -> None:
+        """Didi's first word has sounded (either window)."""
+        self._first_words.set()
 
     def _start_background(self) -> None:
         """Start sync & updater immediately, then load heavy speech/AI models in the background."""
@@ -97,7 +102,8 @@ class Api:
             threading.Thread(target=self._syllabus.warm_up, name="syllabus-index", daemon=True).start()
 
         def work():
-            self._stt.warm_up()
+            # Her first words come first: loading the big listening model at the same moment made her start seconds later.
+            self._stt.warm_up(before_whisper=lambda: self._first_words.wait(10))
             self._helper.start()
         threading.Thread(target=work, daemon=True).start()
 
@@ -119,7 +125,7 @@ class Api:
         from . import __version__
         latest = str((info or {}).get("latest_version") or "").strip().lstrip("vV")
         force = bool(latest and _ver_tuple(latest) > _ver_tuple(__version__))
-        self._updater.wake(force=force)
+        self._updater.wake(force=force, server_version=latest)
 
     def _kick_sync(self) -> None:
         sync = getattr(self, "_sync", None)
@@ -269,7 +275,16 @@ class Api:
     def learner_summary(self, sid: str) -> dict:
         if not self._store.student(sid):
             return {"ok": False}
-        return dict(self._store.learner_summary(sid, self._today()), ok=True, today=self._today())
+        today = self._today()
+        return dict(self._store.learner_summary(sid, today), ok=True, today=today,
+                    greeted_today=self._store.get_setting(f"greeted:{sid}") == today)
+
+    def mark_greeted(self, sid: str) -> dict:
+        """She has welcomed this child today. Kept on this laptop only (the window forgets everything when it closes)."""
+        if not self._store.student(sid):
+            return {"ok": False}
+        self._store.set_setting(f"greeted:{sid}", self._today())
+        return {"ok": True}
 
     def award_badge(self, sid: str, badge_id: str) -> dict:
         return {"ok": True, "new": self._store.award_badge(sid, str(badge_id))}
@@ -379,6 +394,14 @@ class Api:
         r = self._store.add_typing_session(sid, data if isinstance(data, dict) else {})
         return {"ok": bool(r), "session": r, "stats": self._store.typing_stats(sid, self._today()) if r else None}
 
+    def typing_course(self, sid: str) -> dict:
+        return self._store.typing_course(sid) if self._store.student(sid) else {}
+
+    def save_typing_course(self, sid: str, data: dict) -> dict:
+        if not self._store.student(sid):
+            return {}
+        return self._store.save_typing_course(sid, data if isinstance(data, dict) else {})
+
     def my_words(self, sid: str) -> dict:
         return self._store.my_words(sid) if self._store.student(sid) else {}
 
@@ -424,15 +447,18 @@ class Api:
         They are tried first as a closed list, and given to Whisper as spelling hints."""
         def partial(text):
             self._js(f"window.Pragya && Pragya.onPartial({json.dumps(text, ensure_ascii=False)})")
+        def heard():
+            self._js("window.Pragya && Pragya.onHeard && Pragya.onHeard()")
         if mode == "read":  # reading a sentence aloud: no command words, no second guess, the sentence as hints
             hints = [str(w).strip()[:300] for w in (expect or []) if str(w).strip()][:2]
-            return self._stt.listen("en", None, float(max_seconds), on_partial=partial, mode="read", commands=None, hints=hints or None)
+            return self._stt.listen("en", None, float(max_seconds), on_partial=partial, mode="read", commands=None, hints=hints or None,
+                                    on_heard=heard)
         want = [str(w).strip().lower()[:40] for w in (expect or []) if str(w).strip()][:30]
         deva = lambda p: any("\u0900" <= c <= "\u097f" for c in p)  # noqa: E731
         mine = [w for w in want if (deva(w) if lang == "hi" else not deva(w))]
         commands = None if phrases else mine + [c for c in self._command_phrases(lang) if c not in mine]
         r = self._stt.listen(lang, phrases or None, float(max_seconds), on_partial=partial, mode=mode,
-                             commands=commands, hints=want or None)
+                             commands=commands, hints=want or None, on_heard=heard)
         text = (r.get("text") or "").lower()
         if phrases or not r.get("ok") or any(w in text for w in want) or self._understood(r.get("text", "")):
             return r
@@ -804,6 +830,21 @@ class Api:
         if not self._require_teacher():
             return {"ok": False, "error": "teacher login required"}
         return self._updater.check_and_apply(launch_installer=bool(install_now))
+
+    def update_ready(self) -> dict:
+        """For the "Update ready" bar on the first page and on home: a newer version is downloaded and checked."""
+        st = self._updater.state
+        ready = st.get("status") == "installer_ready"
+        return {"ready": ready, "version": str(st.get("latest") or "") if ready else ""}
+
+    def install_update(self) -> dict:
+        """"Update now": close the way the window's own X does (everything is saved and sent, then the installer starts);
+        the installer opens the app again."""
+        if not self.update_ready()["ready"] or self._window is None:
+            return {"ok": False}
+        self._updater.reopen = True
+        threading.Timer(1.5, self._window.destroy).start()  # first let the page say what is happening
+        return {"ok": True}
 
     # ------------------------------------------------------------ school setup (UDISE) and device
     def get_schools(self, online: bool = True) -> dict:

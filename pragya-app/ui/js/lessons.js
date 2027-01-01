@@ -49,9 +49,22 @@
       advance();
     };
     const body = P.$("#body");
-    const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview, points, tryit };
-    P.setChips([{ icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" }]);
-    (kinds[step.kind] || talk)(body, step, { lesson, run, unlock, announce, idx: run.i });
+    const kinds = { talk, quiz, game, sim, real, typing, editor, speak, form, email, interview, points, tryit,
+      board: (b, st, c) => (P.chalkStep ? P.chalkStep(b, st, c) : talk(b, st, c)) }; // chalk lesson at the blackboard (chalk.js)
+    const UNDERSTAND = { icon: "🤔", label: L2("I didn't understand", "समझ नहीं आया"), cmd: "explain_simpler" };
+    P.setChips([UNDERSTAND]);
+    // Teaching steps ("talk", "points") are shown on Didi's blackboard (chalk.js), built from the same content;
+    // the flow, Next/Skip, progress and saving are exactly the same. "Plain view" beside the footer's help buttons turns it off.
+    const onBoard = P.chalkOn && P.chalkOn() && ((step.kind === "talk" && P.chalkTalk) || (step.kind === "points" && P.chalkPoints));
+    if (onBoard) {
+      P.setChips([UNDERSTAND, { icon: "📄", label: L2("Plain view", "सादा देखो"), fn: () => { P.setChalk(false); stopAndClean(); P.render(true); } }]);
+      onBoard(body, step, { lesson, run, unlock, announce, idx: run.i });
+    } else {
+      (kinds[step.kind] || talk)(body, step, { lesson, run, unlock, announce, idx: run.i });
+      if (P.chalkOn && (step.kind === "talk" || step.kind === "points")) {
+        P.setChips([UNDERSTAND, { icon: "🧑‍🏫", label: L2("Blackboard", "ब्लैकबोर्ड पर देखो"), fn: () => { P.setChalk(true); stopAndClean(); P.render(true); } }]);
+      }
+    }
     // Hands-on steps: gentle help only when the child is stuck for a while (concept note's hint ladder).
     if (["game", "sim", "real", "typing"].includes(step.kind) && P.helpLadder)
       P.helpLadder({ body, run, lessonId: lesson.id, step: run.i, say: step, target: () => body.querySelector(".kb-key.next, .hot.lit, [data-target], .target"),
@@ -137,17 +150,19 @@
     if (!ctx.announce) return ctx.unlock(false);
     // Unlock Next right away so faster learners never lag waiting for Didi to finish talking.
     ctx.unlock(false);
-    P.say(step.say).then(() => {
-      if (S.run !== ctx.run || ctx.run.i !== ctx.idx || S.screen !== "lesson") return; // child already moved on
-      // Two-way: every couple of steps (and before a task) she checks "समझ आया?"; otherwise she just
-      // listens for a few seconds, so "आगे", "समझ नहीं आया" or a question work without a tap.
-      const nextKind = (ctx.lesson.steps[ctx.idx + 1] || {}).kind;
-      if (step.simple && (nextKind !== "talk" || ctx.idx - (ctx.run.lastCheck ?? -9) >= 2)) {
-        ctx.run.lastCheck = ctx.idx;
-        P.checkUnderstood(() => { const b = P.$("[data-next]:not([disabled])"); if (b) b.click(); }, true);
-      } else P.converse(5);
-    });
+    P.say(step.say).then(() => P.talkFollowUp(step, ctx));
   }
+  /** After Didi has explained a step (plain or on the blackboard): every couple of steps (and before a task)
+      she checks "समझ आया?"; otherwise she just listens for a few seconds, so "आगे", "समझ नहीं आया" or a
+      question work without a tap. */
+  P.talkFollowUp = function (step, ctx) {
+    if (S.run !== ctx.run || ctx.run.i !== ctx.idx || S.screen !== "lesson") return; // child already moved on
+    const nextKind = (ctx.lesson.steps[ctx.idx + 1] || {}).kind;
+    if (step.simple && (nextKind !== "talk" || ctx.idx - (ctx.run.lastCheck ?? -9) >= 2)) {
+      ctx.run.lastCheck = ctx.idx;
+      P.checkUnderstood(() => { const b = P.$("[data-next]:not([disabled])"); if (b) b.click(); }, true);
+    } else P.converse(5);
+  };
 
   function quiz(body, step, ctx) {
     let wrong = 0;
@@ -196,7 +211,7 @@
   function real(body, step, ctx) {
     const local = !!P.api.local || S.caps.os !== "windows";
     body.innerHTML = `<div class="coach-box">
-      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2("Practice mode: on the school laptop AI Didi checks this by itself. Here, press I did it.", "अभ्यास मोड: स्कूल के लैपटॉप पर AI दीदी खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।")))}</div>` : ""}
+      ${local ? `<div class="banner">🧪 ${esc(P.tx(L2(`Practice mode: on the school laptop ${DIDI.en} checks this by itself. Here, press I did it.`, `अभ्यास मोड: स्कूल के लैपटॉप पर ${DIDI.hi} खुद जाँच करेगी। यहाँ, मैंने कर लिया दबाओ।`)))}</div>` : ""}
       <div class="coach-status"><span class="spin"></span><span id="cst">${esc(P.tx(L2("Waiting for you to do it…", "तुम्हारे करने का इंतज़ार है…")))}</span></div>
       <div class="row">${step.open ? `<button class="btn ghost" id="openIt">🪄 ${esc(P.tx(step.open === "folder" ? L2("Open my folder", "मेरा फ़ोल्डर खोलो") : L2("Open it for me", "मेरे लिए खोलो")))}</button>` : ""}
       <button class="btn ok" id="didIt" data-yes>✅ ${esc(P.tx(L2("I did it", "मैंने कर लिया")))}</button></div></div>`;

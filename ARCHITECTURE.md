@@ -1,4 +1,4 @@
-# AI Didi (Computer Didi): Architecture & System Design
+# Sama Didi (earlier: AI Didi, Computer Didi): Architecture & System Design
 
 **Offline-first bilingual (Hindi & English) AI voice tutor for Class 5–12 computer skills on donated Windows laptops (4–8 GB RAM).**  
 *Zero internet is required for lessons, voice recognition, AI answers, or speech output; the cloud is used only for batched telemetry sync, team-approved Q&A updates, and checksum-verified OTA releases.*

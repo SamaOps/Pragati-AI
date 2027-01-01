@@ -14,6 +14,8 @@ import json
 import re
 from pathlib import Path
 
+from . import brand
+
 # Tech words children ask about that are not in tech_terms.json: said this way, written this way.
 EXTRA_WORDS = [
     "बटन", "माउस", "कीबोर्ड", "स्क्रीन", "लैपटॉप", "कंप्यूटर", "नोटपैड", "कैलकुलेटर", "टाइपिंग",
@@ -76,7 +78,7 @@ class Vocab:
         pairs = [(w, w) for w in (words or [])]  # (how it may be heard, how we write it)
         if content_dir is not None:
             try:
-                terms = json.loads((Path(content_dir) / "tech_terms.json").read_text(encoding="utf-8"))["terms"]
+                terms = brand.load(Path(content_dir) / "tech_terms.json")["terms"]
             except (OSError, ValueError, KeyError):
                 terms = []
             for t in terms:

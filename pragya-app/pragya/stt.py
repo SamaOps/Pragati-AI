@@ -32,6 +32,8 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Callable
 
+from . import brand
+
 SAMPLE_RATE = 16000
 BLOCK_FRAMES = 4000  # 250 ms at 16 kHz
 
@@ -464,16 +466,6 @@ class STT:
             if same >= 3 and same >= 0.75 * len(heard_w):  # short replies ("नमस्ते दीदी") are the child's
                 return True
         return False
-        now = time.monotonic()
-        for ends, said in self._said:
-            if now - ends > self.ECHO_SECONDS:
-                continue
-            s = skeleton(said)
-            match = difflib.SequenceMatcher(None, h, s, autojunk=False)
-            same = sum(b.size for b in match.get_matching_blocks())
-            if same >= 0.65 * len(h):
-                return True
-        return False
 
     def _whisper_choices(self) -> list[Path]:
         """Installed faster-whisper folders, smallest first."""
@@ -535,22 +527,62 @@ class STT:
             t0 = time.time()
             # Listening and the AI take turns (she listens, then answers), so listening may use most cores:
             # half the cores made a 4-thread school laptop take twice as long to hear a child.
-            threads = max(2, min(8, (os.cpu_count() or 2) - 1))
+            # More than one thread per real core does not make it faster (measured), and leaves nothing for her voice.
+            cpus = os.cpu_count() or 2
+            threads = max(2, min(8, max(min(4, cpus - 1), cpus // 2)))
             self._whisper_model = WhisperModel(
                 str(self._whisper_path),
                 device="cpu",
                 compute_type="int8",
                 cpu_threads=threads,
             )
+            self._short_window(self._whisper_model)
             self.log(f"stt: loaded whisper {self._whisper_path.name} (int8) in {time.time() - t0:.1f}s")
         return self._whisper_model
 
-    def warm_up(self, langs=("hi", "en")) -> None:
+    WINDOW_WORK_S = 1.3  # how long reading the sound may take before the words are worked out
+
+    def _short_window(self, model) -> None:
+        """Whisper always reads 30 seconds, nearly all of it silence after a short answer: 4 to 5 seconds of work on a
+        school laptop, twice when the other language is tried too. Here it reads the child's words and some silence
+        after them (4 to 10 seconds: as much as this laptop reads in WINDOW_WORK_S; more silence spells Hindi a little
+        better), and the reading is kept for the second language."""
+        import numpy as np
+
+        read_all = model.encode
+        kept: dict = {"key": None, "out": None, "rate": 0.0}  # rate: seconds of work per second of sound
+
+        def encode(features):
+            try:
+                total = features.shape[-1]
+                full = np.flatnonzero(np.any(features != 0, axis=0))
+                heard = int(full[-1]) + 1 if len(full) else total
+                room = 1000 if not kept["rate"] else int(min(1000, max(400, 100 * self.WINDOW_WORK_S / kept["rate"] - heard)))
+                n = min(total, (heard + room + 1) // 2 * 2)
+                part = np.ascontiguousarray(features[..., :n])
+                key = (heard, part[..., :heard].tobytes())
+                if kept["key"] == key:
+                    return kept["out"]
+                t0 = time.time()
+                out = read_all(part)
+                rate = (time.time() - t0) / (n / 100)
+                kept.update(key=key, out=out, rate=rate if not kept["rate"] else 0.6 * kept["rate"] + 0.4 * rate)
+                return out
+            except (ValueError, RuntimeError, TypeError) as e:
+                self.log(f"stt: short listening window not possible ({e}), reading all 30 seconds")
+                model.encode = read_all
+                return read_all(features)
+
+        model.encode = encode
+
+    def warm_up(self, langs=("hi", "en"), before_whisper: Callable[[], None] | None = None) -> None:
         for l in langs:
             try:
                 self.model(l)
             except Exception as e:  # noqa: BLE001
                 self.log(f"stt: warm-up {l} failed: {e}")
+        if before_whisper:
+            before_whisper()
         if self._whisper_available():
             try:
                 model = self._get_whisper()
@@ -573,6 +605,8 @@ class STT:
         mode: str = "auto",
         commands: list[str] | None = None,
         hints: list[str] | None = None,
+        on_heard: Callable[[], None] | None = None,
+        on_open: Callable[[], None] | None = None,
     ) -> dict:
         """Blocking. Returns {'ok', 'text', 'conf', 'seconds', 'words', 'engine'}.
         mode:
@@ -588,11 +622,13 @@ class STT:
         self._jobs.put((
             "listen",
             dict(lang=lang, phrases=phrases, max_seconds=max_seconds, on_partial=on_partial, mode=mode,
-                 commands=commands, hints=hints),
+                 commands=commands, hints=hints, on_heard=on_heard, on_open=on_open),
             fut,
         ))
         try:
-            r = fut.result(timeout=max_seconds + 15)
+            # A busy or slow laptop may need longer than the child spoke. Giving up here threw away what the child had
+            # said (28 and 53 s hearings on 30 Dec 2026 were lost after 23 s, with no word from Didi).
+            r = fut.result(timeout=max_seconds + 60)
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e), "text": ""}
         text = r.get("text") or ""
@@ -630,7 +666,7 @@ class STT:
         on_wake: Callable[[], None] | None = None,
     ) -> None:
         self._wake_cfg = (
-            {"lang": lang, "words": words or ["एआई दीदी", "ai didi", "कंप्यूटर दीदी", "computer didi", "प्रगति दीदी", "pragati didi"], "cb": on_wake}
+            {"lang": lang, "words": words or [*brand.CALLS, "प्रगति दीदी", "pragati didi"], "cb": on_wake}
             if enabled
             else None
         )
@@ -706,7 +742,8 @@ class STT:
             return out
         return None
 
-    def _do_listen(self, lang, phrases, max_seconds, on_partial, mode="auto", commands=None, hints=None) -> dict:
+    def _do_listen(self, lang, phrases, max_seconds, on_partial, mode="auto", commands=None, hints=None, on_heard=None,
+                   on_open=None) -> dict:
         use_whisper = self._should_use_whisper(phrases, mode)
         rec = self._recognizer(lang, phrases) if (not use_whisper or self._vosk_ok) else None
         if not use_whisper and rec is None:
@@ -725,6 +762,9 @@ class STT:
             self._vad.reset()
 
         with self._stream() as stream:
+            t0 = last_voice_t = time.time()  # the child's time starts when the mic is open, not while it opens
+            if on_open:  # on its own thread: telling the window must not lose the first sound
+                threading.Thread(target=on_open, daemon=True).start()
             while time.time() - t0 < max_seconds and not self._cancel.is_set() and not self._finish.is_set():
                 data, _ = stream.read(BLOCK_FRAMES)
                 chunk = bytes(data)
@@ -813,6 +853,11 @@ class STT:
             self._last_pcm = (lang, pcm_bytes)
 
         speech_secs = len(pcm_bytes) / (SAMPLE_RATE * 2)
+        if on_heard and heard_speech:
+            try:
+                on_heard()  # the window shows "thinking", so the child does not go on talking to a closed mic
+            except Exception:  # noqa: BLE001
+                pass
         # 1. A short command? Matching against the command list is reliable for short utterances (<= 2.8 s),
         #    while longer questions go straight to Whisper so words inside a question don't hijack as commands.
         if commands and heard_speech and speech_secs <= 2.8 and mode not in ("read_aloud", "read", "b2", "b3"):
@@ -823,6 +868,8 @@ class STT:
 
         if use_whisper and heard_speech:
             w_res = self._transcribe_whisper(pcm_bytes, lang, mode, hints)
+            if self._cancel.is_set():  # tapped again meanwhile: this one is not wanted any more
+                return {"ok": True, "text": "", "cancelled": True, "conf": 0.0, "seconds": 0.0, "words": [], "engine": "cancelled"}
             if w_res.get("ok") and w_res.get("text"):
                 w_res["noisy"] = noisy
                 return w_res
@@ -909,8 +956,8 @@ class STT:
                 # If the first reading is weak, read it in the other language too and keep the better one.
                 # On a slow laptop a second reading doubles the wait (8 s for "Ganesh"): there it is only tried when the
                 # first reading is really weak, so the child is not left waiting.
-                slow = self._speed > 4.0
-                if mode in FREE_MODES + ("b2", "b3") and score < (0.5 if slow else 0.75):
+                slow = self._speed > 4.0 or time.time() - t0 > 6.0
+                if mode in FREE_MODES + ("b2", "b3") and score < (0.5 if slow else 0.75) and not self._cancel.is_set():
                     other = "en" if w_lang == "hi" else "hi"
                     if mode in FREE_MODES or other == "en":  # spoken-English lessons stay in English
                         # A quick second look (beam 1): it only has to beat a weak first reading.

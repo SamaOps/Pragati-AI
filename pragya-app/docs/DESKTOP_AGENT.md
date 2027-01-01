@@ -1,4 +1,4 @@
-# Computer Didi (AI Didi) Desktop Agent: Design
+# Sama Didi (earlier: AI Didi, Computer Didi) Desktop Agent: Design
 
 Computer Didi is not only an app window. She lives on the Windows desktop as a friendly talking helper that stays on top, starts when the student logs in, responds to **Ctrl+Space** (or her name, or a tap), works on the **real** laptop, and teaches while she works. Everything runs 100% offline.
 

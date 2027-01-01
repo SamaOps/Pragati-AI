@@ -60,7 +60,9 @@
   function bareName(c, text, scope) {
     const asked = c.asked[scope];
     if (!asked || asked[0] !== "name" || c.now() - asked[1] > waitMs(c, "name")) return "";
-    const words = norm(text).trim().split(" ").filter((w) => w && !c.skip.has(w) && !c.end.has(w) && !NAME_FILLER.has(w));
+    let t = norm(text); // "Sama Didi!" calls her; it is not a child called Sama
+    const D = root.DIDI; if (D) for (const n of [D.en, D.hi].concat(D.heard, D.old)) t = t.split(" " + norm(n).trim() + " ").join(" ");
+    const words = t.trim().split(" ").filter((w) => w && !c.skip.has(w) && !c.end.has(w) && !NAME_FILLER.has(w));
     if (words.length === 1 && NAME_WORD.test(words[0]) && !c.notNames.has(words[0]) && !c.known.has(words[0]))
       return /^[a-z]+$/.test(words[0]) ? words[0][0].toUpperCase() + words[0].slice(1) : words[0];
     return "";

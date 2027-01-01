@@ -38,6 +38,8 @@ class OrbApi:
         main_api._stop_other = lambda: self._js("window.PragyaVoice && PragyaVoice.stop()")
         self._stop_other = None
         self._busy = False
+        self._listen_no = 0
+        self._listen_lock = threading.Lock()
         self._events: list[tuple[str, object]] = []
         self._ev_lock = threading.Lock()
 
@@ -102,7 +104,7 @@ class OrbApi:
                         hidden = True
                         self._js("window.PragyaVoice && PragyaVoice.stop(); window.Orb && Orb.expand && Orb.expand(false)")
                         self._win.hide()
-                        self._log("agent: a full-screen app is in front, AI Didi steps aside")
+                        self._log("agent: a full-screen app is in front, Didi steps aside")
                     elif not full and hidden:
                         hidden = False
                         if self._main._window is None:  # the lessons window keeps her hidden while it is open
@@ -145,29 +147,39 @@ class OrbApi:
                 "setup_problems": list(getattr(self._main, "_setup_problems", []) or [])}
 
     def listen(self) -> dict:
+        # Tapped again while she still works out the last words: the new tap wins. (It used to do nothing.)
+        self._listen_no = mine = self._listen_no + 1
         if self._busy:
             self._main._stt.cancel()
-            return {"ok": False}
-        self._busy = True
-        try:
-            def partial(t):
-                self._js(f"Orb.partial({json.dumps(t, ensure_ascii=False)})")
-            lang = self._agent.lang
-            r = self._main._stt.listen(lang, None, 8.0, on_partial=partial, mode="agent",
-                                       commands=self._commands(lang))
-        finally:
-            self._stop_other = None
-        self._busy = False
-        self._events: list[tuple[str, object]] = []
-        self._ev_lock = threading.Lock()
-        if r.get("ok") and r.get("text"):
+        with self._listen_lock:
+            if mine != self._listen_no:
+                return {"ok": False, "cancelled": True}
+            self._busy = True
+            r = self._hear()
+            if mine != self._listen_no:
+                return {"ok": False, "cancelled": True}
+        if r.get("ok") and r.get("text") and not r.get("cancelled"):
             if self._unsure(r):
                 self._agent.say({"en": "Sorry, I did not hear that clearly. Please say it again, a little slowly.",
                                  "hi": "माफ़ करना, मैं ठीक से सुन नहीं पाई। एक बार फिर से, थोड़ा धीरे बोलो।"})
                 r = dict(r, unsure=True)
             else:
+                # The child's words go into the chat first, then her answer: never the other way round.
+                self._js(f"Orb.said({json.dumps(r['text'], ensure_ascii=False)}, {json.dumps(bool(r.get('noisy')))})")
+                r = dict(r, told=True)
                 threading.Thread(target=self._agent.handle, args=(r["text"],), daemon=True).start()
         return r
+
+    def _hear(self) -> dict:
+        try:
+            def partial(t):
+                self._js(f"Orb.partial({json.dumps(t, ensure_ascii=False)})")
+            lang = self._agent.lang
+            return self._main._stt.listen(lang, None, 8.0, on_partial=partial, mode="agent",
+                                          commands=self._commands(lang), on_heard=lambda: self._js("Orb.heard()"),
+                                          on_open=lambda: self._js("Orb.opened()"))
+        finally:
+            self._busy = False  # also after an error: else the mic button stays dead
 
     def _unsure(self, r: dict) -> bool:
         """Whisper itself was unsure and the words mean nothing we know: asking again is better than
@@ -249,6 +261,9 @@ class OrbApi:
         """The helper window started speaking: the mic must not take these words for the child's."""
         self._main._stt.note_said(text)
 
+    def voice_heard(self) -> None:
+        self._main.voice_heard()
+
     def voice_log(self, msg: str) -> None:
         """The window's voice reports a problem (Swara would not load or play): one short line in pragya.log."""
         self._log(f"voice[helper]: {str(msg)[:300]}")
@@ -261,6 +276,7 @@ class OrbApi:
         self._main._stt.finish()
 
     def cancel_listen(self) -> None:
+        self._listen_no += 1  # also a tap whose mic is not open yet
         self._main._stt.cancel()
 
     def get_voice_prefs(self) -> dict:
@@ -270,7 +286,7 @@ class OrbApi:
         return self._main.set_voice_prefs(data)
 
     def quit(self) -> None:
-        """Close AI Didi completely when the student clicks Close on the floating helper."""
+        """Close Didi completely when the student clicks Close on the floating helper."""
         if self._win:
             try:
                 self._win.destroy()

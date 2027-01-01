@@ -57,10 +57,15 @@
     "हाय",
     "hello computer didi",
     "hello ai didi",
+    "hello {didi_en}",
+    "{didi_en}",
     "हेलो कंप्यूटर दीदी",
     "हेलो एआई दीदी",
+    "हेलो {didi_hi}",
+    "{didi_hi}",
     "नमस्ते कंप्यूटर दीदी",
     "नमस्ते एआई दीदी",
+    "नमस्ते {didi_hi}",
     "pranam",
     "प्रणाम",
     "jai shri krishna",
@@ -88,11 +93,11 @@
    "when": [],
    "say": {
     "hi": [
-     "नमस्ते {name}! तुमसे मिलकर बहुत अच्छा लगा। मैं AI दीदी हूँ। अच्छा {name}, तुम किस क्लास में पढ़ते हो?",
+     "नमस्ते {name}! तुमसे मिलकर बहुत अच्छा लगा। मैं {didi_hi} हूँ। अच्छा {name}, तुम किस क्लास में पढ़ते हो?",
      "अरे वाह, {name}! कितना प्यारा नाम है। मैं याद रखूँगी। बताओ {name}, तुम किस क्लास में हो?"
     ],
     "en": [
-     "Namaste {name}! So nice to meet you. I'm AI Didi. Tell me, {name}, which class are you in?",
+     "Namaste {name}! So nice to meet you. I'm {didi_en}. Tell me, {name}, which class are you in?",
      "Oh wow, {name}! What a lovely name. I'll remember it. Tell me, {name}, which class are you in?"
     ]
    },
@@ -287,10 +292,10 @@
    ],
    "say": {
     "hi": [
-     "मैं AI दीदी हूँ। मैं तुम्हारे साथ बैठकर लैपटॉप सिखाती हूँ। और हाँ, मैं भी रोज़ कुछ नया सीख रही हूँ!"
+     "मैं {didi_hi} हूँ। मैं तुम्हारे साथ बैठकर लैपटॉप सिखाती हूँ। और हाँ, मैं भी रोज़ कुछ नया सीख रही हूँ!"
     ],
     "en": [
-     "I am AI Didi. I sit beside you and we learn the laptop together. And yes, I am learning new things every day too!"
+     "I am {didi_en}. I sit beside you and we learn the laptop together. And yes, I am learning new things every day too!"
     ]
    },
    "mood": "happy",
@@ -316,18 +321,18 @@
    ],
    "say": {
     "hi": [
-     "मेरा नाम AI दीदी है। सब मुझे AI दीदी बुलाते हैं। और तुम्हारा नाम मुझे याद है, {name}!"
+     "मेरा नाम {didi_hi} है। सब मुझे {didi_hi} बुलाते हैं। और तुम्हारा नाम मुझे याद है, {name}!"
     ],
     "en": [
-     "My name is AI Didi. Everyone calls me AI Didi. And I remember your name, {name}!"
+     "My name is {didi_en}. Everyone calls me {didi_en}. And I remember your name, {name}!"
     ]
    },
    "say_noname": {
     "hi": [
-     "मेरा नाम AI दीदी है। सब मुझे AI दीदी बुलाते हैं। तुम्हारा नाम क्या है?"
+     "मेरा नाम {didi_hi} है। सब मुझे {didi_hi} बुलाते हैं। तुम्हारा नाम क्या है?"
     ],
     "en": [
-     "My name is AI Didi. Everyone calls me AI Didi. What is your name?"
+     "My name is {didi_en}. Everyone calls me {didi_en}. What is your name?"
     ]
    },
    "mood": "happy",
@@ -1660,7 +1665,7 @@
      "फ़िल्में मज़ेदार होती हैं! पर मैं कंप्यूटर वाली दीदी हूँ। चलो, लैपटॉप पर कुछ मज़ेदार बनाते हैं, जैसे Paint में एक पोस्टर?"
     ],
     "en": [
-     "Films are fun! But I am your AI didi. Let's make something fun on the laptop, like a poster in Paint?"
+     "Films are fun! But I am your {didi_en}. Let's make something fun on the laptop, like a poster in Paint?"
     ]
    },
    "mood": "think"
@@ -2770,10 +2775,10 @@
   ],
   "hello": {
    "hi": [
-    "नमस्ते! मैं AI दीदी हूँ, तुम्हारी कंप्यूटर टीचर। पहले हम दोस्ती कर लेते हैं।"
+    "नमस्ते! मैं {didi_hi} हूँ, तुम्हारी कंप्यूटर टीचर। पहले हम दोस्ती कर लेते हैं।"
    ],
    "en": [
-    "Namaste! I am AI Didi, your computer teacher. Let's become friends first."
+    "Namaste! I am {didi_en}, your computer teacher. Let's become friends first."
    ]
   },
   "hello_again": {
@@ -2855,10 +2860,10 @@
   ],
   "hello_named": {
    "hi": [
-    "नमस्ते {name}! मैं AI दीदी हूँ, तुम्हारी कंप्यूटर टीचर। तुमसे मिलकर बहुत अच्छा लगा।"
+    "नमस्ते {name}! मैं {didi_hi} हूँ, तुम्हारी कंप्यूटर टीचर। तुमसे मिलकर बहुत अच्छा लगा।"
    ],
    "en": [
-    "Namaste {name}! I am AI Didi, your computer teacher. So nice to meet you."
+    "Namaste {name}! I am {didi_en}, your computer teacher. So nice to meet you."
    ]
   },
   "follow_minutes": 5

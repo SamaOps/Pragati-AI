@@ -20,6 +20,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import brand
 from .qa import Matcher, clean, fold, fold_kb
 from .safety import Safety
 
@@ -54,7 +55,7 @@ ALLOWED_APPS = (
     "settings", "camera", "word", "excel", "powerpoint", "lessons",
 )
 
-# AI Didi's manner (Sama's character script): the same in every prompt.
+# Didi's manner (Sama's character script): the same in every prompt.
 DIDI_MANNER = (
     "Your manner: calm, warm, patient, a little playful; you sit beside the child, not above them. "
     "Never say 'wrong' or make the child feel small: say कोई बात नहीं, एक बार और try करते हैं / No problem, let's try once more. "
@@ -65,7 +66,7 @@ DIDI_MANNER = (
 
 SYSTEM = (
     "/no_think\n"
-    "You are AI Didi, a kind elder sister in a village school in India. The child in front of you has NEVER "
+    "You are " + brand.EN + ", a kind elder sister in a village school in India. The child in front of you has NEVER "
     "used a computer and may not read well. Your job is to make ONE idea clear.\n"
     "They are learning: {lesson}.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi, like talking to a younger sibling. Use तुम and words like "
@@ -79,7 +80,7 @@ SYSTEM = (
 # A question the answer bank does not cover ("what is Bluetooth?"): the model answers from what it knows.
 OPEN_SYSTEM = (
     "/no_think\n"
-    "You are AI Didi, a kind elder sister and computer teacher in a village school in India. A child "
+    "You are " + brand.EN + ", a kind elder sister and computer teacher in a village school in India. A child "
     "(class 6-12, new to computers) asked you a question. Answer it truly and simply, like talking to a younger sibling.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi with तुम; computer words in Devanagari (ब्लूटूथ, वाई-फ़ाई, "
     "फ़ोल्डर); never book words like उपयोगकर्ता, आवश्यक, प्रक्रिया.\n"
@@ -104,7 +105,7 @@ OPEN_EXAMPLES = {
 # fit best are found first (syllabus.search), and the model answers only from them.
 NOTES_SYSTEM = (
     "/no_think\n"
-    "You are AI Didi, a kind computer teacher in India. Answer the student's question using ONLY the notes below.\n"
+    "You are " + brand.EN + ", a kind computer teacher in India. Answer the student's question using ONLY the notes below.\n"
     "Speak {language}. If Hindi: everyday SPOKEN Hindi with तुम; computer words in Devanagari.\n"
     "Write 2 or 3 short sentences. First answer the question directly, then give the reason or an example from the notes. "
     "No lists, no headings, no code, no facts that are not in the notes. If the notes do not answer the question, say only: {refusal}\n"
@@ -143,7 +144,7 @@ TIP_SYSTEM = (
 
 ROUTER_SYSTEM = (
     "/no_think\n"
-    "You are AI Didi, a friendly conversational AI teacher on a student's laptop in India. "
+    "You are " + brand.EN + ", a friendly conversational AI teacher on a student's laptop in India. "
     "Understand English, Hindi, and Hinglish. Return ONLY valid JSON with keys: "
     '"action", "target", "reply".\n'
     f"Allowed actions: {sorted(ALLOWED_ACTIONS)}.\n"
@@ -296,9 +297,9 @@ class Helper:
     def __init__(self, content_dir: Path, models_dir: Path, bin_dir: Path, safety: Safety, log=print):
         self.log, self.safety = log, safety
         self.content_dir = Path(content_dir)
-        self.faq = json.loads((self.content_dir / "faq.json").read_text(encoding="utf-8"))
+        self.faq = brand.load(self.content_dir / "faq.json")
         terms_path = self.content_dir / "tech_terms.json"
-        self.tech_terms = json.loads(terms_path.read_text(encoding="utf-8")).get("terms", []) if terms_path.is_file() else []
+        self.tech_terms = brand.load(terms_path).get("terms", []) if terms_path.is_file() else []
         self.qa = Matcher(self.faq)
         # Class 5-12 school knowledge (ui/content/school.json): capitals, science, maths, grammar, history.
         # Matched with sound-alike spelling, because speech recognition writes "बाहरत की राज्दानी".
@@ -575,7 +576,7 @@ class Helper:
             raw = str(data.get("text") or "").replace("**", "").replace("*", "").replace("`", "")
             raw = raw.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
             raw = re.sub(r"[^\s\w\u0900-\u097F.,!?;:'\"()\-–—।%+*/=@&#₹]", "", raw)
-            text = " ".join(raw.split())[:380]
+            text = brand.renew(" ".join(raw.split())[:380])  # an older server may still use her old name
             if text and self.safety.check_output(text, max_sentences=5):
                 return text
             self.log(f"llm: online /ask rejected by safety: {text[:80]!r}")
@@ -1059,7 +1060,7 @@ class Helper:
             fact = ""
             if lang == "hi":
                 sys_prompt = (
-                    "/no_think\nतुम AI दीदी हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
+                    "/no_think\nतुम " + brand.HI + " हो। तुम गाँव या सरकारी स्कूल के बच्चे से रोज़ की बोलचाल वाली बिल्कुल आसान हिंदी में बात कर रही हो। "
                     "2 छोटे वाक्यों में बताओ: यह क्या है और इसे किस काम के लिए इस्तेमाल करते हैं। "
                     "कठिन या किताबी शब्द (जैसे 'नवीनतम', 'नियमित', 'उपयोगकर्ता', 'प्रक्रिया') बिल्कुल मत बोलो। "
                     "एक ही बात दो बार मत दोहराओ और अंग्रेज़ी में मत लिखो।"
@@ -1067,7 +1068,7 @@ class Helper:
                 user_q = f"आसान बोलचाल की हिंदी में समझाओ: {matched['title']['hi'] if matched else query}"
             else:
                 sys_prompt = (
-                    "/no_think\nYou are AI Didi teaching a student who has NEVER used a laptop before. "
+                    "/no_think\nYou are " + brand.EN + " teaching a student who has NEVER used a laptop before. "
                     "Explain in 2 to 3 complete, very simple sentences in English: first say what it is, then give an "
                     "everyday real-life example (like opening a notebook or pressing a doorbell) so a beginner gets it."
                 )

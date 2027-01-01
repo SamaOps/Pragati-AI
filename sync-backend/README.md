@@ -1,4 +1,4 @@
-# AI Didi (Computer Didi) — Sync, Analytics & Question Review Backend
+# Sama Didi (earlier: AI Didi, Computer Didi) — Sync, Analytics & Question Review Backend
 
 FastAPI + PostgreSQL backend (Render + Supabase Postgres in pilot; AWS ECS Fargate + RDS in production) that receives pseudonymous offline usage batches from `pragya/sync.py`, serves the Analytics & Question Review dashboards, distributes team-approved Q&A and syllabus updates back to laptops, and broadcasts the latest release version.
 

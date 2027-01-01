@@ -20,12 +20,14 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import guard, paths
+from . import brand, guard, paths
 from .api import Api
 from .store import open_store
+from .voicecache import MAX_SOUND, VoiceCache
 
 
-def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "", blocked: set[str] | None = None):
+def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "", blocked: set[str] | None = None,
+                       voice_cache: VoiceCache | None = None):
     """HTTP handler serving ui/ and token-protected /api/* and /orb-api/* on 127.0.0.1 only."""
     blocked_names = blocked or set()
 
@@ -44,10 +46,32 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
             host = (self.headers.get("Host") or "").split(":")[0].lower()
             return host in ("127.0.0.1", "localhost", "")
 
+        def _voice_get(self, key: str):
+            data = voice_cache.get(key) if voice_cache else None
+            self.send_response(200 if data else 204)  # 204: not said before (a 404 would look like an error)
+            if data:
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if data:
+                self.wfile.write(data)
+
+        def _voice_put(self, key: str):
+            size = int(self.headers.get("Content-Length") or 0)
+            if not voice_cache or not 0 < size <= MAX_SOUND:
+                self.close_connection = True
+                return self.send_error(413 if voice_cache else 404)
+            ok = voice_cache.put(key, self.rfile.read(size))
+            self.send_response(204 if ok else 400)
+            self.end_headers()
+
         def do_GET(self):
             if not self._local_host():
                 return self.send_error(403)
             clean_path = self.path.split("?")[0].split("#")[0]
+            if clean_path.startswith("/voice-cache/"):
+                return self._voice_get(clean_path.removeprefix("/voice-cache/"))
             if clean_path == "/":
                 clean_path = "/index.html"
             if clean_path.endswith(".html") and token:
@@ -77,6 +101,10 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
             if getattr(self, "_revalidate", False):
                 self.send_header("Cache-Control", "no-cache")
                 self._revalidate = False
+            # Everything comes from this laptop. Saying so lets the voice engine use several processor cores
+            # (swaraVoice.js voiceThreads): her first word comes about twice as soon.
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
             super().end_headers()
 
         def do_POST(self):
@@ -84,6 +112,8 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
                 return self.send_error(403)
             if token and not hmac.compare_digest(self.headers.get("X-Pragati-Token") or "", token):
                 return self.send_error(403, "missing or invalid token")
+            if self.path.startswith("/voice-cache/"):
+                return self._voice_put(self.path.removeprefix("/voice-cache/"))
             if self.path.startswith("/orb-api/") and orb_getter is not None:
                 target, name = orb_getter(), self.path.removeprefix("/orb-api/").split("?")[0]
             elif self.path.startswith("/api/"):
@@ -114,7 +144,8 @@ def make_local_handler(ui_dir: Path, api: Api, orb_getter=None, token: str = "",
 def _start_local_server(ui_dir: Path, api: Api, orb_getter) -> int:
     """Serve ui/ and expose token-protected /api/* and /orb-api/* on 127.0.0.1."""
     token = secrets.token_urlsafe(24)
-    handler = make_local_handler(ui_dir, api, orb_getter=orb_getter, token=token)
+    handler = make_local_handler(ui_dir, api, orb_getter=orb_getter, token=token,
+                                 voice_cache=VoiceCache(paths.data_dir() / "voice-cache"))
     srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, name="ui-http", daemon=True).start()
@@ -139,7 +170,7 @@ def update_now() -> int:
 
 
 def _autostart_allowed(data) -> bool:
-    """Did a teacher turn on 'Start with Windows'? Only then may a login start open AI Didi."""
+    """Did a teacher turn on 'Start with Windows'? Only then may a login start open Didi."""
     try:
         st = open_store(str(data))
         try:
@@ -158,7 +189,7 @@ def _skip_login_start(log) -> None:
         winos.set_autostart(False, "")
     except Exception:  # noqa: BLE001
         pass
-    log("startup skipped: AI Didi opens only when the student launches it (or teacher enables Start with Windows)")
+    log("startup skipped: Didi opens only when the student launches it (or teacher enables Start with Windows)")
 
 
 def main() -> None:
@@ -183,7 +214,7 @@ def main() -> None:
         if not lock.ok:
             log("start refused: Pragati is already running")
             if sys.stderr:  # started from a terminal: say why nothing opens
-                print("AI Didi is already running (look for her on the desktop, or end Pragati.exe in "
+                print(f"{brand.EN} is already running (look for her on the desktop, or end Pragati.exe in "
                       "Task Manager), so this copy was not started.", file=sys.stderr)
             return
         if getattr(sys, "frozen", False) and "--no-update" not in sys.argv:
@@ -239,7 +270,7 @@ def main() -> None:
                 except Exception:  # noqa: BLE001
                     api._attach(None)
             w = webview.create_window(
-                "AI Didi", url=f"http://127.0.0.1:{port}/index.html", js_api=api,
+                brand.EN, url=f"http://127.0.0.1:{port}/index.html", js_api=api,
                 width=1280, height=800, min_size=(400, 300), background_color="#FFF7EC",
                 text_select=False, zoomable=True,
             )
@@ -323,8 +354,23 @@ def main() -> None:
             if store.get_setting("wake_word") == "1":
                 api.set_wake(True, "hi")
 
-    webview.start(on_start, http_server=False, private_mode=True, debug="--debug" in sys.argv)
+    webview.start(on_start, http_server=False, private_mode=True, debug="--debug" in sys.argv, icon=_source_icon(log))
     api._shutdown()
+
+
+def _source_icon(log=print) -> str | None:
+    """Started from source, Windows shows Python's logo in the taskbar. Give the windows Didi's own icon, and an id
+    of their own so they are not grouped under Python. The installed Pragati.exe already carries the icon."""
+    ico = paths.app_root() / "tools" / "installer" / "computer_didi.ico"
+    if os.name != "nt" or getattr(sys, "frozen", False) or not ico.is_file():
+        return None
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("NavGurukul.SamaDidi.Source")
+    except Exception as e:  # noqa: BLE001 - only the look; never stops the app
+        log(f"taskbar icon: {e}")
+    return str(ico)
 
 
 def _maximize(w):

@@ -21,6 +21,7 @@ os.environ.setdefault("PRAGYA_DATA", str(ROOT / ".devdata"))
 from pragya import paths  # noqa: E402
 from pragya.api import Api  # noqa: E402
 from pragya.main import make_local_handler  # noqa: E402
+from pragya.voicecache import VoiceCache  # noqa: E402
 from pragya.store import open_store  # noqa: E402
 
 API = Api(open_store(str(paths.data_dir())), log=lambda m: print("  ", m))
@@ -35,7 +36,8 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
     srv = None
-    handler = make_local_handler(paths.UI_DIR, API, token=TOKEN, blocked=NOT_FOR_WEB)
+    handler = make_local_handler(paths.UI_DIR, API, token=TOKEN, blocked=NOT_FOR_WEB,
+                                 voice_cache=VoiceCache(paths.data_dir() / "voice-cache"))
     for p in range(port, port + 10):
         try:
             srv = ReusableThreadingHTTPServer(("127.0.0.1", p), handler)

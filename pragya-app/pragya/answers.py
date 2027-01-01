@@ -18,6 +18,7 @@ import re
 import threading
 from pathlib import Path
 
+from . import brand
 from .ai_memory import FILLER
 from .qa import clean, fold
 
@@ -94,7 +95,7 @@ class ApprovedAnswers:
         with self._lock:
             for qws, qkey, it in self._index:
                 if qkey == key:
-                    return it
+                    return {**it, "a": brand.renew(it["a"])}
                 same = len(ws & qws)
                 if same < 2 and not (len(ws) == 1 and ws == qws):
                     continue
@@ -102,7 +103,7 @@ class ApprovedAnswers:
                 score = min(same / len(ws), same / len(qws))
                 if score >= MIN_OVERLAP and score > best_score:
                     best, best_score = it, score
-        return best
+        return {**best, "a": brand.renew(best["a"])} if best else None
 
 
 def question_event(question: str, lang: str, source: str, answer: str = "", cls: int = 0,

@@ -1,4 +1,4 @@
-# AI Didi (Computer Didi) — Current Scope, Usage Backend & Ops Guide
+# Sama Didi (earlier: AI Didi, Computer Didi) — Current Scope, Usage Backend & Ops Guide
 
 > **Prepared for:** Engineering, Product & Ops Team  
 > **Repo:** `SamaOps/Pragati-AI` (`main`) · **Full Architecture:** [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md)
